@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.33.0';
+const APP_VERSION = '4.34.0';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 1, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -1103,6 +1103,25 @@ const SI = {
   doc: svg('M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6'),
 };
 function restNotifyRow(){ const st = Platform.restNotify(); if (st === 'none') return ''; const on = st === 'granted'; return `<button class="s-row" data-act="rest-notify-set"><span class="s-ic">${SI.bell || I.timer}</span><span class="grow"><b>Aviso com o app fechado</b><span class="sub">${st === 'native' ? 'Toca e vibra no fim do descanso' : on ? 'Ativado: toca e vibra no fim do descanso' : st === 'denied' ? 'Bloqueado nas configurações do navegador' : 'Toque para ativar'}</span></span>${on || st === 'native' ? '' : I.chev || ''}</button>`; }
+/* v4.34: conexão com ChatGPT, Claude e outros apps de IA pelo servidor MCP do Forja (api/forja.js).
+   Só leitura e só para quem tem conta: o app de IA pede login no Forja e a pessoa autoriza.
+   "Desconectar todos" aumenta prefs.mcpGen; o servidor confere esse número e derruba os acessos antigos. */
+const MCP_URL = (window.FORJA_CONFIG && window.FORJA_CONFIG.mcpUrl) || 'https://forja-musculacao.vercel.app/mcp';
+const mcpGuide = () => MCP_URL.replace(/\/mcp$/, '/conectar-ia.html');
+const aiOk = () => Store.mode === 'api' && typeof backendKind === 'function' && backendKind() === 'firebase';
+function aiRow(){ return Store.mode === 'api' || Store.mode === 'verify' ? `<button class="s-row" data-act="ai-open"><span class="s-ic">${SI.spark}</span><span class="grow"><b>Conectar com IA</b><span class="sub">ChatGPT, Claude e outros leem seus treinos</span></span>${I.chev}</button>` : ''; }
+function aiSheet(){
+  if (!aiOk()){ openSheet(`${sheetHead('Conectar com IA', 'Falta confirmar o e-mail')}<p class="ink2" style="margin:12px 0 4px">Para conectar o ChatGPT ou o Claude, a sua conta precisa estar com o e-mail confirmado. Abra o link que enviamos e volte aqui.</p>`); return; }
+  const step = (n, t) => `<li><span class="ai-n">${n}</span><span>${t}</span></li>`;
+  openSheet(`${sheetHead('Conectar com IA', 'Seus treinos no ChatGPT e no Claude')}
+    <p class="ink2" style="margin:12px 0 16px">Conecte o Forja a um app de IA e pergunte sobre seus treinos, cargas e progressão. A conexão é só de leitura: nada no Forja é alterado.</p>
+    <div class="eyebrow">Endereço do conector</div>
+    <div class="ai-url"><input id="ai-url" class="field" readonly value="${esc(MCP_URL)}" aria-label="Endereço do conector"><button class="btn primary" data-act="ai-copy">Copiar</button></div>
+    <div class="ai-how"><b>No Claude</b><ol>${step(1, 'Configurações, Conectores, <i>Adicionar conector personalizado</i>.')}${step(2, 'Cole o endereço e toque em Adicionar.')}${step(3, 'Toque em Conectar e entre com sua conta do Forja.')}</ol></div>
+    <div class="ai-how"><b>No ChatGPT</b><ol>${step(1, 'Configurações, Apps (ou Conectores). Se pedir, ative o <i>Modo desenvolvedor</i> em Avançado.')}${step(2, 'Crie um app, cole o endereço e escolha autenticação OAuth.')}${step(3, 'Entre com sua conta do Forja e permita o acesso.')}</ol></div>
+    <p class="tiny muted" style="margin:6px 0 16px">Os menus mudam de tempos em tempos e alguns planos têm limites. O <a class="ai-link" href="${esc(mcpGuide())}" target="_blank" rel="noopener">guia completo</a> explica cada caso.</p>
+    <button class="btn block" data-act="ai-revoke">Desconectar todos os apps de IA</button>`);
+}
 const PREF_OPTS = {
   goal: {t: 'Meta semanal', o: [0, 2, 3, 4, 5, 6], f: v => v ? `${v} treinos` : 'Automática', s: 'Treinos por semana. Automática segue a agenda'},
   rest: {t: 'Descanso padrão', o: [60, 90, 120, 180], f: v => fmtRest(v), s: 'Para exercícios novos e treino livre'},
@@ -1126,6 +1145,7 @@ function vSettings(){
   <section class="s-group"><div class="eyebrow">Objetivo e corpo</div><div class="list">${act('plan-open', I.flame, 'Assistente de objetivo', ST.prefs.plan ? 'Calorias, proteína e ritmo do seu plano' : 'Calcule calorias e proteína para o seu objetivo')}${act('go-body', I.note, 'Peso e medidas', 'Registros do corpo e gráficos')}</div></section>
   <section class="s-group"><div class="eyebrow">Seus dados</div><div class="list">
     ${Store.adapter?.downloads || !Platform.isArtifact ? act('export', SI.dl, 'Exportar backup', 'Arquivo JSON com treinos, rotinas e medidas') : ''}
+    ${aiRow()}
     <label class="s-row" for="import-in"><span class="s-ic">${SI.ul}</span><span class="grow"><b>Importar backup</b><span class="sub">Restaura um arquivo exportado antes</span></span>${I.chev}</label><input id="import-in" type="file" accept="application/json,.json" hidden data-act="import">
     ${Store.mode === 'api' && Auth.googleOk && Auth.user ? (Auth.user.google ? act(Auth.user.password ? 'unlink-google' : 'noop', I_G, 'Conta Google vinculada', Auth.user.password ? 'Você entra com Google ou com e-mail e senha. Toque para desvincular' : 'Você entra com o Google') : act('link-google', I_G, 'Vincular conta Google', 'Para entrar com um toque, sem digitar a senha')) : ''}
     ${Store.mode === 'api' || Store.mode === 'verify' ? act('logout', SI.out, 'Sair da conta', Auth.user?.email ? esc(Auth.user.email) : '') : ''}
@@ -1421,6 +1441,15 @@ A['rest-notify-on'] = async () => { lsSet('forja.restask', '1'); const ok = awai
 A['rest-notify-no'] = () => { lsSet('forja.restask', '1'); closeSheet(); };
 A['rest-exact'] = () => { closeSheet(); Platform.openExactAlarm(); };
 A['rest-notify-set'] = async () => { const st = Platform.restNotify(); if (st === 'denied'){ toast('As notificações estão bloqueadas. Libere nas configurações do navegador para o Forja.'); return; } const ok = await Platform.askNotify(); if (ok && st === 'native' && !(await Platform.exactAlarmOk())){ restExactSheet(); return; } toast(ok ? 'Aviso do descanso ativado' : 'Sem permissão para notificações'); render(); };
+/* v4.34: conexão com apps de IA (ver aiSheet) */
+A['ai-open'] = () => aiSheet();
+A['ai-copy'] = async () => {
+  const inp = $('#ai-url'); let done = false;
+  try { await navigator.clipboard.writeText(MCP_URL); done = true; } catch (e) {}
+  if (!done && inp){ inp.focus(); inp.select(); try { done = document.execCommand('copy'); } catch (e) {} }
+  toast(done ? 'Endereço copiado' : 'Selecione o endereço e copie');
+};
+A['ai-revoke'] = () => { ST.prefs.mcpGen = (+ST.prefs.mcpGen || 0) + 1; saveState(); closeSheet(); Platform.haptic('light'); toast('Apps de IA desconectados. Para usar de novo, conecte outra vez.'); };
 A['rest-add'] = () => { R.end = Math.max(R.end, Date.now()) + 15000; R.total += 15; R.buzzed = false; R.pre = Platform.alarmAt((R.end - Date.now()) / 1000); Platform.scheduleRestEnd(new Date(R.end), R.label); drawRest(); };
 A['rest-sub'] = () => { R.end -= 15000; if (R.end > Date.now()){ R.pre = Platform.alarmAt((R.end - Date.now()) / 1000); Platform.scheduleRestEnd(new Date(R.end), R.label); } else { Platform.alarmCancel(); R.pre = false; Platform.cancelRestEnd(); } drawRest(); };
 A['rest-stop'] = () => stopRest();

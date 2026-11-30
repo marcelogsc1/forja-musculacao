@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conectar o Forja ao ChatGPT e ao Claude · Forja</title>
+<meta name="description" content="Use seus treinos do Forja no ChatGPT, no Claude e em outros apps de IA. Conexão MCP somente leitura.">
+<link rel="icon" href="icons/favicon-48.png">
+<style>
+@font-face{font-family:Geist;src:url(fonts/geist-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--bg:#F4F3F1;--card:#fff;--ink:#17181A;--ink2:#3C3E42;--muted:#6B6D72;--line:rgba(20,20,24,.09);--ember:#E8541A;--soft:rgba(232,84,26,.09)}
+@media (prefers-color-scheme:dark){:root{--bg:#0E0F11;--card:#17181B;--ink:#F2F2F0;--ink2:#C9CACD;--muted:#8E9095;--line:rgba(255,255,255,.09);--ember:#FF6B2C;--soft:rgba(255,107,44,.13)}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:720px;margin:0 auto;padding:28px 20px 64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.06em;font-size:14px;margin-bottom:26px}.brand img{width:28px;height:28px;border-radius:8px}
+h1{font-size:30px;line-height:1.15;margin:0 0 10px;letter-spacing:-.015em}h2{font-size:19px;margin:34px 0 10px}h3{font-size:16px;margin:0 0 8px}
+p,li{color:var(--ink2)}a{color:var(--ember)}.lead{font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+.url{display:flex;gap:8px;margin-top:8px}.url code{flex:1;min-width:0;overflow:auto;white-space:nowrap;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font:14px ui-monospace,SFMono-Regular,Menlo,monospace}
+button{border:0;border-radius:12px;padding:0 18px;font:inherit;font-weight:650;background:var(--ember);color:#fff;cursor:pointer}
+ol,ul{padding-left:22px}li{margin:6px 0}
+.tag{display:inline-block;background:var(--soft);color:var(--ember);font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.q{display:flex;flex-wrap:wrap;gap:8px}.q span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;color:var(--ink2)}
+.muted{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top;color:var(--ink2)}td:first-child{font-family:ui-monospace,Menlo,monospace;color:var(--ink);white-space:nowrap}
+</style></head><body><main>
+<div class="brand"><img src="icons/icon-192.png" alt="">FORJA</div>
+<h1>Seus treinos no ChatGPT, no Claude e em outros apps de IA</h1>
+<p class="lead">Conecte o Forja a um assistente de IA e pergunte sobre seus treinos, cargas, recordes e evolução. A conexão usa o padrão aberto <b>MCP</b> e é <b>somente leitura</b>: a IA consulta, mas não muda nada no seu Forja.</p>
+
+<div class="card"><span class="tag">Endereço do conector</span>
+<div class="url"><code id="u">https://forja-musculacao.vercel.app/mcp</code><button id="cp" type="button">Copiar</button></div>
+<p class="muted" style="margin:10px 0 0">Você precisa de uma conta do Forja com o e-mail confirmado. Na hora de conectar, o app de IA abre a tela de login do Forja para você autorizar.</p></div>
+
+<h2>Perguntas que você pode fazer</h2>
+<div class="q"><span>Como foi meu último mês de treino?</span><span>Minha carga no supino está subindo?</span><span>Quais exercícios estagnaram?</span><span>Quantas séries de costas fiz por semana?</span><span>Monte uma análise da minha rotina atual</span><span>Quais recordes bati em novembro?</span></div>
+
+<h2>No Claude</h2>
+<div class="card"><ol>
+<li>No Claude (site ou app para computador), abra <b>Configurações</b> e depois <b>Conectores</b>.</li>
+<li>Toque em <b>Adicionar conector personalizado</b>, dê o nome <b>Forja</b> e cole o endereço acima.</li>
+<li>Toque em <b>Conectar</b>, entre com sua conta do Forja e toque em <b>Permitir acesso</b>.</li>
+<li>Numa conversa, ative o Forja no menu de ferramentas e pergunte.</li>
+</ol><p class="muted" style="margin:6px 0 0">Depois de adicionado, o conector também aparece no app do Claude no celular. No plano gratuito o Claude permite um conector personalizado.</p></div>
+
+<h2>No ChatGPT</h2>
+<div class="card"><ol>
+<li>No ChatGPT (site), abra <b>Configurações</b> e depois <b>Apps</b> (em algumas contas, <b>Conectores</b>).</li>
+<li>Se aparecer, abra <b>Configurações avançadas</b> e ative o <b>Modo desenvolvedor</b>.</li>
+<li>Toque em <b>Criar</b> (ou <b>Adicionar servidor MCP</b>), dê o nome <b>Forja</b>, cole o endereço acima e escolha autenticação <b>OAuth</b>.</li>
+<li>Entre com sua conta do Forja e toque em <b>Permitir acesso</b>. Depois, ative o Forja na conversa.</li>
+</ol><p class="muted" style="margin:6px 0 0">A OpenAI muda esses menus com frequência e a disponibilidade depende do plano. Se o passo a passo não bater, procure por "conector personalizado" ou "servidor MCP" nas configurações.</p></div>
+
+<h2>Em outros apps</h2>
+<p>Qualquer app que aceite servidores MCP remotos com login OAuth funciona com o mesmo endereço. Cole o endereço onde o app pede a URL do servidor MCP e autorize no Forja quando a tela abrir.</p>
+
+<h2>O que a IA consegue ver</h2>
+<ul>
+<li>Perfil: nome, objetivo, nível, idade e altura.</li>
+<li>Treinos concluídos, com cada série, carga, repetições e anotações.</li>
+<li>Progressão e recordes de cada exercício.</li>
+<li>Rotinas e plano de treino.</li>
+<li>Peso e medidas corporais.</li>
+</ul>
+<p>Fotos de evolução e a foto do perfil <b>não</b> são compartilhadas. A IA não consegue criar, mudar ou apagar nada.</p>
+
+<h2>Como desconectar</h2>
+<ul>
+<li>No Forja: <b>Configurações</b>, <b>Conectar com IA</b>, <b>Desconectar todos os apps de IA</b>. Vale na hora para todos os apps.</li>
+<li>No app de IA: remova o conector Forja nas configurações dele.</li>
+<li>Trocar a senha da sua conta do Forja também desconecta tudo.</li>
+</ul>
+<p class="muted">Quando você usa o conector, as respostas da ferramenta são lidas pelo app de IA que você escolheu e seguem a política de privacidade dele.</p>
+
+<h2>Para desenvolvedores</h2>
+<div class="card">
+<p style="margin-top:0">Servidor MCP remoto (Streamable HTTP, sem estado) com autorização OAuth 2.1: código de autorização com PKCE S256, registro dinâmico de cliente (RFC 7591), Client ID Metadata Documents, indicador de recurso (RFC 8707) e metadados em <code>/.well-known/oauth-protected-resource</code> e <code>/.well-known/oauth-authorization-server</code>. Escopo único: <code>forja.read</code>. Token de acesso de 1 hora, renovação de 90 dias com rotação.</p>
+<table>
+<tr><td>get_profile</td><td>Perfil e visão geral: objetivo, nível, peso atual, rotina ativa, totais</td></tr>
+<tr><td>get_training_summary</td><td>Resumo de um período comparado ao anterior: treinos, séries, volume, recordes, séries por músculo, ganhos</td></tr>
+<tr><td>list_workouts</td><td>Treinos concluídos, com filtro por data e exercício e paginação</td></tr>
+<tr><td>get_workout</td><td>Um treino completo, série por série</td></tr>
+<tr><td>list_exercises</td><td>Exercícios registrados, com melhor série e força estimada</td></tr>
+<tr><td>get_exercise_progress</td><td>Histórico, recordes e variação de um exercício (aceita o nome em português)</td></tr>
+<tr><td>get_personal_records</td><td>Recordes por exercício e recordes quebrados no período</td></tr>
+<tr><td>get_routines</td><td>Rotinas, agenda da semana e próximo treino</td></tr>
+<tr><td>get_body_measurements</td><td>Peso e medidas ao longo do tempo</td></tr>
+<tr><td>search / fetch</td><td>Busca por texto e leitura do item, no formato usado pelo ChatGPT</td></tr>
+</table></div>
+</main>
+<script>
+document.getElementById('u').textContent = location.origin.startsWith('http') && !/localhost|127\.0\.0\.1/.test(location.hostname) ? location.origin + '/mcp' : 'https://forja-musculacao.vercel.app/mcp';
+document.getElementById('cp').onclick = async e => { try { await navigator.clipboard.writeText(document.getElementById('u').textContent); e.target.textContent = 'Copiado'; } catch (x) { getSelection().selectAllChildren(document.getElementById('u')); } };
+</script>
+</body></html>

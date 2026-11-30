@@ -63,6 +63,11 @@ Tudo o que o usuário grava vira um **registro** pequeno: perfil, preferências,
 - **Conta:** cadastro com e-mail de confirmação, recuperação de senha por e-mail, sair (envia o que falta e limpa o aparelho) e excluir conta (apaga tudo no Firestore e o login: Perfil, Excluir minha conta, ou `excluir-conta.html`).
 - **Versão do claude.ai:** continua usando o banco do claude.ai no formato antigo, sem migração de dados.
 
+## Conexão com ChatGPT, Claude e outros apps de IA (MCP)
+
+Servidor MCP remoto e somente leitura em `/mcp`, com login OAuth na conta do Forja. Ativação (variável `MCP_SECRET` na Vercel),
+arquitetura, ferramentas e testes em [docs/MCP.md](docs/MCP.md). Guia para quem usa o app: `www/conectar-ia.html`.
+
 ## Testar direto no celular sem servidor
 
 `forja-celular.html` é o app inteiro num arquivo só. Abra com o Chrome do Android. Funciona sem conta (dados só no aparelho).
