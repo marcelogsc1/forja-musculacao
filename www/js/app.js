@@ -549,10 +549,10 @@ function vExercise(p){
   } else if (t === 'inst'){
     h += instBlock(p.ex, e);
   } else {
-    h += `<section class="card"><div class="eyebrow" style="margin-bottom:10px">Músculos trabalhados</div>${muscleBlock(e.pri, e.sec)}</section>
+    h += `<section class="card"><div class="eyebrow" style="margin-bottom:10px">Músculos trabalhados</div>${typeof FOCO !== 'undefined' && FOCO[p.ex] ? `<p class="ex-foco"><b>${esc(FOCO[p.ex][0])}.</b> ${esc(FOCO[p.ex][1])}</p>` : ''}${muscleBlock(e.pri, e.sec)}</section>
     ${e.d && e.d.length ? `<section class="card"><div class="sec-head" style="margin-bottom:12px"><span class="eyebrow">Pontos-chave</span><button class="link" data-act="extab" data-t="inst">Instrução completa</button></div><ol class="cues">${e.d.map(c => `<li>${esc(c)}</li>`).join('')}</ol></section>` : ''}`;
-    const sim = Object.keys(CAT).filter(k => k !== p.ex && CAT[k].p === e.p && !CAT[k].hid).slice(0, 6);
-    if (sim.length) h += `<section><div class="sec-head"><span class="eyebrow">Variações do mesmo movimento</span></div><div class="list">${sim.map(k => `<button class="li" data-act="open-ex" data-ex="${k}">${thumb(k)}<div class="grow"><b>${esc(CAT[k].n)}</b><span class="sub">${EQUIP[CAT[k].e]}</span></div>${I.chev}</button>`).join('')}</div></section>`;
+    const sim = Object.keys(CAT).filter(k => k !== p.ex && CAT[k].p === e.p && !CAT[k].hid).slice(0, 8);
+    if (sim.length) h += `<section><div class="sec-head"><span class="eyebrow">Variações do mesmo movimento</span></div><div class="list">${sim.map(k => `<button class="li" data-act="open-ex" data-ex="${k}">${thumb(k)}<div class="grow"><b>${esc(CAT[k].n)}</b><span class="sub">${typeof FOCO !== 'undefined' && FOCO[k] ? esc(FOCO[k][0]) : EQUIP[CAT[k].e]}</span></div>${I.chev}</button>`).join('')}</div></section>`;
   }
   h += `<section class="row wrap"><button class="btn primary grow" data-act="add-to-workout" data-ex="${p.ex}">${I.plus}Adicionar a um treino</button>${ST.custom[p.ex] ? `<button class="btn danger" data-act="ask-del-custom" data-ex="${p.ex}">Excluir</button>` : ''}</section>`;
   return h;

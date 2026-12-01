@@ -1752,3 +1752,7 @@ body.onb-mode .app{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 .ai-how ol{list-style:none;margin:10px 0 0;padding:0}.ai-how li{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink2);margin-bottom:10px;line-height:1.4}
 .ai-n{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--ember-soft);color:var(--ember)}
 .ai-link{color:var(--ember);font-weight:600;text-decoration:none}
+
+/* v4.36: o que o exercício trabalha mais */
+.ex-foco{margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--ink2)}
+.ex-foco b{color:var(--ink);font-weight:650}

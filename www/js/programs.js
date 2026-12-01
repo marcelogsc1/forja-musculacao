@@ -93,10 +93,22 @@ const FOCOS = {
 };
 
 // ---------- vagas de movimento: candidatos em ordem de preferência ----------
+/* v4.36: qualidade de cada exercício para ganhar músculo (5 = melhor, 3 = bom/padrão, 1 = fraco ou muito específico).
+   Base: rankings de Jeff Nippard por grupo muscular (2024 e 2025), estudo de EMG do ACE para peito (2012) e estudos de
+   hipertrofia: Maeo 2021 (cadeira flexora > mesa), Maeo 2023 (tríceps acima da cabeça > polia), Kinoshita 2023
+   (panturrilha em pé > sentado), Plotkin 2023 (elevação pélvica = agachamento para glúteo). O que não está listado vale 3.
+   O montador usa isso para ordenar as opções de cada vaga: dentro do mesmo nível vale a preferência da pessoa. */
+const QUAL = (() => { const q = {}; Object.entries({
+  5: 'supino-reto-maquina supino-incl-maquina supino-incl-smith voador crossover puxada-aberta puxada-neutra puxada-maquina remada-apoiada-t remada-maquina remada-incl-halter remada-iso remada-baixa remada-baixa-aberta desenv-maquina desenv-maquina-2 elev-lateral-cabo voador-inverso rosca-scott rosca-scott-halter rosca-scott-cabo triceps-frances-cabo hack agachamento agachamento-pendulo agachamento-smith bulgaro cadeira-flexora flexora-unilateral stiff-barra hip-thrust-maquina abducao pant-pe abd-polia abd-maquina',
+  4: 'supino-reto-barra supino-reto-halter supino-reto-smith supino-incl-halter supino-incl-barra supino-pegada-neutra crossover-baixo crossover-alto crucifixo-incl-cabo paralelas-peito puxada-supinada barra-fixa barra-neutra barra-supinada graviton barra-fixa-peso pulldown-estendido pulldown-corda pullover-halter remada-alta-maquina remada-unilateral-cabo serrote remada-curvada remada-cavalinho remada-pendlay remada-invertida desenv-halter desenv-smith elev-lateral-maquina face-pull crucifixo-inverso-incl rosca-scott-maquina rosca-cabo-alto rosca-inclinada rosca-halter rosca-w rosca-cabo rosca-maquina rosca-martelo rosca-martelo-corda triceps-frances-halter triceps-frances-pe triceps-unilateral-halter triceps-testa triceps-halter-deitado triceps-barra triceps-v triceps-coice-cabo triceps-maquina mergulho-maquina supino-fechado agachamento-frontal leg-press extensora extensora-unilateral afundo-caminhando bulgaro-cadeira afundo-smith leg-press-unilateral mesa-flexora flexora-em-pe flexora-nordica stiff-halter stiff-smith bom-dia hiperextensao elevacao-pelvica elevacao-pelvica-smith hip-thrust-halter adutora pant-smith pant-legpress pant-hack elev-pernas-barra elev-joelhos-paralela roda abd-bicicleta abd-declinado pallof lenhador joelho-cotovelo-suspenso encolhimento-barra encolhimento-halter encolhimento-smith',
+  2: 'crucifixo-solo flexao-joelhos flexao-inclinada supino-elastico kb-supino-solo puxada-elastico remada-elastico remada-unilateral-elastico remada-porta remada-mesa desenv-elastico remada-alta elev-frontal-elastico crucifixo-inverso-elastico face-pull-elastico elev-y-solo rosca-elastico triceps-inverso triceps-coice mergulho-banco mergulho-cadeiras triceps-elastico leg-press-horizontal step-up subida-caixa subida-degrau agachamento-livre agachamento-elastico agachamento-unilateral afundo-lateral afundo-cruzado agachamento-cossaco afundo-reverso agachamento-cadeira extensora-elastico flexora-halter stiff-elastico kb-clean ponte-solo ponte-elastico monster-walk abducao-elastico abducao-deitada ostra coice-elastico ponte-marcha adutor-deitado sit-up flutter',
+  1: 'flexao-parede flexao-palma supino-squeeze superman-puxada kb-renegade elev-frontal elev-frontal-anilha elev-frontal-barra agachamento-salto afundo-salto kb-thruster cadeirinha bom-dia-solo hidrante coice-quatro',
+}).forEach(([t, ids]) => ids.split(' ').forEach(id => { q[id] = +t; })); return q; })();
+const qualOf = id => QUAL[id] || 3;
 const SLOTS = {
   pressH: {r: 'main', c: ['supino-reto-barra', 'supino-reto-halter', 'supino-reto-maquina', 'supino-elastico', 'trx-supino', 'trx-flexao', 'flexao', 'flexao-joelhos', 'flexao-parede']},
   pressH2: {r: 'comp', c: ['supino-reto-maquina', 'supino-reto-halter', 'supino-reto-smith', 'flexao-aberta', 'supino-elastico', 'flexao']},
-  pressI: {r: 'comp', c: ['supino-incl-halter', 'supino-incl-maquina', 'supino-incl-barra', 'supino-incl-smith', 'supino-squeeze', 'flexao-declinada', 'supino-elastico']},
+  pressI: {r: 'comp', c: ['supino-incl-halter', 'supino-incl-maquina', 'supino-incl-barra', 'supino-incl-smith', 'supino-pegada-neutra', 'flexao-declinada', 'supino-elastico']},
   fly: {r: 'iso', c: ['voador', 'crossover', 'crossover-baixo', 'crossover-alto', 'crucifixo-incl-cabo', 'crucifixo-halter', 'crucifixo-incl', 'crucifixo-solo', 'flexao-aberta']},
   dip: {r: 'comp', c: ['paralelas-peito', 'mergulho-maquina', 'flexao-diamante', 'mergulho-cadeiras']},
   pullV: {r: 'comp', c: ['puxada-aberta', 'puxada-maquina', 'barra-fixa', 'puxada-elastico', 'pullover-halter', 'kb-remada', 'trx-remada', 'remada-mesa', 'superman-puxada']},
@@ -108,7 +120,7 @@ const SLOTS = {
   front: {r: 'small', c: ['elev-frontal', 'elev-frontal-cabo', 'elev-frontal-barra']},
   rear: {r: 'small', c: ['voador-inverso', 'face-pull', 'crucifixo-inverso-halter', 'crucifixo-inverso-incl', 'face-pull-elastico', 'trx-remada-posterior', 'trx-y', 'crucifixo-inverso-elastico', 'anjo-reverso', 'elev-y-solo']},
   shrug: {r: 'iso', c: ['encolhimento-halter', 'encolhimento-barra', 'encolhimento-smith']},
-  bi: {r: 'iso', c: ['rosca-barra', 'rosca-halter', 'rosca-elastico', 'trx-rosca', 'barra-supinada']},
+  bi: {r: 'iso', c: ['rosca-w', 'rosca-halter', 'rosca-cabo', 'rosca-barra', 'rosca-elastico', 'trx-rosca', 'barra-supinada']},
   bi2: {r: 'iso', c: ['rosca-inclinada', 'rosca-martelo', 'rosca-concentrada', 'rosca-elastico', 'rosca-scott-halter']},
   bi3: {r: 'iso', c: ['rosca-scott', 'rosca-scott-cabo', 'rosca-martelo-corda', 'rosca-martelo', 'rosca-concentrada', 'rosca-arrastada', 'rosca-martelo-cruzada']},
   tri: {r: 'iso', c: ['triceps-corda', 'triceps-v', 'triceps-frances-halter', 'triceps-elastico', 'trx-triceps', 'flexao-diamante', 'mergulho-banco', 'mergulho-cadeiras']},
@@ -124,7 +136,7 @@ const SLOTS = {
   glute: {r: 'comp', c: ['elevacao-pelvica', 'hip-thrust-maquina', 'elevacao-pelvica-smith', 'hip-thrust-halter', 'ponte-halter', 'kettlebell-swing', 'ponte', 'gluteo-maquina', 'pull-through', 'ponte-elastico', 'coice-elastico', 'elevacao-pelvica-sofa', 'ponte-unilateral', 'ponte-solo', 'coice-quatro']},
   abduct: {r: 'small', c: ['abducao', 'abducao-cabo', 'abducao-elastico', 'monster-walk', 'abducao-deitada', 'hidrante', 'ostra']},
   adduct: {r: 'small', c: ['adutora', 'aducao-cabo', 'adutor-deitado']},
-  calf: {r: 'small', c: ['pant-pe', 'pant-sentado', 'pant-hack', 'pant-halter', 'pant-degrau']},
+  calf: {r: 'small', c: ['pant-pe', 'pant-smith', 'pant-legpress', 'pant-hack', 'pant-sentado', 'pant-halter', 'pant-degrau']},
   core: {r: 'core', c: ['abd-polia', 'abd-maquina', 'elev-pernas', 'pallof', 'prancha', 'abd-reverso', 'perdigueiro', 'prancha-urso', 'hollow-hold']},
   core2: {r: 'core', c: ['lenhador', 'rotacao-tronco', 'elev-pernas-barra', 'kb-moinho', 'abd-russo', 'dead-bug', 'prancha-lateral', 'canoa', 'v-up', 'limpador', 'prancha-lateral-rotacao', 'prancha-spiderman', 'flutter', 'sit-up', 'prancha-toque-ombro', 'trx-prancha']},
   hiit: {r: 'circ', c: ['burpee', 'kb-snatch', 'agachamento-salto', 'escalador', 'salto-grupado', 'corda-naval', 'air-bike', 'prancha-polichinelo']},
@@ -219,11 +231,16 @@ function pickEx(slot, eq, used, prefMachine, local, beginner, gym, X){
   if (pref === 'livre') c = soft(c, x => GYM_LIVRE.includes(CAT[x].e) && CAT[x].e !== 'peso', kk);
   else if (pref === 'maq' || (prefMachine && pref !== 'livre')) c = pref === 'maq' ? soft(c, x => GYM_MAQ.includes(CAT[x].e), kk) : [...c].sort((a, b) => GYM_MAQ.includes(CAT[b].e) - GYM_MAQ.includes(CAT[a].e));
   if (gym && gym.tipo === 'completa' && pref !== 'livre'){ const r = x => c.indexOf(x) - (G_ARTIC.has(x) || G_CROSS.has(x) ? 1.5 : 0); c = [...c].sort((a, b) => r(a) - r(b)); }
+  /* v4.36: nunca trocar um exercício melhor por um pior: ordena por qualidade, mantendo a preferência dentro do mesmo nível.
+     O exercício principal (força) e o equipamento do local continuam mandando. */
+  const qp = x => qualOf(x) + (pref === 'livre' && GYM_LIVRE.includes(CAT[x].e) && CAT[x].e !== 'peso' ? 1 : 0) + (pref === 'maq' && GYM_MAQ.includes(CAT[x].e) ? 1 : 0);
+  if (SLOTS[slot].r !== 'main') c = c.map((x, i) => [x, i]).sort((a, b) => (qp(b[0]) - qp(a[0])) || (a[1] - b[1])).map(a => a[0]);
+  if (main) c = [...c].sort((a, b) => (CAT[b].e === main) - (CAT[a].e === main));
   if (X.pre && X.pre.size) c = soft(c, x => X.pre.has(x), 2.5);
   const free = c.filter(x => !used.has(x));
   /* entre as duas melhores opções equivalentes, a escolha segue a pessoa (exercício principal fica sempre o primeiro) */
   const weak = x => ['elastico', 'casa', 'peso'].includes(CAT[x].e);
-  if (X.seed != null && free.length > 1 && SLOTS[slot].r !== 'main' && !(X.pre && X.pre.has(free[0]) && !X.pre.has(free[1])) && !(weak(free[1]) && !weak(free[0]))){ const h = seedOf(X.seed + slot + (X.wi || 0)); if (h % 100 < 38) return free[1]; }
+  if (X.seed != null && free.length > 1 && SLOTS[slot].r !== 'main' && !(X.pre && X.pre.has(free[0]) && !X.pre.has(free[1])) && !(weak(free[1]) && !weak(free[0])) && qualOf(free[1]) >= qualOf(free[0])){ const h = seedOf(X.seed + slot + (X.wi || 0)); if (h % 100 < 38) return free[1]; }
   return free[0] || null;
 }
 /* Gera um programa. o = {goal, local, dias, nivel, dur, foco, split} */
@@ -360,9 +377,9 @@ const HAND = [
    desc: 'Programa de Layne Norton: dois dias de força e três de hipertrofia por grupos. Alto volume, para quem já treina há anos. Estrutura conforme a StrengthLog.', workouts: [
     {nome: 'Upper Força', cor: 0, items: [Y('remada-curvada', 3, 3, 5, 180), Y('barra-fixa', 2, 6, 10, 120), Y('supino-reto-halter', 3, 3, 5, 180), Y('paralelas-peito', 2, 6, 10, 120), Y('desenv-halter', 3, 6, 10, 120), Y('rosca-w', 3, 6, 10, 90), Y('triceps-testa', 3, 6, 10, 90)]},
     {nome: 'Lower Força', cor: 1, items: [Y('agachamento', 3, 3, 5, 240), Y('hack', 2, 6, 10, 150), Y('extensora', 2, 6, 10, 90), Y('stiff-barra', 3, 5, 8, 150), Y('mesa-flexora', 2, 6, 10, 90), Y('pant-pe', 3, 6, 10, 60), Y('pant-sentado', 2, 6, 10, 60)]},
-    {nome: 'Costas e Ombros', cor: 2, items: [Y('remada-curvada', 4, 8, 10, 120, 'Cerca de 85% da carga do dia de força.'), Y('puxada-aberta', 3, 8, 12, 90), Y('remada-baixa', 3, 8, 12, 90), Y('serrote', 2, 12, 15, 60), Y('puxada-neutra', 2, 15, 20, 60), Y('desenv-halter', 3, 8, 12, 90), Y('remada-alta', 2, 12, 15, 60), Y('elev-lateral-halter', 3, 12, 20, 60)]},
+    {nome: 'Costas e Ombros', cor: 2, items: [Y('remada-curvada', 4, 8, 10, 120, 'Cerca de 85% da carga do dia de força.'), Y('puxada-aberta', 3, 8, 12, 90), Y('remada-baixa', 3, 8, 12, 90), Y('serrote', 2, 12, 15, 60), Y('puxada-neutra', 2, 15, 20, 60), Y('desenv-halter', 3, 8, 12, 90), Y('remada-alta-halter', 2, 12, 15, 60), Y('elev-lateral-halter', 3, 12, 20, 60)]},
     {nome: 'Pernas Hipertrofia', cor: 3, items: [Y('agachamento', 4, 8, 10, 150, 'Cerca de 85% da carga do dia de força.'), Y('hack', 3, 8, 12, 120), Y('leg-press', 2, 12, 15, 90), Y('extensora', 3, 15, 20, 60), Y('stiff-barra', 3, 8, 12, 120), Y('mesa-flexora', 2, 12, 15, 60), Y('cadeira-flexora', 2, 15, 20, 60), Y('pant-pe', 4, 10, 15, 60), Y('pant-sentado', 3, 15, 20, 60)]},
-    {nome: 'Peito e Braços', cor: 4, items: [Y('supino-reto-halter', 4, 8, 10, 120, 'Cerca de 85% da carga do dia de força.'), Y('supino-incl-halter', 3, 8, 12, 90), Y('supino-reto-maquina', 3, 12, 15, 90), Y('crossover', 2, 15, 20, 60), Y('rosca-scott', 3, 8, 12, 60), Y('rosca-concentrada', 2, 12, 15, 60), Y('rosca-spider', 2, 15, 20, 60), Y('triceps-frances-pe', 3, 8, 12, 60), Y('triceps-corda', 2, 12, 15, 60), Y('triceps-coice', 2, 15, 20, 45)]}]},
+    {nome: 'Peito e Braços', cor: 4, items: [Y('supino-reto-halter', 4, 8, 10, 120, 'Cerca de 85% da carga do dia de força.'), Y('supino-incl-halter', 3, 8, 12, 90), Y('supino-reto-maquina', 3, 12, 15, 90), Y('crossover', 2, 15, 20, 60), Y('rosca-scott', 3, 8, 12, 60), Y('rosca-concentrada', 2, 12, 15, 60), Y('rosca-spider', 2, 15, 20, 60), Y('triceps-frances-pe', 3, 8, 12, 60), Y('triceps-corda', 2, 12, 15, 60), Y('triceps-coice-cabo', 2, 15, 20, 45)]}]},
   {id: 'c-gbr', nome: 'Upper Lower Clássico (GBR)', goal: ['hipertrofia'], local: ['academia'], nivel: 'Intermediário', freq: 4, dur: 60, tag: ['UPPER', 'LOWER'], art: 'agachamento-frontal',
    desc: 'Generic Bulking Routine de Lyle McDonald: 4 dias, compostos pesados de 6 a 8 reps e acessórios de 10 a 15. Ajuste séries pelo cansaço. Estrutura conforme a Legion Athletics.', workouts: [
     {nome: 'Lower A', cor: 1, items: [Y('agachamento', 4, 6, 8, 180), Y('stiff-barra', 3, 6, 8, 150), Y('leg-press', 3, 10, 12, 120), Y('mesa-flexora', 3, 10, 12, 90), Y('pant-pe', 4, 6, 8, 60), Y('pant-sentado', 3, 10, 12, 60)]},
@@ -447,7 +464,7 @@ const HAND = [
   {id: 'c-avulso-gluteo', nome: 'Glúteo Máximo', goal: ['hipertrofia'], local: ['academia'], nivel: 'Intermediário', freq: 1, dur: 45, tag: ['GLÚTEO', 'MAX'], art: 'elevacao-pelvica', avulso: true,
    desc: 'Treino avulso com foco total em glúteos.', workouts: [{nome: 'Glúteos', cor: 5, items: [Y('elevacao-pelvica', 4, 8, 12, 120), Y('bulgaro', 3, 8, 12, 90, 'Tronco levemente inclinado à frente para mais glúteo.'), Y('stiff-halter', 3, 10, 12, 90), Y('abducao', 3, 12, 20, 60), Y('coice-cabo', 3, 12, 15, 45, 'Repetições em cada perna.')]}]},
   {id: 'c-avulso-bracos', nome: 'Braços Bombados', goal: ['hipertrofia'], local: ['academia', 'halteres'], nivel: 'Iniciante', freq: 1, dur: 30, tag: ['BRAÇOS', '30 MIN'], art: 'rosca-martelo', avulso: true,
-   desc: 'Treino avulso de bíceps e tríceps em bi-sets.', workouts: [{nome: 'Braços', cor: 6, items: [Y('rosca-halter', 3, 8, 12, 0, 'Bi-set com o próximo.'), Y('triceps-frances-halter', 3, 10, 12, 75), Y('rosca-martelo', 3, 10, 12, 0, 'Bi-set com o próximo.'), Y('triceps-coice', 3, 12, 15, 75), Y('rosca-concentrada', 2, 12, 15, 45)]}]},
+   desc: 'Treino avulso de bíceps e tríceps em bi-sets.', workouts: [{nome: 'Braços', cor: 6, items: [Y('rosca-halter', 3, 8, 12, 0, 'Bi-set com o próximo.'), Y('triceps-frances-halter', 3, 10, 12, 75), Y('rosca-martelo', 3, 10, 12, 0, 'Bi-set com o próximo.'), Y('triceps-halter-deitado', 3, 12, 15, 75), Y('rosca-concentrada', 2, 12, 15, 45)]}]},
   {id: 'c-avulso-pc', nome: 'Corpo Inteiro Sem Equipamento', goal: ['condicionamento', 'saude'], local: ['peso', 'viagem', 'casa'], nivel: 'Iniciante', freq: 1, dur: 25, tag: ['ZERO', 'EQUIP.'], art: 'agachamento-livre', avulso: true,
    desc: 'Treino avulso de 25 minutos em circuito, em qualquer lugar.', workouts: [{nome: 'Circuito', cor: 7, items: [Y('agachamento-livre', 3, 15, 20, 0, 'Circuito: em sequência, 90 s de descanso ao fim da volta.'), Y('flexao', 3, 8, 15, 0), Y('remada-mesa', 3, 8, 12, 0, 'Embaixo de uma mesa firme. Dobre os joelhos para facilitar.'), Y('afundo-caminhando', 3, 10, 12, 0), Y('prancha', 3, 30, 45, 0, 'Segundos.'), Y('polichinelo', 3, 20, 30, 90)]}]},
   {id: 'c-avulso-elastico', nome: 'Elástico 25 Minutos', goal: ['hipertrofia', 'saude'], local: ['elastico', 'viagem'], nivel: 'Iniciante', freq: 1, dur: 25, tag: ['ELÁSTICO', '25 MIN'], art: 'puxada-elastico', avulso: true,
