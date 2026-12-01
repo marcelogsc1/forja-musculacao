@@ -174,6 +174,25 @@ const Auth = (() => {
       const pr = new sdk.GoogleAuthProvider(); pr.setCustomParameters({prompt: 'select_account', login_hint: u.email || ''});
       try { await sdk.linkWithPopup(u, pr); await u.reload().catch(() => {}); } catch (e) { throw fbErr(e); }
     },
+    /* v4.35: senha da conta. Trocar pede a senha atual (reautentica antes, como exige o Firebase).
+       Conta só com Google: cria a senha ligando o provedor de e-mail; se o login estiver velho, o Google confirma de novo. */
+    async changePassword(cur, next){
+      if (!fb()) throw Object.assign(new Error('Troca de senha indisponível.'), {status: 501});
+      await FB.ready(); const sdk = FB.sdk; const u = FB.auth.currentUser; if (!u || !u.email) throw Object.assign(new Error('sem conta'), {status: 401});
+      try { await sdk.reauthenticateWithCredential(u, sdk.EmailAuthProvider.credential(u.email, cur)); } catch (e) { const er = fbErr(e); if (er.status === 401) er.code = 'cur'; throw er; }
+      try { await sdk.updatePassword(u, next); } catch (e) { throw fbErr(e); }
+    },
+    async createPassword(next){
+      if (!fb()) throw Object.assign(new Error('Indisponível.'), {status: 501});
+      await FB.ready(); const sdk = FB.sdk; const u = FB.auth.currentUser; if (!u || !u.email) throw Object.assign(new Error('sem conta'), {status: 401});
+      const cred = () => sdk.EmailAuthProvider.credential(u.email, next);
+      try { await sdk.linkWithCredential(u, cred()); }
+      catch (e) {
+        if (!e || e.code !== 'auth/requires-recent-login') throw fbErr(e);
+        try { await sdk.reauthenticateWithPopup(u, new sdk.GoogleAuthProvider()); await sdk.linkWithCredential(u, cred()); } catch (e2) { throw fbErr(e2); }
+      }
+      await u.reload().catch(() => {});
+    },
     async unlinkGoogle(){ const u = FB.auth && FB.auth.currentUser; if (!u) return; try { await FB.sdk.unlink(u, 'google.com'); await u.reload().catch(() => {}); } catch (e) { throw fbErr(e); } },
     async login(email, password){
       if (fb()){ await FB.ready(); try { const r = await FB.sdk.signInWithEmailAndPassword(FB.auth, email, password); if (this.pending){ const pc = this.pending; this.pending = null; try { await FB.sdk.linkWithCredential(r.user, pc); this.linked = true; } catch (e) { console.warn('não vinculou o Google', e); } } } catch (e) { throw fbErr(e); } return; }

@@ -1,6 +1,6 @@
 // ================= estado =================
-const APP_VERSION = '4.34.0';
-const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 1, loginbg: 'fotos'};
+const APP_VERSION = '4.35.0';
+const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
 const UI = { tab: 'inicio', stack: [], scroll: {}, libQ: '', libM: '', libE: '', progTab: 'geral', progEx: null, progMetric: 'kg', calMonth: null, calSel: today(), bwMetric: 'kg', exTab: 'sobre', expand: {}, rtab: 'minhas', xf: {}, tplOpt: {}, bld: null };
@@ -9,7 +9,7 @@ const PAGES = {};
 function freshState(){ return { v: 4, routines: [], active: null, custom: {}, media: {}, bw: [], prefs: {...DEFAULT_PREFS}, profile: {createdAt: new Date().toISOString()} }; }
 /* nomes antigos gerados pelo app, com tradução entre parênteses; nomes escritos pelo usuário não são tocados */
 const OLD_WNAMES = {'Push (empurrar)': 'Push', 'Pull (puxar)': 'Pull', 'Legs (pernas)': 'Legs', 'Pull (Terra)': 'Pull A', 'Push (Supino)': 'Push A', 'Pull (Remada)': 'Pull B', 'Push (Desenvolvimento)': 'Push B'};
-function fixState(){ (ST.routines || []).forEach(r => (r.workouts || []).forEach(w => { if (OLD_WNAMES[w.nome]) w.nome = OLD_WNAMES[w.nome]; })); ST.routines = ST.routines || []; ST.custom = ST.custom || {}; ST.media = ST.media || {}; ST.bw = ST.bw || []; const oldPv = (ST.prefs || {}).picsV; const oldLv = (ST.prefs || {}).lbgV; ST.prefs = Object.assign({...DEFAULT_PREFS}, ST.prefs || {}); if (ST.prefs.pics === 'fig') ST.prefs.pics = 'anim'; if (!oldPv) ST.prefs.picsV = 1; if (!oldLv){ if (['aura', 'faixa'].includes(ST.prefs.lightbg)) ST.prefs.lightbg = 'nitido'; ST.prefs.lbgV = 1; } ST.profile = ST.profile || {}; if (!routineById(ST.active)) ST.active = ST.routines[0]?.id || null; }
+function fixState(){ (ST.routines || []).forEach(r => (r.workouts || []).forEach(w => { if (OLD_WNAMES[w.nome]) w.nome = OLD_WNAMES[w.nome]; })); ST.routines = ST.routines || []; ST.custom = ST.custom || {}; ST.media = ST.media || {}; ST.bw = ST.bw || []; const oldPv = (ST.prefs || {}).picsV; const oldLv = (ST.prefs || {}).lbgV; ST.prefs = Object.assign({...DEFAULT_PREFS}, ST.prefs || {}); if (ST.prefs.pics === 'fig') ST.prefs.pics = 'anim'; if (!oldPv) ST.prefs.picsV = 1; if ((oldLv || 0) < 2){ ST.prefs.lightbg = 'nitido'; ST.prefs.lbgV = 2; } ST.profile = ST.profile || {}; if (!routineById(ST.active)) ST.active = ST.routines[0]?.id || null; }
 function getEx(id){ return CAT[id] || ST.custom[id] || {n: 'Exercício removido', m: 'peito', p: 'custom', e: 'outros', pri: [], sec: [], d: []}; }
 const exName = id => getEx(id).n;
 const routineById = id => ST.routines.find(r => r.id === id);
@@ -17,8 +17,8 @@ const activeRoutine = () => routineById(ST.active) || ST.routines[0];
 function findWorkout(rid, wid){ const r = routineById(rid); return r && r.workouts.find(w => w.id === wid); }
 function isDark(){ const t = ST.prefs?.theme || 'system'; return t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); }
 function applyTheme(){ const t = ST.prefs?.theme || 'system'; const root = document.documentElement; if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); Platform.themeColor(isDark(), LBG_TOP[ST.prefs?.lightbg] || LBG_TOP.nitido); applyLbg(); }
-/* v4.26: fundo do tema claro (Aparência). A cor do treino do dia entra como --day: do treino aberto ou do sugerido para hoje. */
-const LBG = ['nitido', 'brasa', 'aura', 'tinta']; const LBG_TOP = {nitido: '#F2F3F5', brasa: '#F8DCC6', aura: '#F8F7F5', tinta: '#FBFAF8'};
+/* v4.26: fundo do tema claro. v4.35: só o Branco (os fundos Brasa, gradiente e tinta saíram). A cor do treino do dia entra como --day. */
+const LBG = ['nitido']; const LBG_TOP = {nitido: '#F2F3F5'};
 function applyLbg(){
   const root = document.documentElement; const v = LBG.includes(ST.prefs?.lightbg) ? ST.prefs.lightbg : 'nitido';
   if (isDark()) root.removeAttribute('data-lbg'); else root.setAttribute('data-lbg', v);
@@ -766,7 +766,7 @@ function openKP(k, j, f){
 function closeKP(){ if (!KP.open) return; KP.open = false; document.body.classList.remove('kp-open'); $('#kp').hidden = true; const s = kpSess(); if (s) saveSession(s); }
 function scrollCellIntoView(){ requestAnimationFrame(() => { const el = document.getElementById(`c-${KP.k}-${KP.j}-${KP.f}`); if (!el) return; const r = el.getBoundingClientRect(); const kpH = $('#kp').offsetHeight || 330; if (r.bottom > innerHeight - kpH - 12 || r.top < 70) window.scrollBy({top: r.top - (innerHeight - kpH) / 2 + 20, behavior: reduced() ? 'auto' : 'smooth'}); }); }
 function plates(kg){
-  const bar = ST.prefs.bar; if (kg == null || kg < bar) return '';
+  const bar = DEFAULT_PREFS.bar;   /* v4.35: barra padrão de 20 kg (a opção saiu das configurações) */ if (kg == null || kg < bar) return '';
   let side = (kg - bar) / 2; const out = []; for (const pl of [25, 20, 15, 10, 5, 2.5, 1.25]){ while (side >= pl - 1e-9){ out.push(pl); side -= pl; } }
   return out.length ? `Anilhas por lado: <b>${out.map(fmtN).join(' + ')}</b> (barra de ${bar} kg${side > 0.01 ? `, sobra ${fmtN(side * 2)} kg` : ''})` : `Só a barra (${bar} kg)`;
 }
@@ -1094,7 +1094,6 @@ const SI = {
   bell: svg('M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0'),
   phone: svg('M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2'),
   plate: svg('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'),
-  bar: svg('M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8'),
   img: svg('M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 9a1 1 0 1 0 0-.01'),
   spark: svg('M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z'),
   dl: svg('M12 3v12M7 10l5 5 5-5M4 21h16'),
@@ -1126,20 +1125,32 @@ const PREF_OPTS = {
   goal: {t: 'Meta semanal', o: [0, 2, 3, 4, 5, 6], f: v => v ? `${v} treinos` : 'Automática', s: 'Treinos por semana. Automática segue a agenda'},
   rest: {t: 'Descanso padrão', o: [60, 90, 120, 180], f: v => fmtRest(v), s: 'Para exercícios novos e treino livre'},
   inc: {t: 'Botões + e − da carga', o: [1, 2, 2.5, 5], f: v => fmtN(v) + ' kg', s: 'Quanto cada toque soma ou tira no teclado'},
-  bar: {t: 'Peso da barra', o: [10, 15, 20], f: v => v + ' kg', s: 'Usado na calculadora de anilhas'},
-  lightbg: {t: 'Fundo do tema claro', o: LBG, f: v => ({nitido: 'Branco', brasa: 'Brasa (laranja Forja)', aura: 'Gradiente do dia', tinta: 'Tinta do dia'})[v] || 'Branco', s: 'Branco, gradiente e tinta usam a cor do treino do dia'},
   loginbg: {t: 'Fundo da tela de entrada', o: ['fotos', 'figura'], f: v => ({fotos: 'Fotos em movimento', figura: 'Figura do exercício'})[v] || 'Fotos em movimento'},
-  theme: {t: 'Tema', o: ['dark', 'light', 'system'], f: v => ({dark: 'Escuro', light: 'Claro', system: 'Igual ao sistema'})[v]},
+  theme: {t: 'Tema', o: ['dark', 'light', 'system'], f: v => ({dark: 'Escuro', light: 'Branco', system: 'Igual ao sistema'})[v]},
   pics: {t: 'Imagens dos exercícios', o: () => ['anim'].concat(window.FORJA_NOPHOTO ? [] : ['foto']), f: v => (({anim: 'Animação 3D', fig: 'Ilustração', foto: 'Foto real'})[v] || 'Animação 3D')},
 };
+/* v4.35: "Sua conta" reúne e-mail, Google, senha, sair e excluir. Fica no topo das configurações. */
+function acctGroup(act){
+  if (!Auth.enabled || Store.mode === 'cloud') return '';
+  const on = Store.mode === 'api' || Store.mode === 'verify'; const u = on && Auth.user;
+  const head = '<section class="s-group"><div class="eyebrow">Sua conta</div><div class="list">';
+  if (!u) return `${head}${act('login', I.user, 'Entrar ou criar conta', 'Guarde seus treinos na nuvem e use em qualquer aparelho')}</div></section>`;
+  const api = Store.mode === 'api', fbk = Auth.kind === 'firebase';
+  const mail = `<div class="s-row"><span class="s-ic">${I.mail}</span><span class="grow"><b>E-mail</b><span class="sub">${esc(u.email || '')}</span></span><em class="${u.verified === false ? 'acc-warn' : ''}">${u.verified === false ? 'Falta confirmar' : 'Confirmado'}</em></div>`;
+  const g = !api || !fbk ? '' : u.google
+    ? (Auth.googleOk && u.password ? act('unlink-google', I_G, 'Google conectado', 'Você entra com Google ou com e-mail e senha. Toque para desconectar') : `<div class="s-row"><span class="s-ic">${I_G}</span><span class="grow"><b>Google conectado</b><span class="sub">Você entra com o Google</span></span></div>`)
+    : Auth.googleOk ? act('link-google', I_G, 'Conectar o Google', 'Para entrar com um toque, sem digitar a senha') : '';
+  const pw = api && fbk ? act('pass-open', I.lock, u.password ? 'Mudar senha' : 'Criar senha', u.password ? '' : 'Para entrar também com e-mail e senha') : '';
+  return `${head}${mail}${g}${pw}${act('logout', SI.out, 'Sair da conta')}${api ? act('ask-delete-account', I.trash, 'Excluir minha conta', 'Apaga a conta e tudo que está na nuvem', 'danger') : ''}</div></section>`;
+}
 function vSettings(){
   const P = ST.prefs;
   const row = (k, ic) => { const d = PREF_OPTS[k]; return `<button class="s-row" data-act="set-pick" data-k="${k}"><span class="s-ic">${ic}</span><span class="grow"><b>${d.t}</b>${d.s ? `<span class="sub">${d.s}</span>` : ''}</span><em>${esc(d.f(P[k]))}</em>${I.chev}</button>`; };
   const tg = (k, ic, t, sub) => `<button class="s-row toggle" data-act="pref-tog" data-k="${k}" role="switch" aria-checked="${!!P[k]}"><span class="s-ic">${ic}</span><span class="grow"><b>${t}</b><span class="sub">${sub}</span></span><i></i></button>`;
   const act = (a, ic, t, sub = '', cls = '', extra = '') => `<button class="s-row ${cls}" data-act="${a}" ${extra}><span class="s-ic">${ic}</span><span class="grow"><b>${t}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</span>${cls ? '' : I.chev}</button>`;
   const picsOk = !window.FORJA_FIG;
-  return `<section class="s-group"><div class="eyebrow">Treino</div><div class="list">${row('goal', I.target)}${row('rest', I.timer)}${row('inc', SI.plate)}${row('bar', SI.bar)}${tg('sound', SI.bell, 'Som no fim do descanso', 'Toca três bipes curtos')}${tg('awake', SI.phone, 'Manter a tela ligada', 'Evita que o celular apague entre as séries')}${restNotifyRow()}</div></section>
-  <section class="s-group"><div class="eyebrow">Aparência</div><div class="list">${row('theme', SI.sun)}${row('lightbg', SI.img)}${typeof AUTH_PICS !== 'undefined' && AUTH_PICS.length ? row('loginbg', SI.img) : ''}
+  return `${acctGroup(act)}<section class="s-group"><div class="eyebrow">Treino</div><div class="list">${row('goal', I.target)}${row('rest', I.timer)}${row('inc', SI.plate)}${tg('sound', SI.bell, 'Som no fim do descanso', 'Toca três bipes curtos')}${tg('awake', SI.phone, 'Manter a tela ligada', 'Evita que o celular apague entre as séries')}${restNotifyRow()}</div></section>
+  <section class="s-group"><div class="eyebrow">Aparência</div><div class="list">${row('theme', SI.sun)}${typeof AUTH_PICS !== 'undefined' && AUTH_PICS.length ? row('loginbg', SI.img) : ''}
     <button class="s-row" data-act="motion-open"><span class="s-ic">${SI.spark}</span><span class="grow"><b>Animação do treino</b><span class="sub">${(MOTION_MODES.find(m => m.v === motionMode()) || MOTION_MODES[0]).t}</span></span>${motionPreview(motionMode())}${I.chev}</button>
     ${picsOk ? row('pics', SI.img) : ''}</div></section>
   <section class="s-group"><div class="eyebrow">Objetivo e corpo</div><div class="list">${act('plan-open', I.flame, 'Assistente de objetivo', ST.prefs.plan ? 'Calorias, proteína e ritmo do seu plano' : 'Calcule calorias e proteína para o seu objetivo')}${act('go-body', I.note, 'Peso e medidas', 'Registros do corpo e gráficos')}</div></section>
@@ -1147,15 +1158,28 @@ function vSettings(){
     ${Store.adapter?.downloads || !Platform.isArtifact ? act('export', SI.dl, 'Exportar backup', 'Arquivo JSON com treinos, rotinas e medidas') : ''}
     ${aiRow()}
     <label class="s-row" for="import-in"><span class="s-ic">${SI.ul}</span><span class="grow"><b>Importar backup</b><span class="sub">Restaura um arquivo exportado antes</span></span>${I.chev}</label><input id="import-in" type="file" accept="application/json,.json" hidden data-act="import">
-    ${Store.mode === 'api' && Auth.googleOk && Auth.user ? (Auth.user.google ? act(Auth.user.password ? 'unlink-google' : 'noop', I_G, 'Conta Google vinculada', Auth.user.password ? 'Você entra com Google ou com e-mail e senha. Toque para desvincular' : 'Você entra com o Google') : act('link-google', I_G, 'Vincular conta Google', 'Para entrar com um toque, sem digitar a senha')) : ''}
-    ${Store.mode === 'api' || Store.mode === 'verify' ? act('logout', SI.out, 'Sair da conta', Auth.user?.email ? esc(Auth.user.email) : '') : ''}
     ${act('ask-wipe', I.trash, `Apagar todos os dados${Store.mode === 'api' ? ' deste aparelho' : ''}`, '', 'danger')}
-    ${Store.mode === 'api' ? act('ask-delete-account', I.trash, 'Excluir minha conta', 'Apaga a conta e tudo que está na nuvem', 'danger') : ''}</div></section>
+</div></section>
   <section class="s-group"><div class="eyebrow">Sobre</div><div class="list">
     ${!Platform.isArtifact ? `<a class="s-row" href="privacidade.html" target="_blank" rel="noopener"><span class="s-ic">${SI.doc}</span><span class="grow"><b>Política de privacidade</b></span>${I.chev}</a>` : ''}
     <div class="s-row"><span class="s-ic">${I.info}</span><span class="grow"><b>Versão</b><span class="sub">Ilustração anatômica: react-native-body-highlighter (MIT) · fotos: Free Exercise DB · fotos da entrada: Unsplash</span></span><em>${APP_VERSION}</em></div></div></section>`;
 }
 PAGES.settings = {title: () => 'Configurações', view: () => vSettings()};
+/* v4.35: tela de troca (ou criação) de senha, aberta em "Sua conta" */
+function vPassword(){
+  const u = Auth.user; if (!u || Store.mode !== 'api') return '<section class="card small ink2">Entre na sua conta para mudar a senha.</section>';
+  const has = !!u.password;
+  const fld = (id, label, ac) => `<label class="af pw"><span class="af-ic">${I.lock}</span><input id="${id}" type="password" placeholder=" " autocomplete="${ac}" required><span class="af-l">${label}</span><button type="button" class="eye" data-act="pw-eye" aria-label="Mostrar senha" aria-pressed="false">${I.eye}</button></label>`;
+  return `<section class="stack pw-page"><p class="ink2" style="margin:0">${has ? `Digite a senha que você usa hoje em <b>${esc(u.email || '')}</b> e escolha a nova.` : `Hoje você entra com o Google. Crie uma senha para entrar também com <b>${esc(u.email || '')}</b>.`}</p>
+    <form class="stack" data-form="pwd" novalidate style="gap:12px">
+      ${has ? fld('pw-cur', 'Senha atual', 'current-password') : ''}${fld('pw-new', 'Nova senha', 'new-password')}${fld('pw-rep', 'Repita a nova senha', 'new-password')}
+      <div><p class="af-rule" id="pw-r8"><i></i>Pelo menos 8 caracteres</p><p class="af-rule" id="pw-req"><i></i>As duas iguais</p></div>
+      <p id="pw-err" class="auth-err" role="alert" hidden></p>
+      <button class="btn primary block auth-go" type="submit"><span>${has ? 'Salvar nova senha' : 'Criar senha'}</span></button>
+      ${has ? '<div class="af-row" style="justify-content:center"><button type="button" class="link" data-act="pw-forgot">Esqueci a senha atual</button></div>' : ''}
+    </form></section>`;
+}
+PAGES.password = {title: () => Auth.user && !Auth.user.password ? 'Criar senha' : 'Mudar senha', view: () => vPassword()};
 /* ================= tela de entrada ================= */
 /* v4.25: tela de entrada. Boas-vindas com Google e e-mail lado a lado (mesmo peso, como pede a marca do Google),
    formulário de e-mail separado, e vínculo quando o Google encontra um e-mail que já tem conta com senha. */
@@ -1321,12 +1345,16 @@ A['auth-google'] = async el => { if (el.classList.contains('busy')) return; auth
 A['link-google'] = async () => { try { await Auth.linkGoogle(); render(); toast('Conta Google vinculada. Agora você entra dos dois jeitos.'); } catch (e) { if (e.status !== 499) toast(e.message || 'Não foi possível vincular agora.'); } };
 A['unlink-google'] = () => confirmSheet({title: 'Desvincular o Google?', text: 'Você continua entrando com e-mail e senha. Dá para vincular de novo quando quiser.', ok: 'Desvincular', onOk: async () => { try { await Auth.unlinkGoogle(); render(); toast('Google desvinculado'); } catch (e) { toast(e.message || 'Não foi possível agora.'); } }});
 A['auth-skip'] = () => { lsSet('forja.welcome', '1'); UI.stack.pop(); maybeOnb(); render(); window.scrollTo({top: 0}); };
-document.addEventListener('input', ev => { if (ev.target.id === 'au-pass'){ const r = $('#au-rule'); if (r) r.classList.toggle('ok', ev.target.value.length >= 8); } });
+document.addEventListener('input', ev => { if (ev.target.id === 'au-pass'){ const r = $('#au-rule'); if (r) r.classList.toggle('ok', ev.target.value.length >= 8); }
+  if (ev.target.id === 'pw-new' || ev.target.id === 'pw-rep'){ const n = $('#pw-new').value, r = $('#pw-rep').value; $('#pw-r8').classList.toggle('ok', n.length >= 8); $('#pw-req').classList.toggle('ok', n.length > 0 && n === r); } });
 A.forgot = async () => { const email = ($('#au-email').value || '').trim(); const err = $('#au-err'); if (!email){ err.textContent = 'Digite seu e-mail acima e toque de novo em Esqueci minha senha.'; err.hidden = false; return; }
   try { await Auth.resetPassword(email); if (curPage()?.type === 'auth'){ UI.auth = {mode: 'login', email, note: 'Se houver conta com esse e-mail, enviamos um link para criar uma nova senha. Confira também o spam.'}; render(); return; } closeSheet(); toast('Se houver conta com esse e-mail, enviamos um link para criar uma nova senha.', null, '', 6000); } catch (e) { err.textContent = e.status === 0 ? 'Sem conexão. Tente de novo.' : e.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : 'Não foi possível enviar agora.'; err.hidden = false; } };
 A['check-verified'] = async el => { el.disabled = true; const ok = await Store.checkVerified(); render(); toast(ok ? 'E-mail confirmado. Seus dados estão sendo salvos na conta.' : 'Ainda não aparece como confirmado. Abra o link do e-mail e tente de novo.'); };
 A['resend-verify'] = async () => { try { await Auth.resendVerification(); toast('Enviamos outro e-mail de confirmação.'); } catch (e) { toast(e.status === 429 ? 'Aguarde alguns minutos para reenviar.' : 'Não foi possível reenviar agora.'); } };
 A.logout = () => Store.mode === 'verify' ? Store.logout().then(() => { render(); toast('Você saiu. Seus dados continuam neste aparelho.'); }) : confirmSheet({title: 'Sair da conta?', text: 'Seus dados continuam salvos na conta. Este aparelho fica limpo até você entrar de novo.', ok: 'Sair', onOk: async () => { const left = await Store.logout(); UI.stack = []; UI.tab = 'inicio'; render(); toast(left ? 'Saiu. Algumas alterações recentes não chegaram ao servidor.' : 'Você saiu da conta'); }});
+A['pass-open'] = () => push({type: 'password'});
+A['pw-eye'] = el => { const i = el.parentElement.querySelector('input'); if (!i) return; const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', show); el.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha'); el.innerHTML = show ? I.eyeoff : I.eye; };
+A['pw-forgot'] = async () => { const em = Auth.user && Auth.user.email; if (!em) return; try { await Auth.resetPassword(em); toast('Enviamos um link para ' + em + '. Abra e crie a senha nova (confira o spam).'); } catch (e) { toast(e.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : 'Não foi possível enviar agora. Tente com internet.'); } };
 A['ask-delete-account'] = () => { UI.sheet = {kind: 'delacc'}; openSheet(`${sheetHead('Conta', 'Excluir minha conta')}<form class="stack" style="margin-top:14px" data-form="delacc"><p class="ink2" style="margin:0">Isso apaga para sempre a conta e todos os dados dela no servidor: rotinas, treinos, medidas e perfil. Não dá para desfazer. Se quiser guardar uma cópia, exporte um backup antes.</p>
     ${Auth.user && !Auth.user.password ? '<p class="small muted" style="margin:0">Para confirmar, o Google vai pedir sua conta de novo.</p>' : '<label class="flabel"><span class="tiny muted">Confirme sua senha</span><input id="del-pass" class="field" type="password" autocomplete="current-password" required></label>'}
     <p id="del-err" class="small" style="color:var(--bad);margin:0" hidden></p>
@@ -1532,6 +1560,17 @@ document.addEventListener('submit', async ev => {
   try { if (wasReg) await Auth.register($('#au-name').value.trim(), $('#au-email').value.trim(), $('#au-pass').value); else await Auth.login($('#au-email').value.trim(), $('#au-pass').value);
     const linked = !!Auth.linked; Auth.linked = false; if (UI.auth) UI.auth.link = false; await afterLogin({reg: wasReg, linked}); }
   catch (e) { err.textContent = e.status === 401 ? 'E-mail ou senha incorretos.' : e.status === 409 ? 'Já existe uma conta com este e-mail.' : e.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : e.status === 400 ? (e.message || 'Confira os dados.') : 'Não foi possível conectar ao servidor. Verifique a internet.'; err.hidden = false; btn.disabled = false; btn.classList.remove('busy'); }
+});
+document.addEventListener('submit', async ev => {
+  const f = ev.target; if (f.dataset.form !== 'pwd') return; ev.preventDefault();
+  const err = $('#pw-err'), btn = f.querySelector('[type=submit]'); err.hidden = true;
+  const cur = $('#pw-cur'), nw = $('#pw-new').value, rp = $('#pw-rep').value;
+  const bad = cur && !cur.value ? 'Digite a senha atual.' : nw.length < 8 ? 'A nova senha precisa de pelo menos 8 caracteres.' : nw !== rp ? 'As duas senhas não estão iguais.' : cur && cur.value === nw ? 'A nova senha precisa ser diferente da atual.' : '';
+  if (bad){ err.textContent = bad; err.hidden = false; return; }
+  btn.disabled = true; btn.classList.add('busy');
+  try { if (cur) await Auth.changePassword(cur.value, nw); else await Auth.createPassword(nw); pop(); toast(cur ? 'Senha alterada' : 'Senha criada. Agora você entra também com e-mail e senha.'); }
+  catch (e) { btn.disabled = false; btn.classList.remove('busy'); if (e.status === 499) return;
+    err.textContent = e.code === 'cur' ? 'A senha atual está incorreta.' : e.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : e.status === 0 ? 'Sem conexão. Tente de novo com internet.' : e.code === 'auth/user-mismatch' ? 'Escolha a mesma conta Google desta conta do Forja.' : e.status === 400 || e.status === 409 ? (e.message || 'Confira os dados.') : 'Não foi possível salvar agora. Tente de novo.'; err.hidden = false; }
 });
 document.addEventListener('submit', async ev => {
   const f = ev.target; if (f.dataset.form !== 'delacc') return; ev.preventDefault();

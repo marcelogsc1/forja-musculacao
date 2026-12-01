@@ -468,6 +468,11 @@ input[type="date"].field{min-height:50px}
 .cov.xl .cov-txt{max-width:70%}
 .cov.xl::before{background:linear-gradient(0deg,rgba(9,10,12,.9) 0%,rgba(9,10,12,.35) 38%,rgba(9,10,12,0) 60%),linear-gradient(90deg,rgba(9,10,12,.75) 0%,rgba(9,10,12,0) 50%)}
 .cov.xl .cov-img{right:-4%}
+/* v4.35: capa com foto real ocupando o cartão todo; o degradê escuro da esquerda segura o texto */
+.cov.ph .cov-img,.cov.xl.ph .cov-img,.ltile .cov.ph .cov-img{left:0;right:0;top:0;width:100%;height:100%;aspect-ratio:auto;-webkit-mask-image:none;mask-image:none}
+.cov.ph .cov-img img{object-position:var(--fp,72% 38%);filter:saturate(.92) contrast(1.04)}
+.cov.ph::before{background:linear-gradient(90deg,rgba(9,10,12,.88) 0%,rgba(9,10,12,.62) 40%,rgba(9,10,12,.08) 78%),linear-gradient(0deg,rgba(9,10,12,.5) 0%,rgba(9,10,12,0) 45%)}
+.cov.xl.ph::before{background:linear-gradient(0deg,rgba(9,10,12,.92) 0%,rgba(9,10,12,.4) 42%,rgba(9,10,12,.05) 70%),linear-gradient(90deg,rgba(9,10,12,.6) 0%,rgba(9,10,12,0) 55%)}
 .demo.rx:not(.wide) img{transform:scale(1.32);transform-origin:50% 46%}
 
 /* ===== Início (v4.3) ===== */
@@ -921,6 +926,8 @@ details.how[open] summary svg{transform:rotate(180deg)}
 .s-row b{display:block;font-size:15px;font-weight:550;letter-spacing:-.01em}
 .s-row .sub{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}
 .s-row em{font-style:normal;font-size:14px;color:var(--ink2);white-space:nowrap;flex:none}
+.s-row em.acc-warn{color:var(--warn);font-weight:600}
+.pw-page{padding-top:4px}
 .s-row.danger b,.s-row.danger .s-ic{color:var(--bad,#E5484D)}
 .s-row.danger .s-ic{background:color-mix(in srgb,var(--bad,#E5484D) 12%,transparent)}
 div.s-row{cursor:default}
@@ -1574,23 +1581,14 @@ html[data-lbg] #lbg{display:block;position:absolute;left:0;right:0;top:0;height:
 html[data-lbg] #lbg::before,html[data-lbg] #lbg::after{content:"";position:absolute;pointer-events:none}
 html[data-lbg] header.top{background:color-mix(in srgb,var(--bg) 70%,transparent)}
 /* A: gradiente só da cor do dia, diagonal e sutil, mudando de intensidade devagar */
-:root[data-lbg="aura"]{--bg:#F8F7F5;--s1:#FFFFFF;--line:rgba(23,24,26,.07)}
-html[data-lbg="aura"] #lbg::before{left:0;top:0;width:200%;height:100%;background:linear-gradient(120deg,color-mix(in srgb,var(--day) 22%,transparent) 0%,color-mix(in srgb,var(--day) 6%,transparent) 30%,color-mix(in srgb,var(--day) 16%,transparent) 55%,color-mix(in srgb,var(--day) 4%,transparent) 80%,color-mix(in srgb,var(--day) 14%,transparent) 100%);animation:lbg-slide 22s ease-in-out infinite alternate;will-change:transform}
 @keyframes lbg-slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 /* B: véu leve da cor do dia, com pontos bem discretos */
-:root[data-lbg="tinta"]{--bg:#FBFAF8;--s1:#FFFFFF;--s2:#F3F2EF}
-html[data-lbg="tinta"] #lbg::before{inset:0;background:color-mix(in srgb,var(--day) 11%,transparent)}
-html[data-lbg="tinta"] #lbg::after{inset:0;background-image:radial-gradient(rgba(23,24,26,.07) 1px,transparent 1.2px);background-size:16px 16px}
 /* C: branco frio; a cor só numa linha fina no topo e num brilho bem leve */
 :root[data-lbg="nitido"]{--bg:#F2F3F5;--s1:#FFFFFF;--s2:#EFF0F3;--s3:#E3E5E9;--line:rgba(16,24,40,.07)}
 html[data-lbg="nitido"] #lbg::before{inset:0 0 auto 0;height:3px;background:var(--day)}
 html[data-lbg="nitido"] #lbg::after{left:-25%;right:-25%;top:-140px;height:420px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--day) 14%,transparent),transparent)}
 html[data-lbg="nitido"] .card,html[data-lbg="nitido"] .list{border-color:transparent;box-shadow:0 1px 2px rgba(16,24,40,.05),0 12px 28px -18px rgba(16,24,40,.2)}
 /* E (v4.33): brasa. O laranja da marca fica fixo no fundo da página toda, quente e sem saturar; os cartões continuam brancos para a leitura */
-:root[data-lbg="brasa"]{--bg:#F8E2CF;--s1:#FFFFFF;--s2:#F5DCC7;--s3:#EECDB3;--line:rgba(140,60,10,.1);--line2:rgba(140,60,10,.16)}
-html[data-lbg="brasa"] #lbg{height:min(640px,82vh);-webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.7) 50%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.7) 50%,transparent 100%)}
-html[data-lbg="brasa"] #lbg::before{inset:0;background:radial-gradient(115% 80% at 94% -14%,color-mix(in srgb,var(--ember) 44%,transparent),transparent 72%),radial-gradient(85% 60% at -10% 2%,color-mix(in srgb,var(--ember2) 36%,transparent),transparent 70%)}
-html[data-lbg="brasa"] .card,html[data-lbg="brasa"] .list{border-color:rgba(140,60,10,.06);box-shadow:0 1px 2px rgba(120,50,10,.05),0 12px 28px -20px rgba(120,50,10,.28)}
 /* v4.33: barras de abas no tema claro com a cor da marca, discretas */
 html[data-lbg] .seg{background:color-mix(in srgb,var(--ember) 7%,var(--s1));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ember) 16%,transparent)}
 html[data-lbg] .seg button{color:color-mix(in srgb,var(--muted) 80%,var(--ember))}

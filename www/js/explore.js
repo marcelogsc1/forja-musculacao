@@ -35,12 +35,35 @@ const tplMeta = t => t.avulso ? `Treino avulso · ${t.workouts[0].items.length} 
 /* v4.25: capas com figura feminina para quem marcou sexo feminino no perfil (ext2/figf, feitas das animações femininas) */
 const isFem = () => !!(ST.profile && (ST.profile.sex === 'Feminino' || ST.profile.sex === 'F'));
 const covSrc = (art, ex) => isFem() && !window.FORJA_FIG && typeof FIGF !== 'undefined' && FIGF.includes(art) ? `figf/${art}.webp` : figSrc(ex.f);
+/* v4.35: capas com foto real, por tema do treino, em versão masculina e feminina: covers/<m|f>-<tema>.webp
+   (créditos em docs/CREDITOS-capas.txt). COVER_PHOTOS lista os temas que já têm foto; sem foto, fica a figura do exercício. */
+const COVER_PHOTOS = {m: [], f: []};
+const COVER_FP = {};   // enquadramento por foto, ex.: {'m-peito': '62% 40%'}
+const COVER_LOCAL = {academia: 'academia', casa: 'casa', halteres: 'bracos', peso: 'calistenia', elastico: 'elastico', kettlebell: 'kettlebell', suspensao: 'trx', viagem: 'hiit', cardio: 'hiit'};
+const COVER_TPL = {'g-ul4-def': 'academia', 'g-casa-glute': 'gluteos'};
+function coverTheme(t){
+  if (t.cov) return t.cov; if (COVER_TPL[t.id]) return COVER_TPL[t.id];
+  const L = t.local || [], m = (CAT[t.art] || {}).m, g = t.goal || [], art = t.art || '';
+  if (L.includes('suspensao')) return 'trx';
+  if (L[0] === 'elastico') return 'elastico';
+  if (L[0] === 'kettlebell' || /^(kb-|kettlebell)/.test(art)) return 'kettlebell';
+  if (m === 'cardio' || (g[0] === 'condicionamento' && !L.includes('halteres'))) return 'hiit';
+  if (L[0] === 'peso') return 'calistenia';
+  if (['casa', 'viagem'].includes(L[0])) return 'casa';
+  if (m === 'abdomen') return 'core';
+  if (g[0] === 'forca') return 'forca';
+  return ({peito: 'peito', costas: 'costas', ombros: 'ombros', biceps: 'bracos', triceps: 'bracos', antebraco: 'bracos', quadriceps: 'pernas', posteriores: 'pernas', panturrilha: 'pernas', adutores: 'gluteos', gluteos: 'gluteos'})[m] || 'academia';
+}
+function coverPhoto(t){
+  if (window.FORJA_FIG) return null; const sx = isFem() ? 'f' : 'm', th = coverTheme(t);
+  return COVER_PHOTOS[sx].includes(th) ? {src: `covers/${sx}-${th}.webp`, fp: COVER_FP[`${sx}-${th}`] || ''} : null;
+}
 function coverArt(t, cls = 'row', o = {}){
-  const ac = GOAL_COLOR[t.goal[0]] || 'var(--ember)'; const ex = CAT[t.art];
+  const ac = GOAL_COLOR[t.goal[0]] || 'var(--ember)'; const ex = CAT[t.art]; const ph = coverPhoto(t);
   const eb = o.eb != null ? o.eb : (t.avulso ? 'Treino avulso' : t.comp ? 'Complemento' : GOALS[t.goal[0]]);
   const meta = o.meta != null ? o.meta : (t.avulso ? `${t.workouts[0].items.length} exercícios · ~${t.dur} min` : `${t.freq}x por semana · ~${t.dur} min`);
   const chips = o.chips || (t.nivel ? [t.nivel] : []);
-  return `<span class="cov ${cls}" style="--ac:${ac}">${ex ? `<span class="cov-img"><img src="${covSrc(t.art, ex)}" alt="" loading="lazy" decoding="async"></span>` : ''}
+  return `<span class="cov ${cls}${ph ? ' ph' : ''}" style="--ac:${ac}${ph && ph.fp ? `;--fp:${ph.fp}` : ''}">${ph ? `<span class="cov-img"><img src="${ph.src}" alt="" loading="lazy" decoding="async"></span>` : ex ? `<span class="cov-img"><img src="${covSrc(t.art, ex)}" alt="" loading="lazy" decoding="async"></span>` : ''}
     <span class="cov-txt">${eb ? `<span class="cov-eb">${esc(eb)}</span>` : ''}<b class="cov-tt">${esc(o.title || t.nome)}</b>${meta ? `<span class="cov-m">${esc(meta)}</span>` : ''}${chips.length ? `<span class="cov-ch">${chips.map(c => `<i>${esc(c)}</i>`).join('')}</span>` : ''}</span></span>`;
 }
 const pcard = t => `<button class="pcard" data-act="open-template" data-tid="${t.id}">${coverArt(t, 'row')}</button>`;
@@ -74,7 +97,7 @@ function vExplore(){
   if (xActive()) return h + `<section id="x-results" style="margin-top:14px">${xResults()}</section>`;
   h += `<section>${builderCta()}</section>
   <section><div class="sec-head"><span class="eyebrow">Em destaque</span><span class="tiny muted">${TEMPLATES.length} programas e treinos</span></div><div class="hscroll">${feat.map(pslide).join('')}</div></section>
-  <section><div class="sec-head"><span class="eyebrow">Onde você treina</span></div><div class="ltiles">${Object.entries(LOCAIS).map(([k, l]) => `<button class="ltile" data-act="open-xlist" data-f='{"local":"${k}"}' data-title="${esc(l.n)}">${coverArt({goal: ['hipertrofia'], art: l.art, nome: l.n}, '', {eb: '', meta: `${tplFilter({local: k}).length} opções`, chips: []})}</button>`).join('')}</div></section>
+  <section><div class="sec-head"><span class="eyebrow">Onde você treina</span></div><div class="ltiles">${Object.entries(LOCAIS).map(([k, l]) => `<button class="ltile" data-act="open-xlist" data-f='{"local":"${k}"}' data-title="${esc(l.n)}">${coverArt({goal: ['hipertrofia'], art: l.art, nome: l.n, cov: COVER_LOCAL[k]}, '', {eb: '', meta: `${tplFilter({local: k}).length} opções`, chips: []})}</button>`).join('')}</div></section>
   <section><div class="sec-head"><span class="eyebrow">Foco muscular</span></div><div class="list">${Object.entries(FOCOS).map(([k, fo]) => `<button class="li frow" data-act="open-xlist" data-f='{"foco":"${k}"}' data-title="${esc(fo.n)}"><span class="fthumb">${bodyThumb(fo.reg, FOCO_BACK[k])}</span><div class="grow"><b>${esc(fo.n)}</b><span class="sub">${tplFilter({foco: k}).length} programas e treinos</span></div>${I.chev}</button>`).join('')}</div></section>`;
   h += xSection('Ganhar músculo', {goal: 'hipertrofia', tipo: 'programa'}) + xSection('Ganhar força', {goal: 'forca'}) + xSection('Definição e perda de gordura', {goal: 'definicao'})
     + xSection('Iniciantes', {nivel: 'Iniciante', tipo: 'programa'}) + xSection('Treinos avulsos', {tipo: 'avulso'}, 12) + xSection('Condicionamento e HIIT', {goal: 'condicionamento'}) + xSection('Complementos', {tipo: 'comp'});
