@@ -1,0 +1,34 @@
+Capas dos treinos (www/covers/<m|f>-<tema>.webp)
+Fotos do Unsplash, licença Unsplash (uso gratuito, comercial inclusive, sem exigir atribuição).
+Mantemos os créditos por cortesia. Processadas em 1440x960 (WebP); fotos verticais ganharam uma extensão desfocada à esquerda.
+
+m-peito        Farkas Mario (@photosbyfrk)          https://unsplash.com/photos/lLZgDQ47qPU
+f-peito        Marvin Cors (@rizlas)                https://unsplash.com/photos/U1OpfKJukJI
+m-costas       Richard R (@sepro)                   https://unsplash.com/photos/-jdfUP2N7Os
+f-costas       GALINA BOGDANOVA (@galibagi)         https://unsplash.com/photos/VToi7NaxR5Y
+m-pernas       Shan A. Rajpoot (@shanalirajpoot)    https://unsplash.com/photos/bWxf0-B_Hao
+f-pernas       Sven Mieke (@sxoxm)                  https://unsplash.com/photos/optBC2FxCfc
+m-gluteos      John Wallace (@jawnwalrus)           https://unsplash.com/photos/5_G4i0NRLx4
+f-gluteos      GALINA BOGDANOVA (@galibagi)         https://unsplash.com/photos/DVstISE8p8w
+m-ombros       Shoham Avisrur (@shoham_avisrur)     https://unsplash.com/photos/A8Silyzrp5c
+f-ombros       Rodrigo Rodrigues, WOLF ART (@wolfart32) https://unsplash.com/photos/4E26mni4-iA
+m-bracos       Luke Witter (@lukewitter)            https://unsplash.com/photos/k47w6BeapCs
+f-bracos       Sven Mieke (@sxoxm)                  https://unsplash.com/photos/EuwD039Svug
+m-forca        Ricardo Henri (@ricardohenri)        https://unsplash.com/photos/IBlWVIGnXag
+f-forca        Rodrigo Rodrigues, WOLF ART (@wolfart32) https://unsplash.com/photos/78E-sY8mVsM
+m-core         Karolis Milišauskas (@karolismili)   https://unsplash.com/photos/eoVdk1z4ihI
+f-core         Margaret Young (@wildsoulmagsyogi)   https://unsplash.com/photos/E1A42N_LJGU
+m-hiit         Vitaly Gariev (@silverkblack)        https://unsplash.com/photos/aqclGN8xdPg
+f-hiit         Samuel Girven (@samuelgirven)        https://unsplash.com/photos/RrCvrrYtlqQ
+m-casa         Rahul Gupta (@rahulguptafit4soul)    https://unsplash.com/photos/2rZ4nhCdQNc
+f-casa         Vitaly Gariev (@silverkblack)        https://unsplash.com/photos/7C_Ri-7kyXc   (espelhada)
+m-calistenia   Edoardo Cuoghi (@edoardo_cuoghi_98)  https://unsplash.com/photos/5uzsDVRov2w
+f-calistenia   Rodrigo Rodrigues, WOLF ART (@wolfart32) https://unsplash.com/photos/VB6l0RBVQkc
+m-elastico     Sven Mieke (@sxoxm)                  https://unsplash.com/photos/OJlS0Iiv0mc
+f-elastico     bruce mars (@brucemars)              https://unsplash.com/photos/oLStrTTMz2s
+m-kettlebell   Alonso Reyes (@alonsoreyes)          https://unsplash.com/photos/0HlI76m4jxU
+f-kettlebell   Marvin Cors (@rizlas)                https://unsplash.com/photos/0GUseEvdGc0
+m-trx          Anastase Maragos (@visualsbyroyalz)  https://unsplash.com/photos/fG0p4Qh_aWI
+f-trx          FitNish Media (@fitnish)             https://unsplash.com/photos/DxFozuSMGyU
+m-academia     Aaron Brogden (@aaronbrogden)        https://unsplash.com/photos/9y4MaTz2Js0
+f-academia     CATHY PHAM (@cathypham243)           https://unsplash.com/photos/3jAN9InapQI   (espelhada)

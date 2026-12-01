@@ -1162,7 +1162,7 @@ function vSettings(){
 </div></section>
   <section class="s-group"><div class="eyebrow">Sobre</div><div class="list">
     ${!Platform.isArtifact ? `<a class="s-row" href="privacidade.html" target="_blank" rel="noopener"><span class="s-ic">${SI.doc}</span><span class="grow"><b>Política de privacidade</b></span>${I.chev}</a>` : ''}
-    <div class="s-row"><span class="s-ic">${I.info}</span><span class="grow"><b>Versão</b><span class="sub">Ilustração anatômica: react-native-body-highlighter (MIT) · fotos: Free Exercise DB · fotos da entrada: Unsplash</span></span><em>${APP_VERSION}</em></div></div></section>`;
+    <div class="s-row"><span class="s-ic">${I.info}</span><span class="grow"><b>Versão</b><span class="sub">Ilustração anatômica: react-native-body-highlighter (MIT) · fotos: Free Exercise DB · fotos da entrada e das capas: Unsplash</span></span><em>${APP_VERSION}</em></div></div></section>`;
 }
 PAGES.settings = {title: () => 'Configurações', view: () => vSettings()};
 /* v4.35: tela de troca (ou criação) de senha, aberta em "Sua conta" */

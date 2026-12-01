@@ -37,10 +37,11 @@ const isFem = () => !!(ST.profile && (ST.profile.sex === 'Feminino' || ST.profil
 const covSrc = (art, ex) => isFem() && !window.FORJA_FIG && typeof FIGF !== 'undefined' && FIGF.includes(art) ? `figf/${art}.webp` : figSrc(ex.f);
 /* v4.35: capas com foto real, por tema do treino, em versão masculina e feminina: covers/<m|f>-<tema>.webp
    (créditos em docs/CREDITOS-capas.txt). COVER_PHOTOS lista os temas que já têm foto; sem foto, fica a figura do exercício. */
-const COVER_PHOTOS = {m: [], f: []};
+const COVER_TEMAS = ['peito', 'costas', 'pernas', 'gluteos', 'ombros', 'bracos', 'forca', 'core', 'hiit', 'casa', 'calistenia', 'elastico', 'kettlebell', 'trx', 'academia'];
+const COVER_PHOTOS = {m: COVER_TEMAS, f: COVER_TEMAS};
 const COVER_FP = {};   // enquadramento por foto, ex.: {'m-peito': '62% 40%'}
 const COVER_LOCAL = {academia: 'academia', casa: 'casa', halteres: 'bracos', peso: 'calistenia', elastico: 'elastico', kettlebell: 'kettlebell', suspensao: 'trx', viagem: 'hiit', cardio: 'hiit'};
-const COVER_TPL = {'g-ul4-def': 'academia', 'g-casa-glute': 'gluteos'};
+const COVER_TPL = {'g-ul4-def': 'academia', 'g-casa-glute': 'gluteos', 't-fb3': 'academia', 'c-phul': 'forca'};   // menos capas repetidas lado a lado
 function coverTheme(t){
   if (t.cov) return t.cov; if (COVER_TPL[t.id]) return COVER_TPL[t.id];
   const L = t.local || [], m = (CAT[t.art] || {}).m, g = t.goal || [], art = t.art || '';
