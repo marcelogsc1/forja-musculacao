@@ -32,3 +32,132 @@ m-trx          Anastase Maragos (@visualsbyroyalz)  https://unsplash.com/photos/
 f-trx          FitNish Media (@fitnish)             https://unsplash.com/photos/DxFozuSMGyU
 m-academia     Aaron Brogden (@aaronbrogden)        https://unsplash.com/photos/9y4MaTz2Js0
 f-academia     CATHY PHAM (@cathypham243)           https://unsplash.com/photos/3jAN9InapQI   (espelhada)
+
+Fotos extras (v4.36.1): uma capa diferente para cada treino e local (www/covers/<m|f>-<tema><n>.webp).
+
+f-academia2    Virgyl Sowah (@virgyl)                       https://unsplash.com/photos/kzxTd6N0mOo
+f-academia3    LOGAN WEAVER, @LGNWVR (@lgnwvr)              https://unsplash.com/photos/qdOedgUJq94
+f-bracos2      Limor Zellermayer (@limorganon)              https://unsplash.com/photos/JtOxBIXI4Lw
+f-bracos3      Gursimrat Ganda (@gurysimrat)                https://unsplash.com/photos/TT042bOytlU
+f-bracos4      Ulf Meyer (@travelling_mo)                   https://unsplash.com/photos/qoRYoLTkO-Y
+f-bracos5      Abdul Raheem Kannath (@raheemblacksnows)     https://unsplash.com/photos/aNO1SBabFWc
+f-calistenia2  GALINA BOGDANOVA (@galibagi)                 https://unsplash.com/photos/g9yC9xrtBA0
+f-calistenia3  HamZa NOUASRIA (@hamza01nsr)                 https://unsplash.com/photos/EF5BAjjowkM
+f-casa2        Jon Matthews (@jkmatt)                       https://unsplash.com/photos/7_2zka3D13o
+f-casa3        Jon Matthews (@jkmatt)                       https://unsplash.com/photos/uV2n1vYk0pI
+f-casa4        Rosa Rafael (@rosarafael)                    https://unsplash.com/photos/TMyl7ZvEzc8
+f-core2        Jonathan Borba (@jonathanborba)              https://unsplash.com/photos/VtCaDJ-WfOA
+f-costas2      Alora Griffiths (@aloragriffiths)            https://unsplash.com/photos/LOnMc8Rp1Qs
+f-costas3      ŞULE MAKAROĞLU (@sulemakaroglu)              https://unsplash.com/photos/r3C6ghRxDxc
+f-costas4      Sven Mieke (@sxoxm)                          https://unsplash.com/photos/jO6vBWX9h9Y
+f-costas5      Samuel Girven (@samuelgirven)                https://unsplash.com/photos/4Bp8v9A0zKw
+f-costas6      Fligan Mascarenhas (@bugsy_portraits)        https://unsplash.com/photos/NwCsGhRkrUQ
+f-elastico2    Gilson Gomes (@gilsongomes)                  https://unsplash.com/photos/ZcleeG3CQrw
+f-elastico3    Geert Pieters (@shotsbywolf)                 https://unsplash.com/photos/0Z-r591z3DI
+f-elastico4    Soy Breno (@soybreno)                        https://unsplash.com/photos/x3oOuLNT4xI
+f-forca2       Marvin Cors (@rizlas)                        https://unsplash.com/photos/ZaUlkGsQa1s
+f-forca3       Alexander Jawfox (@jawfox_photography)       https://unsplash.com/photos/Kl2t5U6Gkm0
+f-forca4       Sushil Ghimire (@hipcravo)                   https://unsplash.com/photos/eFx1KZhaSvo
+f-forca5       Alora Griffiths (@aloragriffiths)            https://unsplash.com/photos/aVrZMPgN_Vg
+f-forca6       Daniel Azmanov (@dazmanov)                   https://unsplash.com/photos/o02WnpDL7No
+f-gluteos2     GRAHAM MANSFIELD (@grahammansfield1)         https://unsplash.com/photos/rkBkXqlfRRo
+f-gluteos3     Rodrigo Rodrigues, WOLF ART (@wolfart32)     https://unsplash.com/photos/Qatjn5atWD8
+f-gluteos4     GALINA BOGDANOVA (@galibagi)                 https://unsplash.com/photos/xsKw28cW_g0
+f-hiit2        Photo Genius (@photogeniusmaster)            https://unsplash.com/photos/XqxnqyqDU0k
+f-hiit3        GRAHAM MANSFIELD (@grahammansfield1)         https://unsplash.com/photos/y7ywDXWJ-JU
+f-hiit4        Scott Webb (@scottwebb)                      https://unsplash.com/photos/U5kQvbQWoG0
+f-hiit5        Element5 Digital (@element5digital)          https://unsplash.com/photos/7QYd1VxLRbM
+f-hiit6        Sushil Ghimire (@hipcravo)                   https://unsplash.com/photos/5UbIqV58CW8
+f-hiit7        Marvin Cors (@rizlas)                        https://unsplash.com/photos/SuLLBcThni4
+f-hiit8        Alexander Jawfox (@jawfox_photography)       https://unsplash.com/photos/aBHlGatnFNQ
+f-hiit9        Spencer Davis (@spencerdavis)                https://unsplash.com/photos/0ShTs8iPY28
+f-hiit10       Marvin Cors (@rizlas)                        https://unsplash.com/photos/W0lQWwlXww8
+f-kettlebell2  Marvin Cors (@rizlas)                        https://unsplash.com/photos/DMyYpc_8lGA
+f-kettlebell3  Ryan Hoffman (@ryanhoffman007)               https://unsplash.com/photos/wqbrxqv2Vaw
+f-kettlebell4  Ambitious Studio*, Rick Barrett (@weareambitious) https://unsplash.com/photos/0tQLfwcr5-M
+f-kettlebell5  Marvin Cors (@rizlas)                        https://unsplash.com/photos/eTMW226F9Zc
+f-ombros2      John Arano (@johnarano)                      https://unsplash.com/photos/h4i9G-de7Po
+f-ombros3      Devin Santiago (@ydcphotography)             https://unsplash.com/photos/nqiits8wqQE
+f-ombros4      jahir martinez (@jahirmg)                    https://unsplash.com/photos/YFJn6-GZVuw
+f-ombros5      Tony Woodhead (@portraitlondon)              https://unsplash.com/photos/kYdkUweH8QU
+f-ombros6      Sven Mieke (@sxoxm)                          https://unsplash.com/photos/RXD5QFweBvA
+f-peito2       Alan Quirvan (@quirvan)                      https://unsplash.com/photos/jEmsnwfrjmM
+f-peito3       ŞULE MAKAROĞLU (@sulemakaroglu)              https://unsplash.com/photos/YFmvjO3TP_s
+f-peito4       Andreea Boncota (@aboncotaremax)             https://unsplash.com/photos/nu8YqVnZSCM
+f-peito5       ŞULE MAKAROĞLU (@sulemakaroglu)              https://unsplash.com/photos/HzXDD6l7gW4
+f-peito6       Alora Griffiths (@aloragriffiths)            https://unsplash.com/photos/PLmA2IY8z3U
+f-peito7       Nate Johnston (@natejohnston)                https://unsplash.com/photos/WEfD8q8oz7U
+f-peito8       Daniel Azmanov (@dazmanov)                   https://unsplash.com/photos/71qqQ0bcRko
+f-pernas2      Rodrigo Rodrigues, WOLF ART (@wolfart32)     https://unsplash.com/photos/snHdA7fCneY
+f-pernas3      Scott Webb (@scottwebb)                      https://unsplash.com/photos/xwMlVSqP20U
+f-pernas4      Jonathan Borba (@jonathanborba)              https://unsplash.com/photos/JD6RMKGwSCQ
+f-pernas5      Jonathan Borba (@jonathanborba)              https://unsplash.com/photos/H6wTktsFxik
+f-pernas6      GALINA BOGDANOVA (@galibagi)                 https://unsplash.com/photos/L_AksVMsODU
+f-pernas7      Brandon Morales (@brandoncmorales)           https://unsplash.com/photos/kjMmjVIOFpc
+f-pernas8      GALINA BOGDANOVA (@galibagi)                 https://unsplash.com/photos/-zQrug3gbY4
+f-trx2         GRAHAM MANSFIELD (@grahammansfield1)         https://unsplash.com/photos/2j6IzAIbifQ
+f-trx3         GRAHAM MANSFIELD (@grahammansfield1)         https://unsplash.com/photos/E8VOttj22s4
+f-trx4         Marvin Cors (@rizlas)                        https://unsplash.com/photos/queu6aJmLFs
+m-academia2    sour moha (@sour_moha)                       https://unsplash.com/photos/_cUZkx0wTyM
+m-academia3    Kobe Kian Clata (@kobe007)                   https://unsplash.com/photos/Y9MQluNaOuE
+m-bracos2      Mehedi Hasan (@mehedi012)                    https://unsplash.com/photos/UAqIYlM8bTY
+m-bracos3      Gordon Cowie (@gcowie)                       https://unsplash.com/photos/EG4vJnStqw8
+m-bracos4      Gordon Cowie (@gcowie)                       https://unsplash.com/photos/nR7RzE0OBI0
+m-bracos5      Bandan Mohammed (@bandan94)                  https://unsplash.com/photos/Fav7HDPCeU8
+m-calistenia2  Fethi Benattallah (@fethibenattallah)        https://unsplash.com/photos/shrv9p9AYa8
+m-calistenia3  Anastase Maragos (@visualsbyroyalz)          https://unsplash.com/photos/IZw5zLHMfd4
+m-casa2        Meagan Stone (@meaganstonephotography)       https://unsplash.com/photos/kC5KL_iUpL4
+m-casa3        john livingstone (@johnliv)                  https://unsplash.com/photos/UyLK5Kt3riI
+m-casa4        Corey Young (@corey_untitled)                https://unsplash.com/photos/XTktUgGYEkI
+m-core2        Sergio Carpintero (@sctprojects)             https://unsplash.com/photos/C99yX9TynKY
+m-costas2      Rodrigo Rodrigues, WOLF ART (@wolfart32)     https://unsplash.com/photos/g8mHshBaOPE
+m-costas3      Farkas Mario (@photosbyfrk)                  https://unsplash.com/photos/F39NFcC7R-E
+m-costas4      Stefan Vibes (@eusuntvibes)                  https://unsplash.com/photos/A37mI2hAkaI
+m-costas5      LOGAN WEAVER (@lgnwvr)                       https://unsplash.com/photos/RIz9hBYAsME
+m-costas6      Gordon Cowie (@gcowie)                       https://unsplash.com/photos/4uypEK4FXRY
+m-elastico2    Sergio Kian (@sergiokian)                    https://unsplash.com/photos/zuusAx2hjXs
+m-elastico3    TSquared Lab (@tsquaredlab)                  https://unsplash.com/photos/fjZRCDvI-Mc
+m-elastico4    Nikola Gladovic (@ulixcreative)              https://unsplash.com/photos/xCMztIUerjg
+m-forca2       Shan A. Rajpoot (@shanalirajpoot)            https://unsplash.com/photos/bt6yXdk_SnM
+m-forca3       Alora Griffiths (@aloragriffiths)            https://unsplash.com/photos/E_y9X4kNzxs
+m-forca4       Victor Freitas (@victorfreitas)              https://unsplash.com/photos/vjkM-0m34KU
+m-forca5       Anastase Maragos (@visualsbyroyalz)          https://unsplash.com/photos/9dzWZQWZMdE
+m-forca6       Victor Freitas (@victorfreitas)              https://unsplash.com/photos/hOuJYX2K5DA
+m-gluteos2     Aiden Craver (@slaiden)                      https://unsplash.com/photos/iy_PMOGR9gI
+m-gluteos3     Oso Production (@osoproduction)              https://unsplash.com/photos/GJ9RbBFw-2U
+m-gluteos4     Gyan Shahane (@gyanoba)                      https://unsplash.com/photos/8cld3YPvUSg
+m-hiit2        Karsten Winegeart (@_karsten)                https://unsplash.com/photos/0Wra5YYVQJE
+m-hiit3        Ryan Snaadt (@ryansnaadt)                    https://unsplash.com/photos/3NKKbXhpcaY
+m-hiit4        Victor Freitas (@victorfreitas)              https://unsplash.com/photos/KkYWWpurqbE
+m-hiit5        Grace Anne Bobadilla (@graceannefully)       https://unsplash.com/photos/ggIv3nJXx78
+m-hiit6        Siamak (@onlysiamak)                         https://unsplash.com/photos/T7Xr3t_nA1w
+m-hiit7        Samuel Girven (@samuelgirven)                https://unsplash.com/photos/GMJFpZGatP0
+m-hiit8        mob alizadeh (@mobinalizadehph)              https://unsplash.com/photos/Ruc417s6GDU
+m-hiit9        Alexandre ricart (@alexandriart007)          https://unsplash.com/photos/v1pRzleDk2M
+m-hiit10       Salah Regouane (@salaheregouane)             https://unsplash.com/photos/QMDTb5_Uh40
+m-kettlebell2  Gard Pro (@gardpro)                          https://unsplash.com/photos/EO2oOV5y76Q
+m-kettlebell3  Anastase Maragos (@visualsbyroyalz)          https://unsplash.com/photos/cfQs_63ZRAY
+m-kettlebell4  Jan Gunnar Nygård (@jangnyg)                 https://unsplash.com/photos/10FlDY7YBWo
+m-kettlebell5  Arthur Edelmans (@arthur_edelmans)           https://unsplash.com/photos/EoyGNAFvFeI
+m-ombros2      Arthur Edelmans (@arthur_edelmans)           https://unsplash.com/photos/qfjuh4OLdxw
+m-ombros3      Farkas Mario (@photosbyfrk)                  https://unsplash.com/photos/gYCKhx0ozGU
+m-ombros4      amol sonar (@amoldhl)                        https://unsplash.com/photos/wMZx-PVUg5Y
+m-ombros5      Ambitious Studio, Rick Barrett (@weareambitious) https://unsplash.com/photos/WH-RyVhNEes
+m-ombros6      Jacob Padilla (@jacob17pad)                  https://unsplash.com/photos/x1cYT5aMMdg
+m-peito2       Shoham Avisrur (@shoham_avisrur)             https://unsplash.com/photos/Dueawl5Q75s
+m-peito3       Samuel Girven (@samuelgirven)                https://unsplash.com/photos/Pv97-3sdjdY
+m-peito4       Calugar Ana Maria (@anamariacalugar)         https://unsplash.com/photos/IbuPLoOAaEY
+m-peito5       Gyan Shahane (@gyanoba)                      https://unsplash.com/photos/u6wDM6tRhBs
+m-peito6       Gordon Cowie (@gcowie)                       https://unsplash.com/photos/SGRfzXSyRDw
+m-peito7       Shoham Avisrur (@shoham_avisrur)             https://unsplash.com/photos/1YibP7-KIQ0
+m-peito8       Asso Myron (@assomyron)                      https://unsplash.com/photos/FeIVyHICRqY
+m-pernas2      Aiden Craver (@slaiden)                      https://unsplash.com/photos/we3UBK0UasI
+m-pernas3      Ryan Hoffman (@ryanhoffman007)               https://unsplash.com/photos/87mSx1ZlIHY
+m-pernas4      Gordon Cowie (@gcowie)                       https://unsplash.com/photos/7oPvdWF9gi0
+m-pernas5      amol sonar (@amoldhl)                        https://unsplash.com/photos/wUyiLNXnNHY
+m-pernas6      Alora Griffiths (@aloragriffiths)            https://unsplash.com/photos/TuzrzArccvc
+m-pernas7      Sergio Kian (@sergiokian)                    https://unsplash.com/photos/SgPP-RyGqYw
+m-pernas8      Frederick Shaw (@dropfastcollective)         https://unsplash.com/photos/9ZFn9Fnokos
+m-trx2         Shoham Avisrur (@shoham_avisrur)             https://unsplash.com/photos/EIeUnaGvH_E
+m-trx3         Sven Mieke (@sxoxm)                          https://unsplash.com/photos/t38NO0uU6tU
+m-trx4         Shoham Avisrur (@shoham_avisrur)             https://unsplash.com/photos/a_S3Nay3n3A
