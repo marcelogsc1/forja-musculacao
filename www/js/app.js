@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.37.2';
+const APP_VERSION = '4.38.0';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -42,7 +42,7 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return 
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 /* Tela de entrada na primeira abertura: só com Firebase configurado, sem conta e sem nenhum dado no aparelho. */
 const shouldWelcome = () => Auth.kind === 'firebase' && !lsGet('forja.welcome') && !(Store.hasAccount && Store.hasAccount()) && !Auth.user && !SESS.length && !ST.routines.length && !ST.profile.name;
-function onDataLoaded(){ applyTheme(); if (booted) return; booted = true; sessResume(30000); const o = openSession(); if (o && (!location.hash.slice(1) || location.hash === '#treinar')) UI.stack = [{type: 'session', sid: o.id}]; else if (location.hash === '#treinar') setTimeout(() => A.fab(), 50); else if (shouldWelcome()) UI.stack = [{type: 'auth', first: true}]; else maybeOnb(location.hash === '#primeiros-passos'); render(); }
+function onDataLoaded(){ applyTheme(); if (booted) return; booted = true; setTimeout(() => { try { alSync(); } catch (e) {} }, 1500); sessResume(30000); const o = openSession(); if (o && (!location.hash.slice(1) || location.hash === '#treinar')) UI.stack = [{type: 'session', sid: o.id}]; else if (location.hash === '#treinar') setTimeout(() => A.fab(), 50); else if (shouldWelcome()) UI.stack = [{type: 'auth', first: true}]; else maybeOnb(location.hash === '#primeiros-passos'); render(); }
 function isTyping(){ const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'); }
 function canRerender(){ return !isTyping() && !KP.open && $('#sheet').hidden && !DRAG; }
 
@@ -460,6 +460,7 @@ function vHome(){
   const hot = goal > 0 && weekSess.length >= goal;
   h += `<section class="card wk${hot ? ' hot' : ''}"><div class="wk-top"><div><div class="eyebrow">Meta da semana</div>${hot ? `<div class="wk-fire">${flameBig()}<div><div class="wk-n"><b>${weekSess.length}</b><span>/${goal}</span></div><div class="wk-fl">semana em chamas</div></div></div>` : `<div class="wk-n"><b>${weekSess.length}</b><span>/${goal}</span></div>`}</div><p class="wk-hint">${hint}</p></div>
     <div class="wk-bars">${days.map(d => { const k = isoDate(d); const l = byDate[k] || []; const pw = !l.length && k >= td ? scheduledOn(r, d) : null; const cls = [k === td ? 'today' : '', l.length ? 'on' : '', l.length > 1 ? 'two' : '', k > td ? 'fut' : '', pw ? 'plan' : ''].join(' '); return `<div class="wb ${cls}" style="--pc:${l.length ? col(l[0].cor) : pw ? col(pw.cor) : 'transparent'};--pc2:${l[1] ? col(l[1].cor) : 'transparent'}" title="${l.length ? l.map(s => esc(s.wname)).join(', ') : pw ? 'Planejado: ' + esc(pw.nome) : ''}"><i></i>${'STQQSSD'[(d.getDay() + 6) % 7]}</div>`; }).join('')}</div></section>
+  ${typeof waterCard === 'function' ? waterCard('home') : ''}
   <section class="strip"><div class="ac"><b>${streak}</b><span>${streak === 1 ? 'semana seguida' : 'semanas seguidas'}</span></div><div><b>${monthCount}</b><span>${monthCount === 1 ? 'treino' : 'treinos'} em ${MESL[now.getMonth()].toLowerCase()}</span></div><div><b>${weekVol >= 10000 ? fmtN(Math.round(weekVol / 100) / 10) : fmtInt(weekVol)}<small>${weekVol >= 10000 ? 't' : 'kg'}</small></b><span>volume na semana</span></div></section>`;
   const last = D[0];
   if (last){
@@ -880,7 +881,7 @@ function drawRest(){
   el.hidden = false; el.className = 'rest' + (over ? ' over' : '');
   el.innerHTML = `<div class="rring">${ring(over ? R.total : R.total - Math.max(0, left), R.total, 52, 6, over ? 'var(--good)' : 'var(--ember)')}</div><div class="grow"><div class="clock num">${over ? '+' + fmtClock(-left) : fmtClock(left)}</div><div class="lbl">${over ? 'Descanso concluído · próxima série' : esc(R.label || 'Descanso')}</div></div><button data-act="rest-sub" aria-label="Menos 15 segundos">−15</button><button data-act="rest-add" aria-label="Mais 15 segundos">+15</button><button data-act="rest-stop">${over ? 'Ok' : 'Pular'}</button>`;
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ if (booted){ sessResume(10 * 60000); render(); } if (openSession() && ST.prefs.awake) Platform.keepAwake(true); } else sessBeat(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ if (booted){ sessResume(10 * 60000); render(); try { alSync(); } catch (e) {} } if (openSession() && ST.prefs.awake) Platform.keepAwake(true); } else sessBeat(); });
 window.addEventListener('pagehide', () => sessBeat());
 setInterval(() => { if (booted && document.visibilityState === 'visible') sessBeat(); }, 10000);
 
@@ -1167,6 +1168,7 @@ function vProfile(){
         <div class="stack" style="margin-top:14px;gap:10px">${Store.mode === 'verify' ? '<button class="btn primary block" data-act="check-verified">Já confirmei meu e-mail</button><button class="btn ghost block" data-act="resend-verify">Reenviar e-mail de confirmação</button>' : Store.mode === 'api' ? '' : Store.mode === 'cloud' ? '' : `<button class="btn primary block" data-act="login">Entrar ou criar conta</button>`}</div></section>
   ${installCard()}
   ${aiCard('set')}
+  <section><button class="set-btn" data-act="alerts-open"><span class="s-ic">${SI.bell || I.timer}</span><span class="grow"><b>Alertas e lembretes</b><span class="sub">Treino, refeições, água e dias sem treinar</span></span>${I.chev}</button></section>
   <section class="stats"><div class="stat"><b class="num">${L.n}</b><span>treinos</span></div><div class="stat"><b class="num">${fmtN(Math.round(L.hours * 10) / 10)}</b><span>horas</span></div><div class="stat ember"><b class="num">${L.vol >= 10000 ? fmtN(Math.round(L.vol / 100) / 10) : fmtInt(L.vol)}</b><span>${L.vol >= 10000 ? 'toneladas' : 'kg'} levantados</span></div></section>
   ${L.n ? `<section class="card small ink2">${L.prs} recordes batidos · ${L.sets} séries no total${L.fav ? ` · mais feito: <b style="color:var(--ink)">${esc(exName(L.fav))}</b>` : ''}${L.first ? ` · desde ${fmtDLong(L.first)}` : ''}</section>` : ''}
   <section class="card stack"><div class="eyebrow">Dados pessoais</div>
@@ -1244,7 +1246,7 @@ function vSettings(){
   const tg = (k, ic, t, sub) => `<button class="s-row toggle" data-act="pref-tog" data-k="${k}" role="switch" aria-checked="${!!P[k]}"><span class="s-ic">${ic}</span><span class="grow"><b>${t}</b><span class="sub">${sub}</span></span><i></i></button>`;
   const act = (a, ic, t, sub = '', cls = '', extra = '') => `<button class="s-row ${cls}" data-act="${a}" ${extra}><span class="s-ic">${ic}</span><span class="grow"><b>${t}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</span>${cls ? '' : I.chev}</button>`;
   const picsOk = !window.FORJA_FIG;
-  return `${acctGroup(act)}<section class="s-group"><div class="eyebrow">Treino</div><div class="list">${row('goal', I.target)}${row('rest', I.timer)}${row('inc', SI.plate)}${tg('sound', SI.bell, 'Som no fim do descanso', 'Toca três bipes curtos')}${tg('awake', SI.phone, 'Manter a tela ligada', 'Evita que o celular apague entre as séries')}${restNotifyRow()}</div></section>
+  return `${acctGroup(act)}<section class="s-group"><div class="eyebrow">Treino</div><div class="list">${row('goal', I.target)}${row('rest', I.timer)}${row('inc', SI.plate)}${tg('sound', SI.bell, 'Som no fim do descanso', 'Toca três bipes curtos')}${tg('awake', SI.phone, 'Manter a tela ligada', 'Evita que o celular apague entre as séries')}${restNotifyRow()}${act('alerts-open', SI.bell || I.timer, 'Alertas e lembretes', 'Treino, refeições, água e dias sem treinar')}</div></section>
   <section class="s-group"><div class="eyebrow">Aparência</div><div class="list">${row('theme', SI.sun)}${typeof AUTH_PICS !== 'undefined' && AUTH_PICS.length ? row('loginbg', SI.img) : ''}
     <button class="s-row" data-act="motion-open"><span class="s-ic">${SI.spark}</span><span class="grow"><b>Animação do treino</b><span class="sub">${(MOTION_MODES.find(m => m.v === motionMode()) || MOTION_MODES[0]).t}</span></span>${motionPreview(motionMode())}${I.chev}</button>
     ${picsOk ? row('pics', SI.img) : ''}</div></section>

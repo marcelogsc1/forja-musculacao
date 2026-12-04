@@ -17,6 +17,8 @@ const Platform = (() => {
   window.addEventListener('appinstalled', () => { deferred = null; });
   let chanOk = false;
   const chan = async LN => { if (chanOk || !LN.createChannel) return; try { await LN.createChannel({id: 'descanso', name: 'Fim do descanso', description: 'Avisa quando o descanso entre as séries acaba', importance: 5, visibility: 1, vibration: true, lights: true}); chanOk = true; } catch (e) {} };
+  let alOk = false;
+  const chanAl = async LN => { if (alOk || !LN.createChannel) return; try { await LN.createChannel({id: 'lembretes', name: 'Lembretes', description: 'Treino, refeições, água e outros lembretes que você criou', importance: 4, visibility: 1, vibration: true}); alOk = true; } catch (e) {} };
   const swPost = msg => { try { if (isArtifact || !('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return; const c = navigator.serviceWorker.controller; if (c) c.postMessage(msg); else navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage(msg)).catch(() => {}); } catch (e) {} };
   const P = {
     isNative, isArtifact,
@@ -65,6 +67,23 @@ const Platform = (() => {
       const LN = plug('LocalNotifications');
       if (LN){ try { await chan(LN); await LN.cancel({notifications: [{id: 7001}]}).catch(() => {}); await LN.schedule({notifications: [{id: 7001, title: 'Descanso concluído', body, channelId: 'descanso', schedule: {at: date, allowWhileIdle: true}}]}); } catch (e) {} return; }
       swPost({type: 'rest-at', at: +date, title: 'Descanso concluído', body});
+    },
+    /* v4.38: alertas. canNotify: o navegador pode mostrar notificação agora. notify: mostra uma já.
+       scheduleAlerts: no Android, troca todos os lembretes agendados (ids 8000 a 8999) pelos novos. */
+    canNotify(){ return !isNative && !isArtifact && 'Notification' in window && 'serviceWorker' in navigator && Notification.permission === 'granted'; },
+    async notify(title, body, tag){
+      const LN = plug('LocalNotifications');
+      if (LN){ try { await chanAl(LN); await LN.schedule({notifications: [{id: 8999, title, body, channelId: 'lembretes', schedule: {at: new Date(Date.now() + 1000), allowWhileIdle: true}}]}); } catch (e) {} return; }
+      try { if (!P.canNotify()) return; const r = await navigator.serviceWorker.ready; await r.showNotification(title, {body, tag: tag || 'forja-al', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', vibrate: [200, 100, 200]}); } catch (e) {}
+    },
+    async scheduleAlerts(items){
+      const LN = plug('LocalNotifications'); if (!LN) return false;
+      try {
+        await chanAl(LN); const p = await LN.getPending(); const old = ((p && p.notifications) || []).filter(n => n.id >= 8000 && n.id < 8999).map(n => ({id: n.id}));
+        if (old.length) await LN.cancel({notifications: old});
+        if (items.length) await LN.schedule({notifications: items.map(x => ({id: x.id, title: x.title, body: x.body, channelId: 'lembretes', schedule: x.at ? {at: x.at, allowWhileIdle: true} : {on: x.on, allowWhileIdle: true}}))});
+        return true;
+      } catch (e) { return false; }
     },
     async cancelRestEnd(){ const LN = plug('LocalNotifications'); if (LN){ try { await LN.cancel({notifications: [{id: 7001}]}); } catch (e) {} return; } swPost({type: 'rest-cancel'}); },
     async keepAwake(on){
