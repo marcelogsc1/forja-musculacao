@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.38.0';
+const APP_VERSION = '4.38.1';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -629,6 +629,9 @@ function repeatSession(src){
 }
 function openSess(id){ closeKP(); closeSheet(); UI.stack = [{type: 'session', sid: id}]; render(); window.scrollTo({top: 0}); }
 function planItem(s, e){ const w = findWorkout(s.routine, s.workout); return w && w.items.find(x => x.uid === e.uid); }
+/* v4.38.1: bi-set. Um exercício com descanso zero forma par com o seguinte (o descanso vem depois do par). Cardio fica de fora. */
+function biNext(s, k){ const e = s.items[k], nx = s.items[k + 1]; if (!e || !nx) return null; const t = itemTarget(s, e); if (t.rest !== 0) return null; const g = getEx(e.ex); if (g && g.m === 'cardio') return null; return nx; }
+const biRest = (s, nx) => itemTarget(s, nx).rest || ST.prefs.rest || 90;
 function itemTarget(s, e){ const p = planItem(s, e); const t = p ? {...p} : {sets: e.sets.length, rmin: 8, rmax: 12, rest: ST.prefs.rest, nota: ''}; if (e.rest != null) t.rest = e.rest; if (e.rmin != null){ t.rmin = e.rmin; t.rmax = e.rmax; } if (p && p.ex !== e.ex && e.ex !== e.planned) t.nota = ''; const n = e.sets.filter(x => x.t !== 'w').length; if (n) t.sets = n; return t; }
 /* Progressão dupla: bateu o topo da faixa em todas as séries, a carga sobe um passo e as repetições voltam ao início da faixa.
    O app diz quanto subir e aplica com um toque. */
@@ -663,10 +666,11 @@ function vSession(){
     }
     let n = 0;
     h += `<article class="ex ${allDone ? 'complete' : k === cur && live ? 'current' : ''}" id="card-${k}">
-      <div class="ex-head"><button class="thumbbtn" data-act="open-ex" data-ex="${e.ex}" aria-label="Ver como fazer">${thumb(e.ex)}</button>${allDone && UI.expand[k] ? `<button class="grow ex-fold" data-act="collapse" data-k="${k}" aria-label="Minimizar ${esc(exName(e.ex))}">` : '<div class="grow">'}<h3>${esc(exName(e.ex))}</h3><div class="tgt num">${t.sets} × ${t.rmin}–${t.rmax} · ${t.rest ? 'descanso ' + fmtRest(t.rest) : 'sem descanso'}</div>${allDone && UI.expand[k] ? '</button>' : '</div>'}${allDone && UI.expand[k] ? `<button class="icon sm" data-act="collapse" data-k="${k}" aria-label="Minimizar exercício" title="Minimizar">${I.up}</button>` : ''}<button class="icon sm" data-act="ex-menu" data-k="${k}" aria-label="Opções do exercício">${I.more}</button></div>
+      <div class="ex-head"><button class="thumbbtn" data-act="open-ex" data-ex="${e.ex}" aria-label="Ver como fazer">${thumb(e.ex)}</button>${allDone && UI.expand[k] ? `<button class="grow ex-fold" data-act="collapse" data-k="${k}" aria-label="Minimizar ${esc(exName(e.ex))}">` : '<div class="grow">'}<h3>${esc(exName(e.ex))}</h3><div class="tgt num">${t.sets} × ${t.rmin}–${t.rmax} · ${t.rest ? 'descanso ' + fmtRest(t.rest) : biNext(s, k) ? 'bi-set' : 'sem descanso'}</div>${allDone && UI.expand[k] ? '</button>' : '</div>'}${allDone && UI.expand[k] ? `<button class="icon sm" data-act="collapse" data-k="${k}" aria-label="Minimizar exercício" title="Minimizar">${I.up}</button>` : ''}<button class="icon sm" data-act="ex-menu" data-k="${k}" aria-label="Opções do exercício">${I.more}</button></div>
       ${live ? hintFor(t, p, e, k) : ''}
       ${e.planned && e.ex !== e.planned ? `<div class="flag"><span>Troca só deste treino · no plano: ${esc(exName(e.planned))}</span><button data-act="unswap" data-k="${k}">Desfazer</button></div>` : ''}
       ${!e.planned ? '<div class="flag"><span>Adicionado só neste treino</span></div>' : ''}
+      ${biNext(s, k) && !allDone ? `<div class="flag bi">${I.timer}<span>Bi-set com <b>${esc(exName(biNext(s, k).ex))}</b>: uma série de cada, sem pausa entre os dois. O descanso vem depois.</span></div>` : ''}
       ${e.note ? `<div class="note">${esc(e.note)}</div>` : t.nota ? `<div class="note">${esc(t.nota)}</div>` : ''}
       <div class="sets" role="group" aria-label="Séries"><div class="hrow" aria-hidden="true"><span class="h">Série</span><span class="h">Anterior</span><span class="h">kg</span><span class="h">Reps</span><span class="h" aria-label="Feita">${I.check.replace('<svg', '<svg style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:3"')}</span></div>
       ${e.sets.map((x, j) => { if (x.t !== 'w') n++; const pv = prevSets[j]; const act = KP.open && KP.sid === s.id && KP.k === k && KP.j === j;
@@ -705,8 +709,12 @@ function checkSet(k, j){
   /* última série do exercício: se o treino tem descanso próprio entre exercícios, ele vale aqui */
   const wk = s.routine ? findWorkout(s.routine, s.workout) : null; const nextEx = allDone ? s.items.slice(k + 1).find(it => !it.sets.every(y => y.ok)) : null;
   const rx = s.restEx != null ? s.restEx : wk ? wk.restEx : null;
+  const bi = biNext(s, k); const straight = R.lastK === k; if (x.t !== 'w') R.lastK = k;
   if (s.status === 'open' && x.t !== 'w' && allDone && nextEx && rx != null){ if (rx > 0) startRest(rx, `Próximo: ${exName(nextEx.ex)}`); else stopRest(); }
   else if (s.status === 'open' && x.t !== 'w' && t.rest) startRest(t.rest, `${exName(e.ex)} · série ${j + 1}`);
+  /* v4.38.1: exercício sem descanso em bi-set. Alternando, o app mostra qual é o próximo; fazendo as séries
+     seguidas do mesmo exercício, conta o descanso do par (ou o padrão), para o temporizador nunca sumir. */
+  else if (s.status === 'open' && x.t !== 'w' && bi){ const fb = biRest(s, bi); if (straight) startRest(fb, `${exName(e.ex)} · série ${j + 1}`); else biPrompt(s, k, bi, fb); }
   if (pr) toast(`Novo recorde: ${exName(e.ex)}, ${fmtN(x.kg)} kg × ${x.reps}`);
   if (allDone){ const nx = document.getElementById(`card-${k + 1}`); if (nx) setTimeout(() => nx.scrollIntoView({behavior: reduced() ? 'auto' : 'smooth', block: 'start'}), 150); }
   else if (KP.open) scrollCellIntoView();
@@ -859,6 +867,13 @@ setInterval(() => { if (!document.body.classList.contains('has-live') || documen
 
 // ================= descanso =================
 const R = {end: 0, total: 0, tick: null, label: ''};
+/* aviso do bi-set no lugar do temporizador: diz qual é o próximo e deixa descansar com um toque */
+function biPrompt(s, k, nx, fb){
+  const el = $('#rest'); if (!el || R.tick) return; const p = curPage(); if (!p || p.type !== 'session') return;
+  el.hidden = false; el.className = 'rest bi';
+  el.innerHTML = `<div class="rring bi-ic">${I.timer}</div><div class="grow"><div class="lbl">Bi-set · sem pausa</div><div class="bi-next">Agora: ${esc(exName(nx.ex))}</div></div><button data-act="bi-go" data-k="${k + 1}">Ir</button><button data-act="bi-rest" data-s="${fb}">Descansar</button>`;
+  clearTimeout(biPrompt.t); biPrompt.t = setTimeout(() => { if (!R.tick && el.classList.contains('bi')) el.hidden = true; }, 20000);
+}
 function startRest(sec, label){ if (!sec) return; restAskOnce(); R.end = Date.now() + sec * 1000; R.total = sec; R.label = label || ''; R.buzzed = false; R.pre = Platform.alarmAt(sec); clearInterval(R.tick); R.tick = setInterval(drawRest, 250); Platform.scheduleRestEnd(new Date(R.end), label); drawRest(); const h = $('#top'); if (h && !$('#restmini') && curPage()?.type === 'session') render(); }
 /* v4.32: pede uma vez para avisar do fim do descanso com o app fechado (Android e navegador). */
 function restAskOnce(){
@@ -1585,6 +1600,8 @@ A['ai-copy'] = async () => {
 };
 A['ai-hide'] = () => { lsSet('forja.aiHide', isoDate(addDays(new Date(), 30))); render(); };
 A['ai-revoke'] = () => { ST.prefs.mcpGen = (+ST.prefs.mcpGen || 0) + 1; saveState(); closeSheet(); Platform.haptic('light'); toast('Apps de IA desconectados. Para usar de novo, conecte outra vez.'); };
+A['bi-go'] = el => { const c = document.getElementById(`card-${el.dataset.k}`); if (c) c.scrollIntoView({behavior: reduced() ? 'auto' : 'smooth', block: 'start'}); const r = $('#rest'); if (r && !R.tick) r.hidden = true; };
+A['bi-rest'] = el => startRest(+el.dataset.s || ST.prefs.rest || 90, 'Descanso do bi-set');
 A['rest-add'] = () => { R.end = Math.max(R.end, Date.now()) + 15000; R.total += 15; R.buzzed = false; R.pre = Platform.alarmAt((R.end - Date.now()) / 1000); Platform.scheduleRestEnd(new Date(R.end), R.label); drawRest(); };
 A['rest-sub'] = () => { R.end -= 15000; if (R.end > Date.now()){ R.pre = Platform.alarmAt((R.end - Date.now()) / 1000); Platform.scheduleRestEnd(new Date(R.end), R.label); } else { Platform.alarmCancel(); R.pre = false; Platform.cancelRestEnd(); } drawRest(); };
 A['rest-stop'] = () => stopRest();
