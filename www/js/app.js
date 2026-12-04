@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.37.0';
+const APP_VERSION = '4.37.1';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -23,8 +23,7 @@ function applyLbg(){
   const root = document.documentElement; const v = LBG.includes(ST.prefs?.lightbg) ? ST.prefs.lightbg : 'nitido';
   if (isDark()) root.removeAttribute('data-lbg'); else root.setAttribute('data-lbg', v);
   if (!document.getElementById('lbg') && document.body){ const d = document.createElement('div'); d.id = 'lbg'; d.setAttribute('aria-hidden', 'true'); document.body.prepend(d); }
-  let cor = null; try { const p = curPage(); const sx = p && p.type === 'session' ? curSess() : openSession(); if (sx && sx.cor != null) cor = sx.cor; else { const r = activeRoutine(); const w = r && suggested(r); if (w) cor = w.cor; } } catch (e) {}
-  const val = cor != null ? `var(--w${cor})` : 'var(--ember)'; if (root.style.getPropertyValue('--day') !== val) root.style.setProperty('--day', val);
+  const val = 'var(--ember)'; /* v4.37.1: o fundo do tema claro fica sempre laranja; as cores dos treinos continuam nas anilhas */ if (root.style.getPropertyValue('--day') !== val) root.style.setProperty('--day', val);
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if ((ST.prefs?.theme || 'system') === 'system') applyTheme(); }); } catch (e) {}
 function normSession(s){
@@ -253,7 +252,7 @@ function homeAccent(o){
     const r = activeRoutine(); if (!r) return [];
     const picked = UI.homeSel ? r.workouts.find(x => x.id === UI.homeSel) : null; if (picked) return [col(picked.cor), colInk(picked.cor)];
     const pl = todayPlan(r);
-    if (pl.kind === 'done') return isDark() ? ['#3FCB82', '#0B1A12'] : ['var(--ember)', '#FFFFFF'];
+    if (pl.kind === 'done') return ['#3FCB82', '#0B1A12'];
     if (pl.kind === 'rest') return ['#C9CCD1', '#17181A'];
     if (pl.w) return [col(pl.w.cor), colInk(pl.w.cor)];
   } catch (e) {}
@@ -1204,13 +1203,7 @@ function aiRow(){ return Store.mode === 'api' || Store.mode === 'verify' ? `<but
 function aiCard(where){
   const on = Store.mode === 'api' || Store.mode === 'verify'; if (!on && !Auth.enabled) return '';
   if (where === 'prog' && (lsGet('forja.aiHide') || '') > today()) return '';
-  return `<section class="ai-card${where === 'prog' ? ' sm' : ''}"><span class="ai-orb" aria-hidden="true">${SI.spark}</span>
-    ${where === 'prog' ? '<button class="ai-x" data-act="ai-hide" aria-label="Ocultar por 30 dias">×</button>' : ''}
-    <span class="ai-k">Acompanhamento inteligente</span>
-    <b class="ai-t">Conecte o Forja à IA que você já usa</b>
-    <p class="ai-d">Pergunte sobre treinos, cargas e evolução e receba análises e sugestões feitas com os seus dados reais.</p>
-    <div class="ai-chips"><i>ChatGPT</i><i>Claude</i><i>outras IAs com conector MCP</i></div>
-    <button class="btn primary block ai-go" data-act="${on ? 'ai-open' : 'login'}">${SI.spark}${on ? 'Conectar com IA' : 'Criar conta para conectar'}</button></section>`;
+  return `<section class="ai-card"><button class="ai-main" data-act="${on ? 'ai-open' : 'login'}"><span class="ai-orb" aria-hidden="true">${SI.spark}</span><span class="grow"><b>Conecte o Forja à sua IA</b><span class="sub">${on ? 'ChatGPT, Claude e outras com conector MCP analisam seus treinos' : 'Crie uma conta e use com ChatGPT, Claude e outras IAs'}</span></span>${I.chev}</button>${where === 'prog' ? '<button class="ai-x" data-act="ai-hide" aria-label="Ocultar por 30 dias">×</button>' : ''}</section>`;
 }
 function aiSheet(){
   if (!aiOk()){ openSheet(`${sheetHead('Conectar com IA', 'Falta confirmar o e-mail')}<p class="ink2" style="margin:12px 0 4px">Para conectar o ChatGPT ou o Claude, a sua conta precisa estar com o e-mail confirmado. Abra o link que enviamos e volte aqui.</p>`); return; }

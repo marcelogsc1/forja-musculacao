@@ -30,8 +30,6 @@
   --good:#1E8A4F; --good-soft:rgba(30,138,79,.11); --warn:#A87100; --warn-soft:rgba(244,180,40,.2); --bad:#D13C30; --bad-soft:rgba(209,60,48,.10);
   --c0:#D7262E; --c1:#1F5BD8; --c2:#E5B300; --c3:#1E9E5A; --c4:#8E9399; --c5:#7A52D1; --c6:#E86E18; --c7:#139AA6;
   --c0i:#FFFFFF; --c1i:#FFFFFF; --c2i:#17181A; --c3i:#FFFFFF; --c4i:#FFFFFF; --c5i:#FFFFFF; --c6i:#FFFFFF; --c7i:#FFFFFF;
-  --w0:#E8541A; --w1:#C2410C; --w2:#F59E2A; --w3:#F26B1D; --w4:#9A3412; --w5:#FB8C3C; --w6:#D9480F; --w7:#B4520F;
-  --w0i:#FFFFFF; --w1i:#FFFFFF; --w2i:#17181A; --w3i:#FFFFFF; --w4i:#FFFFFF; --w5i:#17181A; --w6i:#FFFFFF; --w7i:#FFFFFF;
   --hero:#17181A; --hero-b:#17181A;
   --m-skin:#D3D5D8; --m-off:#BEC3C8; --m-pri:#E8481E; --m-sec:#F5A98E; --m-border:#8E959C;
   --m-l1:#F8D3C4; --m-l2:#F28A62; --m-l3:#E8481E;
@@ -44,8 +42,6 @@
   --good:#1E8A4F; --good-soft:rgba(30,138,79,.11); --warn:#A87100; --warn-soft:rgba(244,180,40,.2); --bad:#D13C30; --bad-soft:rgba(209,60,48,.10);
   --c0:#D7262E; --c1:#1F5BD8; --c2:#E5B300; --c3:#1E9E5A; --c4:#8E9399; --c5:#7A52D1; --c6:#E86E18; --c7:#139AA6;
   --c0i:#FFFFFF; --c1i:#FFFFFF; --c2i:#17181A; --c3i:#FFFFFF; --c4i:#FFFFFF; --c5i:#FFFFFF; --c6i:#FFFFFF; --c7i:#FFFFFF;
-  --w0:#E8541A; --w1:#C2410C; --w2:#F59E2A; --w3:#F26B1D; --w4:#9A3412; --w5:#FB8C3C; --w6:#D9480F; --w7:#B4520F;
-  --w0i:#FFFFFF; --w1i:#FFFFFF; --w2i:#17181A; --w3i:#FFFFFF; --w4i:#FFFFFF; --w5i:#17181A; --w6i:#FFFFFF; --w7i:#FFFFFF;
   --hero:#17181A; --hero-b:#17181A;
   --m-skin:#D3D5D8; --m-off:#BEC3C8; --m-pri:#E8481E; --m-sec:#F5A98E; --m-border:#8E959C;
   --m-l1:#F8D3C4; --m-l2:#F28A62; --m-l3:#E8481E;
@@ -1822,23 +1818,15 @@ body.in-session .livebar,body.auth-mode .livebar,body.onb-mode .livebar{display:
 .wk.hot .wk-n b{background:linear-gradient(0deg,#FF7A2C,#FFD27A);-webkit-background-clip:text;background-clip:text;color:transparent}
 @media (prefers-reduced-motion: reduce){.fire i,.fire::before{animation:none}.fire i{opacity:.35;transform:translateY(-30px) scale(.7)}.tp-burn .tp-stamp,.burn-txt{animation:none}}
 
-/* ===== v4.37: cartão "Conectar com IA" ===== */
-.ai-card{position:relative;overflow:hidden;isolation:isolate;border-radius:26px;padding:20px;background:radial-gradient(120% 90% at 100% 0%,rgba(255,138,44,.35),transparent 55%),radial-gradient(90% 80% at 0% 100%,rgba(232,72,30,.22),transparent 60%),#17181A;color:#F2F2F0;border:1px solid rgba(255,138,44,.35);box-shadow:0 14px 34px rgba(232,72,30,.16)}
-.ai-card .ai-orb{position:absolute;right:16px;top:16px;width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(140deg,#FFB443,#E8481E);box-shadow:0 0 0 6px rgba(255,138,44,.12),0 0 30px rgba(255,107,44,.5);animation:aiGlow 3s ease-in-out infinite}
-.ai-card .ai-orb svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ai-card.sm .ai-orb{right:52px}
-.ai-card .ai-x{position:absolute;right:10px;top:10px;width:36px;height:36px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#B9BBBF;font-size:20px;line-height:1;z-index:2}
-.ai-card .ai-k{display:block;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#FFB98A}
-.ai-card .ai-t{display:block;margin:10px 64px 0 0;font-size:21px;line-height:1.18;letter-spacing:-.02em;font-weight:650}
-.ai-card.sm .ai-t{margin-right:100px}
-.ai-card .ai-d{margin:8px 0 0;font-size:13.5px;line-height:1.45;color:#C9CBCF}
-.ai-card .ai-chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 16px}
-.ai-card .ai-chips i{font-style:normal;font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#E6E7E9}
-.ai-card .ai-go{gap:8px}
-.ai-card .ai-go svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9}
-@keyframes aiGlow{0%,100%{box-shadow:0 0 0 6px rgba(255,138,44,.12),0 0 24px rgba(255,107,44,.4)}50%{box-shadow:0 0 0 9px rgba(255,138,44,.08),0 0 38px rgba(255,107,44,.65)}}
-@media (prefers-reduced-motion: reduce){.ai-card .ai-orb{animation:none}}
-
+/* ===== v4.37: cartão "Conectar com IA" (v4.37.1: compacto, uma linha) ===== */
+.ai-card{position:relative;display:flex;align-items:center;border-radius:20px;background:linear-gradient(var(--s1),var(--s1)) padding-box,linear-gradient(120deg,rgba(255,138,44,.65),rgba(255,138,44,.08) 60%) border-box;border:1px solid transparent}
+.ai-card .ai-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 12px;background:none;border:0;color:var(--ink);text-align:left;font:inherit}
+.ai-card .ai-orb{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,#FFB443,#E8481E);box-shadow:0 0 16px rgba(255,107,44,.35)}
+.ai-card .ai-orb svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ai-card b{display:block;font-size:14.5px;font-weight:650}
+.ai-card .sub{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.ai-card .ai-main>svg{flex:none;width:18px;height:18px;stroke:var(--faint)}
+.ai-card .ai-x{flex:none;width:34px;height:34px;margin-right:6px;border:0;border-radius:10px;background:none;color:var(--faint);font-size:19px;line-height:1}
 /* ===== v4.37: montagem da semana (arrastar treinos para os dias) ===== */
 .dp-n{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .dp-n .wg-n{margin:0}
