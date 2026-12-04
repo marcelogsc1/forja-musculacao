@@ -5,9 +5,10 @@ const REG2GROUP = {peitoral:'peito',delt_ant:'ombros',delt_lat:'ombros',delt_pos
 const EQUIP = {barra:'Barra',halter:'Halteres',cabo:'Cabo / polia',maquina:'Máquina',smith:'Smith',peso:'Peso corporal',kettlebell:'Kettlebell',elastico:'Elástico',suspensao:'Fita de suspensão',casa:'Objetos de casa',outros:'Outros'};
 const PAT = {'press-reto':'supino reto','press-incl':'supino inclinado','press-decl':'supino declinado',fly:'crucifixo','dip-peito':'mergulho',puxada:'puxada',remada:'remada',pullover:'pullover',encolhimento:'encolhimento','ombro-press':'desenvolvimento','ombro-lat':'elevação lateral','ombro-front':'elevação frontal','ombro-post':'posterior de ombro',biceps:'rosca',martelo:'rosca neutra','antebraco-flex':'rosca inversa',antebraco:'punho',carregar:'carregamento','triceps-over':'tríceps acima da cabeça','triceps-push':'tríceps empurrando','quad-comp':'agachamento e afundo','quad-iso':'isolado de quadríceps',flexora:'flexora',hinge:'dobradiça de quadril',terra:'levantamento terra',gluteo:'glúteo',adutor:'adutor',pant:'panturrilha',abd:'abdominal','abd-inf':'abdominal infra',obliquo:'oblíquos',core:'estabilidade',cardio:'cardio',custom:'personalizado'};
 const COLORS = 8;
-const col = i => `var(--c${((i % COLORS) + COLORS) % COLORS})`;
+const col = i => `var(--w${((i % COLORS) + COLORS) % COLORS})`;
+/* v4.37: as cores dos treinos vêm de --w0..--w7 (no tema escuro, as anilhas; no claro, só tons de laranja) */
 /* cor do texto sobre a cor do treino (amarelo e cinza pedem texto escuro) */
-const colInk = i => `var(--c${((i % COLORS) + COLORS) % COLORS}i)`;
+const colInk = i => `var(--w${((i % COLORS) + COLORS) % COLORS}i)`;
 const pcs = i => `--pc:${col(i)};--pci:${colInk(i)}`;
 
 // ---------- modelos de rotina ----------

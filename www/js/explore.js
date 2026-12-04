@@ -298,11 +298,11 @@ PAGES.builder = {title: () => 'Montar meu programa', view: p => {
 const bldWdTxt = wd => wd.slice().sort((x, y) => WEEK.indexOf(x) - WEEK.indexOf(y)).map(d => DIA3[d]).join(' · ');
 const bldNext = step => { const cp = curPage(); if (cp && cp.ret){ UI.stack.pop(); render(); window.scrollTo({top: 0}); return; } const L = bSteps(); const i = L.indexOf(step); push({type: 'builder', step: i < L.length - 1 ? L[i + 1] : 'res'}); };
 // ---------- ações ----------
-A.rtab = el => { UI.rtab = el.dataset.t; render(); };
+A.rtab = el => { if (UI.rtab !== el.dataset.t) navMark(); UI.rtab = el.dataset.t; render(); };
 A['xf-open'] = el => { const k = el.dataset.k, d = XF_KEYS[k];
   openSheet(`${sheetHead('Filtrar', d.n)}<div class="stack" style="gap:8px;margin-top:16px">${[['', 'Qualquer']].concat(d.opts()).map(([v, l]) => `<button class="btn ${String(UI.xf[k] || '') === v ? 'primary' : ''} block" style="justify-content:flex-start" data-act="xf-set" data-k="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`); };
-A['xf-set'] = el => { UI.xf[el.dataset.k] = el.dataset.v || ''; closeSheet(); render(); };
-A['xf-clear'] = () => { UI.xf = {}; UI.xq = ''; render(); };
+A['xf-set'] = el => { closeSheet(); navMark(); UI.xf[el.dataset.k] = el.dataset.v || ''; render(); };
+A['xf-clear'] = () => { navMark(); UI.xf = {}; UI.xq = ''; render(); };
 A['open-xlist'] = el => { let f = {}; try { f = JSON.parse(el.dataset.f); } catch (e) {} push({type: 'xlist', f, title: el.dataset.title}); };
 A['open-builder'] = () => { UI.bld = bldFromProfile(); UI.bldAlt = false; push({type: 'builder', step: 'goal'}); };
 A['tpl-opt'] = el => { const tid = el.dataset.tid, k = el.dataset.k; const o = UI.tplOpt[tid] = UI.tplOpt[tid] || {}; o[k] = k === 'dur' ? +el.dataset.v : el.dataset.v; render(); };
@@ -333,12 +333,12 @@ A['add-template'] = el => {
   if (t.id === '_bld' && UI.bld){ ST.profile.lim = (UI.bld.lim || []).slice(); ST.profile.ritmo = UI.bld.ritmo || 'equil'; if (UI.bld.nivel) ST.profile.level = UI.bld.nivel === 'Começando' ? 'Iniciante' : UI.bld.nivel; }
   const r = routineFromTemplate(t); const wd = t.id === '_bld' && UI.bld && UI.bld.wd && UI.bld.wd.length === r.workouts.length ? UI.bld.wd : null; if (wd) setDays(r, wd);
   ST.routines.push(r); if (!activeRoutine()) ST.active = r.id; saveState();
-  UI.tab = 'rotinas'; UI.rtab = 'minhas'; UI.stack = [{type: 'routine', rid: r.id}]; render(); window.scrollTo({top: 0}); Platform.haptic('success'); if (wd) toast(`${t.nome} salvo, com treinos em ${bldWdTxt(wd)}.`); else if (r.workouts.length) openDaysSheet(r.id, true); else toast(`${t.nome} salvo nas suas rotinas`);
+  navMark(); UI.tab = 'rotinas'; UI.rtab = 'minhas'; UI.stack = [{type: 'routine', rid: r.id}]; render(); window.scrollTo({top: 0}); Platform.haptic('success'); if (wd) toast(`${t.nome} salvo, com treinos em ${bldWdTxt(wd)}.`); else if (r.workouts.length) openDaysSheet(r.id, true); else toast(`${t.nome} salvo nas suas rotinas`);
 };
 A['add-tpl-workout'] = el => {
   const t = effTpl(tplById(el.dataset.tid)); const r = activeRoutine(); if (!t || !r) return;
   const w = t.workouts[0]; const wid = uid('w'); r.workouts.push({id: wid, nome: w.nome, cor: w.cor, items: w.items.map(x => ({uid: uid('i'), ...x}))}); saveState();
-  UI.tab = 'rotinas'; UI.rtab = 'minhas'; UI.stack = [{type: 'routine', rid: r.id}]; render(); window.scrollTo({top: 0}); toast(`${w.nome} adicionado a ${r.nome}`);
+  navMark(); UI.tab = 'rotinas'; UI.rtab = 'minhas'; UI.stack = [{type: 'routine', rid: r.id}]; render(); window.scrollTo({top: 0}); toast(`${w.nome} adicionado a ${r.nome}`);
 };
 A.pics = el => { ST.prefs.pics = el.dataset.v; saveState(); render(); };
 document.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.act === 'xq'){ const was = xActive(); UI.xq = t.value; if (was !== xActive()){ render(); const i = $('#x-q'); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } else { const el = $('#x-results'); if (el) el.innerHTML = xResults(); } } });

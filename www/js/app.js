@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.36.1';
+const APP_VERSION = '4.37.0';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -24,7 +24,7 @@ function applyLbg(){
   if (isDark()) root.removeAttribute('data-lbg'); else root.setAttribute('data-lbg', v);
   if (!document.getElementById('lbg') && document.body){ const d = document.createElement('div'); d.id = 'lbg'; d.setAttribute('aria-hidden', 'true'); document.body.prepend(d); }
   let cor = null; try { const p = curPage(); const sx = p && p.type === 'session' ? curSess() : openSession(); if (sx && sx.cor != null) cor = sx.cor; else { const r = activeRoutine(); const w = r && suggested(r); if (w) cor = w.cor; } } catch (e) {}
-  const val = cor != null ? `var(--c${cor})` : 'var(--ember)'; if (root.style.getPropertyValue('--day') !== val) root.style.setProperty('--day', val);
+  const val = cor != null ? `var(--w${cor})` : 'var(--ember)'; if (root.style.getPropertyValue('--day') !== val) root.style.setProperty('--day', val);
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if ((ST.prefs?.theme || 'system') === 'system') applyTheme(); }); } catch (e) {}
 function normSession(s){
@@ -209,9 +209,39 @@ function ring(v, max, size = 96, stroke = 10, color = 'var(--ember)'){
 const TABS = ['inicio', 'rotinas', 'progresso', 'corpo'];
 /* endereços antigos: #exercicios agora é a Biblioteca dentro de Exercícios */
 const tabFromHash = h => h === 'exercicios' ? (UI.rtab = 'biblioteca', 'rotinas') : TABS.includes(h) ? h : null;
-function push(page){ closeKP(); UI.scroll[UI.stack.length] = window.scrollY; UI.stack.push(page); closeSheet(); render(); window.scrollTo({top: 0}); }
-function pop(){ closeKP(); UI.stack.pop(); closeSheet(); render(); window.scrollTo({top: UI.scroll[UI.stack.length] || 0}); }
-function goTab(t){ closeKP(); UI.tab = t; UI.stack = []; closeSheet(); if (!Platform.isArtifact && location.hash !== '#' + t) try { history.replaceState(history.state, '', '#' + t); } catch (e) {} render(); window.scrollTo({top: 0}); }
+/* v4.37: histórico de navegação. Antes de trocar de tela, aba ou sub-aba, o app guarda onde a pessoa estava
+   (aba, páginas abertas, sub-abas, filtros e a rolagem). O voltar devolve exatamente para o último lugar,
+   em vez de cair no Início. Lugares que deixaram de existir (rotina apagada, treino já encerrado) são pulados. */
+const NAV_KEYS = ['tab', 'rtab', 'progTab', 'bodyTab', 'exTab'];
+UI.hist = [];
+const navCopy = o => JSON.parse(JSON.stringify(o || null));
+function navSnap(){ const o = {stack: navCopy(UI.stack) || [], xf: navCopy(UI.xf) || {}, y: window.scrollY}; NAV_KEYS.forEach(k => { o[k] = UI[k]; }); return o; }
+const navKey = s => JSON.stringify([s.stack, s.xf, NAV_KEYS.map(k => s[k])]);
+function navMark(){ const s = navSnap(), t = UI.hist[UI.hist.length - 1]; if (t && navKey(t) === navKey(s)){ t.y = s.y; return; } UI.hist.push(s); if (UI.hist.length > 40) UI.hist.shift(); }
+function navPageOk(p){
+  if (!p || !p.type) return false;
+  if (p.rid && !routineById(p.rid)) return false;
+  if (p.wid && !findWorkout(p.rid, p.wid)) return false;
+  if (p.tid && typeof tplById === 'function' && !tplById(p.tid)) return false;
+  if (p.sid){ const s = SESS.find(x => x.id === p.sid); if (!s) return false; if (p.type === 'session' && s.status !== 'open' && s.status !== 'draft') return false; }
+  if (p.fresh) return false;
+  return true;
+}
+function setHash(t){ if (!Platform.isArtifact && location.hash !== '#' + t) try { history.replaceState(history.state, '', '#' + t); } catch (e) {} }
+function navScroll(y){ window.scrollTo({top: y}); requestAnimationFrame(() => window.scrollTo({top: y})); setTimeout(() => { if (Math.abs(window.scrollY - y) > 4) window.scrollTo({top: y}); }, 160); }
+function navBack(){
+  const curK = navKey(navSnap());
+  while (UI.hist.length){
+    const s = UI.hist.pop();
+    if (!s.stack.every(navPageOk) || navKey(s) === curK) continue;
+    closeKP(); closeSheet(); NAV_KEYS.forEach(k => { UI[k] = s[k]; }); UI.xf = s.xf; UI.stack = s.stack;
+    setHash(UI.tab); render(); navScroll(s.y || 0); return true;
+  }
+  return false;
+}
+function push(page){ closeKP(); navMark(); UI.scroll[UI.stack.length] = window.scrollY; UI.stack.push(page); closeSheet(); render(); window.scrollTo({top: 0}); }
+function pop(){ if (navBack()) return; closeKP(); UI.stack.pop(); closeSheet(); render(); navScroll(UI.scroll[UI.stack.length] || 0); }
+function goTab(t){ closeKP(); if (t !== UI.tab || UI.stack.length) navMark(); UI.tab = t; UI.stack = []; closeSheet(); setHash(t); render(); window.scrollTo({top: 0}); }
 const curPage = () => UI.stack[UI.stack.length - 1];
 /* foto do perfil (sincronizada) ou as iniciais */
 const hasPic = () => !!(ST.avatar && typeof ST.avatar.img === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ST.avatar.img));
@@ -223,7 +253,7 @@ function homeAccent(o){
     const r = activeRoutine(); if (!r) return [];
     const picked = UI.homeSel ? r.workouts.find(x => x.id === UI.homeSel) : null; if (picked) return [col(picked.cor), colInk(picked.cor)];
     const pl = todayPlan(r);
-    if (pl.kind === 'done') return ['#3FCB82', '#0B1A12'];
+    if (pl.kind === 'done') return isDark() ? ['#3FCB82', '#0B1A12'] : ['var(--ember)', '#FFFFFF'];
     if (pl.kind === 'rest') return ['#C9CCD1', '#17181A'];
     if (pl.w) return [col(pl.w.cor), colInk(pl.w.cor)];
   } catch (e) {}
@@ -241,6 +271,7 @@ function render(){
   document.querySelectorAll('nav.tabs a').forEach(x => x.setAttribute('aria-current', !p && x.dataset.tab === UI.tab ? 'page' : 'false'));
   { const fab = $('#fab'); const o = openSession(); fab.classList.toggle('live', !!o); const [pc, pci] = homeAccent(o);
     if (pc){ fab.style.setProperty('--pc', pc); fab.style.setProperty('--pci', pci); } else { fab.style.removeProperty('--pc'); fab.style.removeProperty('--pci'); } }
+  liveBar(p);
   const syncLbl = {cloud: 'Salvo na nuvem', pending: 'Sincronizando', local: 'Salvo só neste aparelho'}[syncClass()] || 'Conectando';
   const sync = `<span class="sync ${syncClass()}" title="${syncLbl}" role="img" aria-label="${syncLbl}"></span>`;
   let head, body;
@@ -289,7 +320,7 @@ function morphEl(o, n){
   if (tag === 'SELECT' && !focused){ const opt = n.querySelector('option[selected]'); if (opt) o.value = opt.value; }
 }
 /* Quantas camadas o voltar ainda tem para fechar (usado pelo histórico do navegador). */
-function backDepth(){ return (!$('#sheet').hidden ? 1 : 0) + (KP.open ? 1 : 0) + UI.stack.length + (UI.tab !== 'inicio' ? 1 : 0); }
+function backDepth(){ return (!$('#sheet').hidden ? 1 : 0) + (KP.open ? 1 : 0) + Math.max(UI.hist.length, UI.stack.length + (UI.tab !== 'inicio' ? 1 : 0)); }
 /* Botão voltar (Android/gesto). Devolve false quando já está na raiz. */
 function handleBack(){
   if (!$('#sheet').hidden){ closeSheet(); return true; }
@@ -297,7 +328,8 @@ function handleBack(){
   const p = curPage();
   if (p && p.type === 'session' && curSess()?.status === 'open'){ A.minimize(); return true; }
   if (UI.stack.length){ A.back(); return true; }
-  if (UI.tab !== 'inicio'){ goTab('inicio'); return true; }
+  if (navBack()) return true;
+  if (UI.tab !== 'inicio'){ goTab('inicio'); UI.hist = []; return true; }
   return false;
 }
 
@@ -347,6 +379,11 @@ function heroName(name, tag = 'h2', key = ''){
 function fitNames(){ document.querySelectorAll('.hero-name').forEach(el => { let fs = parseFloat(getComputedStyle(el).fontSize); let n = 0; while (el.scrollWidth > el.clientWidth + 1 && fs > 28 && n++ < 30){ fs -= 4; el.style.fontSize = fs + 'px'; } }); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => typeof render === 'function' && booted && canRerender() && render());
 const glow = () => '<i class="glow g1" aria-hidden="true"></i><i class="glow g2" aria-hidden="true"></i><i class="grain" aria-hidden="true"></i>';
+/* v4.37: fogo. Chamas leves (só CSS) que sobem de baixo, usadas no "Tá pago" e na meta da semana batida. */
+function fireFx(n = 14, cls = ''){
+  let h = ''; for (let i = 0; i < n; i++){ const x = Math.round((i + .5) / n * 100 + (i % 3 - 1) * 4); const sz = 34 + (i * 37 % 30); const d = (1.5 + (i * 53 % 10) / 10).toFixed(2); const dl = ((i * 29 % 17) / 10).toFixed(2); h += `<i style="--x:${x}%;--s:${sz}px;--d:${d}s;--dl:-${dl}s"></i>`; }
+  return `<span class="fire ${cls}" aria-hidden="true">${h}</span>`;
+}
 function vHome(){
   const r = activeRoutine(); const open = openSession(); const plan = todayPlan(r);
   const now = new Date(); const mon = mondayOf(now); const D = done(); const td = today();
@@ -361,7 +398,7 @@ function vHome(){
   const picked = r && !open && UI.homeSel ? r.workouts.find(x => x.id === UI.homeSel) : null;
   const trainedToday = plan.kind === 'done';
   const f = plan.w ? focusLine(plan.w) : '';
-  const line = open ? 'Treino em andamento.' : trainedToday ? 'Tá pago.' : plan.kind === 'rest' ? 'Hoje é descanso.' : f ? `Hoje é ${f}.` : r ? 'Monte o primeiro treino.' : 'Vamos montar seu treino.';
+  const line = open ? 'Treino em andamento.' : trainedToday ? '<span class="burn-txt">Tá pago.</span>' : plan.kind === 'rest' ? 'Hoje é descanso.' : f ? `Hoje é ${f}.` : r ? 'Monte o primeiro treino.' : 'Vamos montar seu treino.';
   const first = ST.profile.name ? `, ${esc(ST.profile.name.split(' ')[0])}` : '';
   let h = `<section class="greet"><div class="eyebrow">${DIAS[now.getDay()]} · semana ${isoWeek(now)}</div><h1>${greet()}${first}.</h1><p class="${trainedToday ? 'paid' : ''}">${line}</p></section>`;
   const workoutCard = (w, lbl) => { const ty = wkType(w.items, w.nome); return `<section class="hero home-hero" style="${pcs(w.cor)}">${glow()}<div class="hero-top"><span class="hero-lbl">${lbl}</span><span class="hero-rt">${esc(r.nome)}</span></div>
@@ -422,7 +459,8 @@ function vHome(){
   if (!ST.profile.name) h += `<section><button class="lastrow" data-act="profile"><span class="avatar">${I.user}</span><div class="grow"><div class="eyebrow">Perfil</div><b>Complete seu perfil</b><div class="small muted" style="margin-top:2px">Nome, objetivo e meta semanal personalizam o app.</div></div>${I.chev}</button></section>`;
   const left = Math.max(0, goal - weekSess.length); const daysLeft = 7 - now.getDay() - (trainedToday ? 1 : 0);
   const hint = left === 0 ? `Meta cumprida.<span>${weekSess.length > goal ? `${weekSess.length - goal} além da meta` : 'Semana fechada'}</span>` : `Faltam ${left} ${left === 1 ? 'treino' : 'treinos'}<span>${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'} até domingo</span>`;
-  h += `<section class="card wk"><div class="wk-top"><div><div class="eyebrow">Meta da semana</div><div class="wk-n"><b>${weekSess.length}</b><span>/${goal}</span></div></div><p class="wk-hint">${hint}</p></div>
+  const hot = goal > 0 && weekSess.length >= goal;
+  h += `<section class="card wk${hot ? ' hot' : ''}">${hot ? fireFx(12) : ''}<div class="wk-top"><div><div class="eyebrow">Meta da semana</div><div class="wk-n"><b>${weekSess.length}</b><span>/${goal}</span></div></div><p class="wk-hint">${hint}</p></div>
     <div class="wk-bars">${days.map(d => { const k = isoDate(d); const l = byDate[k] || []; const pw = !l.length && k >= td ? scheduledOn(r, d) : null; const cls = [k === td ? 'today' : '', l.length ? 'on' : '', l.length > 1 ? 'two' : '', k > td ? 'fut' : '', pw ? 'plan' : ''].join(' '); return `<div class="wb ${cls}" style="--pc:${l.length ? col(l[0].cor) : pw ? col(pw.cor) : 'transparent'};--pc2:${l[1] ? col(l[1].cor) : 'transparent'}" title="${l.length ? l.map(s => esc(s.wname)).join(', ') : pw ? 'Planejado: ' + esc(pw.nome) : ''}"><i></i>${'STQQSSD'[(d.getDay() + 6) % 7]}</div>`; }).join('')}</div></section>
   <section class="strip"><div class="ac"><b>${streak}</b><span>${streak === 1 ? 'semana seguida' : 'semanas seguidas'}</span></div><div><b>${monthCount}</b><span>${monthCount === 1 ? 'treino' : 'treinos'} em ${MESL[now.getMonth()].toLowerCase()}</span></div><div><b>${weekVol >= 10000 ? fmtN(Math.round(weekVol / 100) / 10) : fmtInt(weekVol)}<small>${weekVol >= 10000 ? 't' : 'kg'}</small></b><span>volume na semana</span></div></section>`;
   const last = D[0];
@@ -706,7 +744,7 @@ function tapagoCard(s, st, prs, mins, fresh){
     <div class="tp-in"><span class="brand sm">${I.brand}Forja</span>
     <div class="tp-date mono">${DIA3[new Date(s.date + 'T12:00').getDay()]} · ${fmtD(s.date)}</div>
     <h1 class="cond hero-name tp-name" style="--k:${k}">${esc(name)}</h1>
-    <div class="tp-row"><span class="tp-mus">${esc(groups)}</span><span class="tp-stamp cond${fresh ? ' stamp' : ''}">Tá pago</span></div>
+    <div class="tp-row"><span class="tp-mus">${esc(groups)}</span><span class="tp-burn${fresh ? ' stamp' : ''}">${fireFx(7, 'sm')}<span class="tp-stamp cond"><span class="tp-ft">Tá pago</span></span></span></div>
     ${s.quick ? '<p class="tp-quick">Marcado como feito, sem séries registradas.</p>' : `<div class="tp-stats">${stat(mins != null ? `${mins}<small> min</small>` : '–', 'duração')}${stat(vol, 'volume')}${stat(st.sets, st.sets === 1 ? 'série' : 'séries')}${kcal ? stat('~' + fmtK(kcal), 'kcal estimadas') : stat(s.items.filter(e => workSets(e).length).length, 'exercícios')}</div>`}
     ${prs.length ? `<div class="tp-prs">${prs.slice(0, 3).map(x => `<div>${I.trophy}<span class="grow">${esc(exName(x.ex))}</span><b class="num">${fmtN(x.kg)} kg × ${x.reps}</b></div>`).join('')}${prs.length > 3 ? `<p>+${prs.length - 3} ${prs.length - 3 === 1 ? 'recorde' : 'recordes'}</p>` : ''}</div>` : ''}</div></section>
   ${st.sets ? barbellCard(st.sets, fresh) : ''}
@@ -805,6 +843,21 @@ function kpKey(key){
 }
 let saveT = null; function saveSessionSoon(s){ clearTimeout(saveT); saveT = setTimeout(() => saveSession(s), 600); }
 
+/* v4.37: treino minimizado. Fora da tela do treino, um cartão fixo acima da barra mostra o treino em andamento
+   (tempo, séries feitas e o descanso, se estiver correndo). Um toque volta para o treino. */
+function liveBar(p){
+  let el = $('#livebar'); const o = openSession();
+  const show = !!o && !(p && ['session', 'auth', 'onb'].includes(p.type)) && !(!p && UI.tab === 'inicio');
+  document.body.classList.toggle('has-live', show);
+  if (!show){ if (el) el.hidden = true; return; }
+  if (!el){ el = document.createElement('button'); el.id = 'livebar'; el.className = 'livebar'; el.dataset.act = 'open-session'; document.body.appendChild(el); }
+  const st = stats(o), total = o.items.reduce((a, e) => a + e.sets.length, 0);
+  el.hidden = false; el.setAttribute('style', pcs(o.cor)); el.setAttribute('aria-label', `Treino em andamento: ${o.wname}. Toque para continuar.`);
+  el.innerHTML = `<span class="lb-dot" aria-hidden="true"></span><span class="grow"><span class="lb-k">Treino em andamento</span><b>${esc(o.wname)}</b><span class="lb-sub num"><span id="lb-clock">${fmtClock(sessElapsed(o) / 1000)}</span> · ${st.sets}/${total} séries${R.tick ? ' · descanso <span id="lb-rest"></span>' : ''}</span></span><span class="lb-go">${I.play}</span>`;
+  if (R.tick) updRestLabels();
+}
+setInterval(() => { if (!document.body.classList.contains('has-live') || document.visibilityState !== 'visible') return; const o = openSession(), c = $('#lb-clock'); if (o && c) c.textContent = fmtClock(sessElapsed(o) / 1000); }, 1000);
+
 // ================= descanso =================
 const R = {end: 0, total: 0, tick: null, label: ''};
 function startRest(sec, label){ if (!sec) return; restAskOnce(); R.end = Date.now() + sec * 1000; R.total = sec; R.label = label || ''; R.buzzed = false; R.pre = Platform.alarmAt(sec); clearInterval(R.tick); R.tick = setInterval(drawRest, 250); Platform.scheduleRestEnd(new Date(R.end), label); drawRest(); const h = $('#top'); if (h && !$('#restmini') && curPage()?.type === 'session') render(); }
@@ -816,8 +869,8 @@ function restAskOnce(){
   setTimeout(() => { if (UI.sheet || curPage()?.type !== 'session') return; UI.sheet = {kind: 'restask'}; openSheet(`${sheetHead('Aviso do descanso', 'Avisar mesmo com o app fechado?')}<p class="small ink2" style="margin:10px 0 18px">Quando você sair do app no descanso, o celular toca e vibra no fim do tempo.</p><button class="btn primary block" data-act="rest-notify-on">Ativar aviso</button><button class="btn ghost block" style="margin-top:10px" data-act="rest-notify-no">Agora não</button>`); }, 700);
 }
 function restExactSheet(){ UI.sheet = {kind: 'restexact'}; openSheet(`${sheetHead('Aviso do descanso', 'Falta uma permissão')}<p class="small ink2" style="margin:10px 0 18px">Para o aviso tocar na hora certa, permita "Alarmes e lembretes" para o Forja.</p><button class="btn primary block" data-act="rest-exact">Abrir configuração</button><button class="btn ghost block" style="margin-top:10px" data-act="close">Agora não</button>`); }
-function stopRest(){ Platform.alarmCancel(); R.pre = false; clearInterval(R.tick); R.tick = null; $('#rest').hidden = true; const m = $('#restmini'); if (m) m.remove(); Platform.cancelRestEnd(); }
-function updRestLabels(){ const left = Math.round((R.end - Date.now()) / 1000); const txt = left > 0 ? fmtClock(left) : 'pronto'; const a = $('#restmini'); if (a) a.textContent = txt; const b = $('#kprest'); if (b) b.textContent = txt; }
+function stopRest(){ Platform.alarmCancel(); R.pre = false; clearInterval(R.tick); R.tick = null; $('#rest').hidden = true; const m = $('#restmini'); if (m) m.remove(); Platform.cancelRestEnd(); if ($('#lb-rest')) liveBar(curPage()); }
+function updRestLabels(){ const left = Math.round((R.end - Date.now()) / 1000); const txt = left > 0 ? fmtClock(left) : 'pronto'; const a = $('#restmini'); if (a) a.textContent = txt; const b = $('#kprest'); if (b) b.textContent = txt; const c = $('#lb-rest'); if (c) c.textContent = txt; }
 function drawRest(){
   if (!R.tick) return;
   const el = $('#rest'); const left = Math.round((R.end - Date.now()) / 1000); const over = left <= 0;
@@ -1025,27 +1078,64 @@ function recDays(r, sel){
   const map = {}; ord.forEach((d, i) => { map[d] = W[best[i % n]].id; }); return map;
 }
 const sameMap = (a, b) => { const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(k => a[k] === b[k]); };
+/* v4.37: montagem da semana. A pessoa escolhe quantos dias treina (o app já sugere a distribuição recomendada)
+   e arrasta os treinos para os dias. Sem arrastar também funciona: toque num treino e depois no dia.
+   Arrastar de um dia para outro troca os dois; o × de cada dia vira folga. */
+const DP_ORD = [1, 2, 3, 4, 5, 6, 0];
 function openDaysSheet(rid, fresh){
   const r = routineById(rid); if (!r || !r.workouts.length) return;
   if (!UI.sheet || UI.sheet.kind !== 'days' || UI.sheet.rid !== rid){
     const sel = hasSchedule(r) ? WEEK.filter(d => r.workouts.some(w => w.id === r.dias[d])) : defaultDays(r.workouts.length);
-    UI.sheet = {kind: 'days', rid, fresh: !!fresh, map: hasSchedule(r) ? Object.fromEntries(sel.map(d => [d, r.dias[d]])) : recDays(r, sel)};
+    UI.sheet = {kind: 'days', rid, fresh: !!fresh, pick: null, map: hasSchedule(r) ? Object.fromEntries(sel.map(d => [d, r.dias[d]])) : recDays(r, sel)};
   }
   const S = UI.sheet; const sel = WEEK.filter(d => S.map[d]); const rec = recDays(r, sel); const isRec = sel.length && sameMap(S.map, rec);
-  const missing = r.workouts.filter(w => !sel.some(d => S.map[d] === w.id));
-  const ORD = [1, 2, 3, 4, 5, 6, 0]; const idx = id => r.workouts.findIndex(w => w.id === id);
-  openSheet(`${sheetHead(r.nome, fresh ? 'Em quais dias você treina?' : 'Treino de cada dia')}
-    <p class="ink2 small" style="margin:10px 0 0">Toque no treino que você quer em cada dia. O Início mostra o treino certo de cada dia.</p>
-    <div class="wg-quick"><span class="tiny muted">Preencher com a recomendada para</span><div class="wg-n">${[2, 3, 4, 5, 6].map(n => `<button data-act="day-n" data-n="${n}" aria-pressed="${isRec && sel.length === n}">${n} dias</button>`).join('')}</div></div>
-    <div class="wg-leg" aria-hidden="true">${r.workouts.map((w, k) => `<span style="${pcs(w.cor)}"><i>${k + 1}</i>${esc(w.nome)}</span>`).join('')}</div>
-    <div class="wg" role="group" aria-label="Treino de cada dia">${ORD.map(d => { const cur = S.map[d] || ''; const cw = r.workouts.find(w => w.id === cur);
-      return `<div class="wg-row${cur ? ' on' : ''}"${cw ? ` style="${pcs(cw.cor)}"` : ''}><span class="wg-d"><b>${DIA3[d]}</b><span>${cw ? esc(cw.nome) : 'Folga'}</span></span><div class="wg-ch" role="radiogroup" aria-label="${DIAS[d]}">
-        <button class="wg-o off" data-act="dw" data-d="${d}" data-w="" role="radio" aria-checked="${!cur}" aria-pressed="${!cur}" aria-label="Folga">${I.x}</button>
-        ${r.workouts.map((w, k) => `<button class="wg-o" style="${pcs(w.cor)}" data-act="dw" data-d="${d}" data-w="${w.id}" role="radio" aria-checked="${cur === w.id}" aria-pressed="${cur === w.id}" aria-label="${esc(w.nome)}${rec[d] === w.id ? ' (recomendado)' : ''}">${k + 1}${rec[d] === w.id && !isRec ? '<i class="wg-rec"></i>' : ''}</button>`).join('')}</div></div>`; }).join('')}</div>
-    <div class="dmap-head">${!sel.length ? '<span class="tiny muted grow">Nenhum dia marcado: o app segue a sequência de treinos.</span>' : isRec ? `<span class="rec-badge">${I.check}Recomendado</span><span class="tiny muted grow">Separa os treinos que usam os mesmos músculos.</span>` : `<span class="tiny muted grow">Distribuição sua.${sel.length ? ' O ponto verde marca a sugestão para estes dias.' : ''}</span><button class="link" data-act="day-rec">Usar a recomendada</button>`}</div>
+  const used = id => sel.filter(d => S.map[d] === id).length; const missing = r.workouts.filter(w => !used(w.id));
+  const num = id => r.workouts.findIndex(w => w.id === id) + 1; const pk = S.pick;
+  const chip = (w, from) => `<span class="dp-w${pk && pk.w === w.id && String(pk.from) === String(from) ? ' picked' : ''}" style="${pcs(w.cor)}" data-dgw="${w.id}" data-from="${from}" ${from === '' ? `data-act="dp-pick" data-w="${w.id}" role="button" tabindex="0" aria-label="${esc(w.nome)}: toque e depois toque num dia, ou arraste"` : ''}><i>${num(w.id)}</i><span class="grow"><b>${esc(w.nome)}</b>${from === '' ? '' : `<small>${esc(groupsOf(w.items)) || 'sem exercícios'}</small>`}</span>${from === '' ? `<em>${used(w.id) ? used(w.id) + '×' : 'fora'}</em>` : `<button class="dp-x" data-act="dp-off" data-d="${from}" aria-label="Deixar ${DIAS[from]} como folga">${I.x}</button>`}</span>`;
+  openSheet(`${sheetHead(r.nome, fresh ? 'Em quais dias você treina?' : 'Sua semana de treino')}
+    <div class="dp-n"><span class="tiny muted">Dias por semana</span><div class="wg-n">${[2, 3, 4, 5, 6].map(n => `<button data-act="day-n" data-n="${n}" aria-pressed="${sel.length === n}">${n}</button>`).join('')}</div></div>
+    <div class="dp-tray" data-dtray="1"><div class="dp-lbl"><b>Seus treinos</b><span>${pk ? 'Agora toque no dia' : 'Arraste para um dia, ou toque e escolha o dia'}</span></div><div class="dp-tw">${r.workouts.map(w => chip(w, '')).join('')}</div></div>
+    <div class="dp-week" role="list">${DP_ORD.map(d => { const w = r.workouts.find(x => x.id === S.map[d]);
+      return `<div class="dp-day${w ? ' on' : ''}${pk ? ' armed' : ''}" role="listitem" data-dday="${d}" data-act="dp-day" data-d="${d}"><span class="dp-dn"><b>${DIA3[d]}</b></span>${w ? chip(w, d) : `<span class="dp-off">Folga<small>${pk ? 'toque para pôr aqui' : 'toque ou arraste um treino'}</small></span>`}</div>`; }).join('')}</div>
+    <div class="dmap-head">${!sel.length ? '<span class="tiny muted grow">Nenhum dia marcado: o app segue a sequência de treinos.</span>' : isRec ? `<span class="rec-badge">${I.check}Recomendado</span><span class="tiny muted grow">Treinos com os mesmos músculos ficam separados.</span>` : `<span class="tiny muted grow">Distribuição sua.</span><button class="link" data-act="day-rec">Usar a recomendada</button>`}</div>
     ${sel.length && missing.length ? `<p class="tiny muted" style="margin:6px 4px 0">Fora da semana: ${missing.map(w => esc(w.nome)).join(', ')}.</p>` : ''}
     <div class="sheet-foot"><button class="btn primary block" data-act="days-save">${sel.length ? `Salvar ${sel.length} ${sel.length === 1 ? 'dia' : 'dias'} de treino` : 'Seguir a sequência'}</button>${hasSchedule(r) && sel.length ? '<button class="link muted" style="width:100%;margin-top:4px" data-act="days-clear">Sem dias fixos (seguir a sequência)</button>' : fresh ? '<button class="link muted" style="width:100%;margin-top:4px" data-act="close">Depois</button>' : ''}</div>`);
 }
+/* coloca um treino num dia. from vazio = veio da lista; from = dia = move (e troca, se o destino já tinha treino) */
+function dpPlace(wid, from, to){
+  const S = UI.sheet; if (!S || S.kind !== 'days') return; const m = S.map; to = String(to);
+  if (from !== '' && from != null){ from = String(from); if (from === to) return; const a = m[from], b = m[to]; m[to] = a; if (b) m[from] = b; else delete m[from]; }
+  else m[to] = wid;
+  S.pick = null; openDaysSheet(S.rid, S.fresh); Platform.haptic('light');
+}
+(() => {
+  let dg = null, block = false;
+  const target = (x, y) => { const el = document.elementFromPoint(x, y); return el && (el.closest('[data-dday]') || el.closest('[data-dtray]')); };
+  const clear = () => { document.querySelectorAll('.dp-over').forEach(x => x.classList.remove('dp-over')); };
+  const end = () => { if (dg){ clearInterval(dg.auto); if (dg.ghost) dg.ghost.remove(); if (dg.src) dg.src.classList.remove('dp-src'); } document.body.classList.remove('dp-dragging'); clear(); dg = null; };
+  document.addEventListener('pointerdown', ev => {
+    if (!UI.sheet || UI.sheet.kind !== 'days' || ev.button > 0) return; const src = ev.target.closest('[data-dgw]'); if (!src || ev.target.closest('.dp-x')) return;
+    dg = {src, wid: src.dataset.dgw, from: src.dataset.from, x0: ev.clientX, y0: ev.clientY, id: ev.pointerId, on: false};
+  });
+  document.addEventListener('pointermove', ev => {
+    if (!dg || ev.pointerId !== dg.id) return;
+    if (!dg.on){ if (Math.hypot(ev.clientX - dg.x0, ev.clientY - dg.y0) < 7) return; dg.on = true; const b = dg.src.getBoundingClientRect(); const g = dg.src.cloneNode(true); g.classList.add('dp-ghost'); g.removeAttribute('data-act'); g.style.width = b.width + 'px'; dg.dx = dg.x0 - b.left; dg.dy = dg.y0 - b.top; document.body.appendChild(g); dg.ghost = g; dg.src.classList.add('dp-src'); document.body.classList.add('dp-dragging'); Platform.haptic('light');
+      /* perto da borda da folha, ela rola sozinha para alcançar sábado e domingo */
+      dg.auto = setInterval(() => { const sh = document.querySelector('#sheet .sheet'); if (!sh || !dg) return; const b2 = sh.getBoundingClientRect(); const v = dg.y > b2.bottom - 90 ? 10 : dg.y < b2.top + 90 ? -10 : 0; if (v){ sh.scrollTop += v; const t = target(dg.x, dg.y); clear(); if (t) t.classList.add('dp-over'); } }, 16); }
+    dg.x = ev.clientX; dg.y = ev.clientY;
+    ev.preventDefault(); dg.ghost.style.transform = `translate(${ev.clientX - dg.dx}px,${ev.clientY - dg.dy}px) rotate(-2deg)`;
+    const t = target(ev.clientX, ev.clientY); clear(); if (t) t.classList.add('dp-over');
+  }, {passive: false});
+  document.addEventListener('pointerup', ev => {
+    if (!dg || ev.pointerId !== dg.id) return; if (!dg.on){ dg = null; return; }
+    const t = target(ev.clientX, ev.clientY); const {wid, from} = dg; end(); block = true; setTimeout(() => { block = false; }, 0);
+    if (!t) return;
+    if (t.dataset.dday != null) dpPlace(wid, from, t.dataset.dday);
+    else if (from !== ''){ delete UI.sheet.map[from]; UI.sheet.pick = null; openDaysSheet(UI.sheet.rid, UI.sheet.fresh); }
+  });
+  document.addEventListener('pointercancel', end);
+  document.addEventListener('click', ev => { if (block){ ev.stopPropagation(); ev.preventDefault(); block = false; } }, true);
+})();
 function openStartSheet(date){
   const retro = !!date && date !== 'live'; const act = retro ? 'retro' : 'start'; const dd = retro ? `data-date="${date}"` : '';
   const r = activeRoutine(); const w = suggested(r); const todayW = !retro && hasSchedule(r) && scheduledOn(r, new Date()) === w;
@@ -1078,6 +1168,7 @@ function vProfile(){
   <section class="card"><div class="row" style="align-items:flex-start"><span class="sync ${syncClass()}" style="margin-top:6px"></span><div class="grow"><div class="eyebrow" style="margin-bottom:6px">Conta</div><div class="small ink2">${acct}</div></div></div>
         <div class="stack" style="margin-top:14px;gap:10px">${Store.mode === 'verify' ? '<button class="btn primary block" data-act="check-verified">Já confirmei meu e-mail</button><button class="btn ghost block" data-act="resend-verify">Reenviar e-mail de confirmação</button>' : Store.mode === 'api' ? '' : Store.mode === 'cloud' ? '' : `<button class="btn primary block" data-act="login">Entrar ou criar conta</button>`}</div></section>
   ${installCard()}
+  ${aiCard('set')}
   <section class="stats"><div class="stat"><b class="num">${L.n}</b><span>treinos</span></div><div class="stat"><b class="num">${fmtN(Math.round(L.hours * 10) / 10)}</b><span>horas</span></div><div class="stat ember"><b class="num">${L.vol >= 10000 ? fmtN(Math.round(L.vol / 100) / 10) : fmtInt(L.vol)}</b><span>${L.vol >= 10000 ? 'toneladas' : 'kg'} levantados</span></div></section>
   ${L.n ? `<section class="card small ink2">${L.prs} recordes batidos · ${L.sets} séries no total${L.fav ? ` · mais feito: <b style="color:var(--ink)">${esc(exName(L.fav))}</b>` : ''}${L.first ? ` · desde ${fmtDLong(L.first)}` : ''}</section>` : ''}
   <section class="card stack"><div class="eyebrow">Dados pessoais</div>
@@ -1109,6 +1200,18 @@ const MCP_URL = (window.FORJA_CONFIG && window.FORJA_CONFIG.mcpUrl) || 'https://
 const mcpGuide = () => MCP_URL.replace(/\/mcp$/, '/conectar-ia.html');
 const aiOk = () => Store.mode === 'api' && typeof backendKind === 'function' && backendKind() === 'firebase';
 function aiRow(){ return Store.mode === 'api' || Store.mode === 'verify' ? `<button class="s-row" data-act="ai-open"><span class="s-ic">${SI.spark}</span><span class="grow"><b>Conectar com IA</b><span class="sub">ChatGPT, Claude e outros leem seus treinos</span></span>${I.chev}</button>` : ''; }
+/* v4.37: o "Conectar com IA" ganhou um cartão de destaque (Ajustes e Progresso). Funciona com apps de IA que aceitam conectores MCP. */
+function aiCard(where){
+  const on = Store.mode === 'api' || Store.mode === 'verify'; if (!on && !Auth.enabled) return '';
+  if (where === 'prog' && (lsGet('forja.aiHide') || '') > today()) return '';
+  return `<section class="ai-card${where === 'prog' ? ' sm' : ''}"><span class="ai-orb" aria-hidden="true">${SI.spark}</span>
+    ${where === 'prog' ? '<button class="ai-x" data-act="ai-hide" aria-label="Ocultar por 30 dias">×</button>' : ''}
+    <span class="ai-k">Acompanhamento inteligente</span>
+    <b class="ai-t">Conecte o Forja à IA que você já usa</b>
+    <p class="ai-d">Pergunte sobre treinos, cargas e evolução e receba análises e sugestões feitas com os seus dados reais.</p>
+    <div class="ai-chips"><i>ChatGPT</i><i>Claude</i><i>outras IAs com conector MCP</i></div>
+    <button class="btn primary block ai-go" data-act="${on ? 'ai-open' : 'login'}">${SI.spark}${on ? 'Conectar com IA' : 'Criar conta para conectar'}</button></section>`;
+}
 function aiSheet(){
   if (!aiOk()){ openSheet(`${sheetHead('Conectar com IA', 'Falta confirmar o e-mail')}<p class="ink2" style="margin:12px 0 4px">Para conectar o ChatGPT ou o Claude, a sua conta precisa estar com o e-mail confirmado. Abra o link que enviamos e volte aqui.</p>`); return; }
   const step = (n, t) => `<li><span class="ai-n">${n}</span><span>${t}</span></li>`;
@@ -1378,16 +1481,25 @@ A['edit-workout'] = el => push({type: 'workout', rid: el.dataset.rid, wid: el.da
 A['open-ex'] = el => { UI.exTab = 'sobre'; push({type: 'exercise', ex: el.dataset.ex}); };
 A['open-ex-sheet'] = el => { closeSheet(); A['open-ex'](el); };
 A.days = el => openDaysSheet(el.dataset.rid);
+A['dp-pick'] = el => { const S = UI.sheet; const w = el.dataset.w; S.pick = S.pick && S.pick.w === w && S.pick.from === '' ? null : {w, from: ''}; openDaysSheet(S.rid, S.fresh); };
+A['dp-day'] = (el, ev) => {
+  const S = UI.sheet; if (!S) return; const d = el.dataset.d; const cur = S.map[d];
+  if (S.pick){ if (S.pick.from === d){ S.pick = null; openDaysSheet(S.rid, S.fresh); return; } dpPlace(S.pick.w, S.pick.from, d); return; }
+  if (cur){ S.pick = {w: cur, from: d}; openDaysSheet(S.rid, S.fresh); return; }
+  const r = routineById(S.rid); const sel = WEEK.filter(x => S.map[x]); const miss = r.workouts.find(w => !sel.some(x => S.map[x] === w.id));
+  dpPlace(miss ? miss.id : (recDays(r, sel.concat(+d))[d] || r.workouts[0].id), '', d);
+};
+A['dp-off'] = el => { const S = UI.sheet; delete S.map[el.dataset.d]; S.pick = null; openDaysSheet(S.rid, S.fresh); Platform.haptic('light'); };
 A['dw'] = el => { const s = UI.sheet; const d = +el.dataset.d; if (el.dataset.w) s.map[d] = el.dataset.w; else delete s.map[d]; openDaysSheet(s.rid, s.fresh); Platform.haptic('light'); };
-A['day-n'] = el => { const s = UI.sheet; s.map = recDays(routineById(s.rid), defaultDays(+el.dataset.n)); openDaysSheet(s.rid, s.fresh); Platform.haptic('light'); };
-A['day-rec'] = () => { const s = UI.sheet; s.map = recDays(routineById(s.rid), WEEK.filter(d => s.map[d])); openDaysSheet(s.rid, s.fresh); Platform.haptic('light'); };
+A['day-n'] = el => { const s = UI.sheet; s.pick = null; s.map = recDays(routineById(s.rid), defaultDays(+el.dataset.n)); openDaysSheet(s.rid, s.fresh); Platform.haptic('light'); };
+A['day-rec'] = () => { const s = UI.sheet; s.pick = null; s.map = recDays(routineById(s.rid), WEEK.filter(d => s.map[d])); openDaysSheet(s.rid, s.fresh); Platform.haptic('light'); };
 A['days-save'] = () => { const s = UI.sheet; const r = routineById(s.rid); if (!r) return; const ord = WEEK.filter(d => s.map[d]); if (ord.length){ r.dias = {}; ord.forEach(d => { r.dias[d] = r.workouts.some(w => w.id === s.map[d]) ? s.map[d] : r.workouts[0].id; }); } else delete r.dias; saveState(); closeSheet(); UI.homeSel = null; render(); toast(hasSchedule(r) ? 'Dias salvos. O Início mostra o treino de cada dia.' : 'Sem dias fixos: o app segue a sequência.'); };
 A['days-clear'] = () => { const r = routineById(UI.sheet.rid); if (!r) return; delete r.dias; saveState(); closeSheet(); render(); toast('Sem dias fixos: o app segue a sequência.'); };
 A['go-explore'] = () => { UI.rtab = 'explorar'; goTab('rotinas'); };
 A['home-sel'] = el => { UI.homeSel = el.getAttribute('aria-pressed') === 'true' && UI.homeSel === el.dataset.wid ? null : el.dataset.wid; render(); };
 A['open-past'] = el => push({type: 'past', sid: el.dataset.sid});
 A['toggle-edit'] = () => { const p = curPage(); p.edit = !p.edit; render(); };
-A.extab = el => { UI.exTab = el.dataset.t; render(); };
+A.extab = el => { if (UI.exTab !== el.dataset.t) navMark(); UI.exTab = el.dataset.t; render(); };
 A['new-routine'] = () => { const r = {id: uid('r'), nome: 'Nova rotina', desc: '', workouts: [{id: uid('w'), nome: 'Treino A', cor: 0, items: []}]}; ST.routines.push(r); saveState(); UI.renameRoutine = r.id; push({type: 'routine', rid: r.id}); setTimeout(() => { const i = $('#rname'); if (i){ i.focus(); i.select(); } }, 30); };
 A['routine-menu'] = el => { const r = routineById(el.dataset.rid); menuSheet('Rotina', r.nome, [
   {label: 'Renomear e descrever', icon: I.edit, run: () => { UI.renameRoutine = r.id; render(); setTimeout(() => $('#rname')?.focus(), 0); }},
@@ -1477,6 +1589,7 @@ A['ai-copy'] = async () => {
   if (!done && inp){ inp.focus(); inp.select(); try { done = document.execCommand('copy'); } catch (e) {} }
   toast(done ? 'Endereço copiado' : 'Selecione o endereço e copie');
 };
+A['ai-hide'] = () => { lsSet('forja.aiHide', isoDate(addDays(new Date(), 30))); render(); };
 A['ai-revoke'] = () => { ST.prefs.mcpGen = (+ST.prefs.mcpGen || 0) + 1; saveState(); closeSheet(); Platform.haptic('light'); toast('Apps de IA desconectados. Para usar de novo, conecte outra vez.'); };
 A['rest-add'] = () => { R.end = Math.max(R.end, Date.now()) + 15000; R.total += 15; R.buzzed = false; R.pre = Platform.alarmAt((R.end - Date.now()) / 1000); Platform.scheduleRestEnd(new Date(R.end), R.label); drawRest(); };
 A['rest-sub'] = () => { R.end -= 15000; if (R.end > Date.now()){ R.pre = Platform.alarmAt((R.end - Date.now()) / 1000); Platform.scheduleRestEnd(new Date(R.end), R.label); } else { Platform.alarmCancel(); R.pre = false; Platform.cancelRestEnd(); } drawRest(); };
@@ -1484,7 +1597,7 @@ A['rest-stop'] = () => stopRest();
 A.quick = el => quickMark(el.dataset.rid, el.dataset.wid, UI.calSel);
 A.calnav = el => { let [y, m] = UI.calMonth; m += +el.dataset.d; if (m < 0){ m = 11; y--; } if (m > 11){ m = 0; y++; } UI.calMonth = [y, m]; render(); };
 A.calsel = el => { UI.calSel = el.dataset.date; render(); };
-A.progtab = el => { UI.progTab = el.dataset.t; render(); };
+A.progtab = el => { if (UI.progTab !== el.dataset.t) navMark(); UI.progTab = el.dataset.t; render(); };
 A.metric = el => { UI.progMetric = el.dataset.m; render(); };
 A.bwm = el => { UI.bwMetric = el.dataset.m; render(); };
 A['bw-add'] = el => { const date = $('#bw-date').value || today(); const edit = el && el.dataset && el.dataset.edit; const old = (ST.bw || []).find(x => x.date === date); const e = edit ? {date} : {...(old || {}), date}; let any = false;

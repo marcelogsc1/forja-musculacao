@@ -6,11 +6,24 @@
    Sem siglas: "1RM" vira "força estimada" e "volume" vira "total levantado", sempre com explicação curta. */
 
 const PG_PER = [[7, '7 dias'], [30, '30 dias'], [90, '3 meses'], [365, '1 ano']];
-const progPer = () => PG_PER.some(p => p[0] === UI.progPer) ? UI.progPer : 30;
+const progPer = () => UI.progPer === 'c' && UI.progRange ? perRange().n : PG_PER.some(p => p[0] === UI.progPer) ? UI.progPer : 30;
 const perLbl = n => (PG_PER.find(p => p[0] === n) || [0, ''])[1];
 /* início (inclusivo) do período de n dias; k = 2 dá o início do período anterior */
 const perStart = (n, k = 1) => isoDate(addDays(new Date(), -n * k + 1));
 const PX_PER = [[30, '1 mês'], [90, '3 meses'], [365, '1 ano'], [0, 'Tudo']];
+/* v4.37: período personalizado. Além dos atalhos, a pessoa escolhe De e Até; o período anterior, para comparar, tem o mesmo tamanho. */
+const pDate = s => { const [y, m, d] = s.split('-'); return new Date(+y, +m - 1, +d); };
+function perRange(){
+  if (UI.progPer === 'c' && UI.progRange && UI.progRange.a && UI.progRange.b){
+    let {a, b} = UI.progRange; if (a > b) [a, b] = [b, a];
+    const n = Math.round((pDate(b) - pDate(a)) / 864e5) + 1; const y = a.slice(0, 4) !== b.slice(0, 4) || a.slice(0, 4) !== today().slice(0, 4);
+    const f = d => fmtD(d) + (y ? ' ' + d.slice(2, 4) : '');
+    return {n, st: a, en: b, pst: isoDate(addDays(pDate(a), -n)), lbl: `${f(a)} a ${f(b)}`, prevLbl: `${n} ${n === 1 ? 'dia anterior' : 'dias anteriores'}`, custom: true};
+  }
+  const n = PG_PER.some(p => p[0] === UI.progPer) ? UI.progPer : 30;
+  return {n, st: perStart(n), en: today(), pst: perStart(n, 2), lbl: perLbl(n), prevLbl: n === 7 ? '7 dias anteriores' : n === 30 ? '30 dias anteriores' : n === 90 ? '3 meses anteriores' : 'ano anterior', custom: false};
+}
+const inPer = (s, R) => s.date >= R.st && s.date <= R.en;
 
 /* grupos largos do radar */
 const BG = [['costas', 'Costas', ['costas']], ['ombros', 'Ombros', ['ombros']], ['abdomen', 'Abdômen', ['abdomen']], ['bracos', 'Braços', ['biceps', 'triceps', 'antebraco']], ['peito', 'Peito', ['peito']], ['pernas', 'Pernas', ['quadriceps', 'posteriores', 'gluteos', 'adutores', 'panturrilha']]];
@@ -54,7 +67,7 @@ function spark(vals){
   const up = vals[vals.length - 1] >= vals[0];
   return `<svg class="pg-spark ${up ? 'up' : 'down'}" viewBox="0 0 60 24" aria-hidden="true"><path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('')}"/><circle cx="${pts[pts.length - 1][0].toFixed(1)}" cy="${pts[pts.length - 1][1].toFixed(1)}" r="2.4"/></svg>`;
 }
-const perChips = (act, cur, list = PG_PER) => `<div class="chips pg-per" role="group" aria-label="Período">${list.map(([v, l]) => `<button class="chip" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
+const perChips = (act, cur, list = PG_PER) => { const cu = act === 'pg-per' && UI.progPer === 'c' && UI.progRange; const cc = act === 'pg-per' ? `<button class="chip pg-cust" data-act="pg-range" aria-pressed="${!!cu}">${svg('M5 6.5h14v13H5zM5 10.5h14M9 4.5v4M15 4.5v4')}${cu ? esc(perRange().lbl) : 'Personalizado'}</button>` : ''; const ch = list.map(([v, l]) => `<button class="chip" data-act="${act}" data-v="${v}" aria-pressed="${!cu && cur === v}">${l}</button>`).join(''); return `<div class="chips pg-per" role="group" aria-label="Período">${cu ? cc + ch : ch + cc}</div>`; };
 
 function vProgress(){
   const t = ['resumo', 'ex', 'mus'].includes(UI.progTab) ? UI.progTab : 'resumo';
@@ -63,27 +76,28 @@ function vProgress(){
 
 // ---------- Resumo ----------
 const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ''}` : `${m} min`;
-function cmpTxt(a, b, per, unit = ''){
+function cmpTxt(a, b, R, unit = ''){
   if (!b && !a) return '';
-  const d = a - b; const lbl = `vs. ${per === 7 ? '7 dias' : per === 30 ? '30 dias' : per === 90 ? '3 meses' : 'ano'} anteriores`;
+  const d = a - b; const lbl = `vs. ${R.prevLbl}`;
   if (!d) return `<span class="pg-cmp">igual ${lbl}</span>`;
   return `<span class="pg-cmp ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${unit === 'min' ? fmtDur(Math.abs(d)) : fmtInt(Math.abs(d))} ${lbl}</span>`;
 }
 function progResumo(){
-  const per = progPer(); const st = perStart(per), pst = perStart(per, 2); const D = done();
-  const cur = D.filter(s => s.date >= st), prev = D.filter(s => s.date >= pst && s.date < st);
+  const R = perRange(), per = R.n, st = R.st, pst = R.pst; const D = done();
+  const cur = D.filter(s => inPer(s, R)), prev = D.filter(s => s.date >= pst && s.date < st);
   const sum = (L, f) => L.reduce((a, s) => a + (f(s) || 0), 0);
   const mins = L => sum(L, s => sessMins(s)); const sets = L => sum(L, s => stats(s).sets); const prs = L => new Set(L.flatMap(s => sessionPRs(s).map(x => x.ex))).size;
   const k = (lbl, val, cmp, cls = '') => `<div class="pg-kpi ${cls}"><span class="pg-kl">${lbl}</span><b class="num">${val}</b>${cmp}</div>`;
   const nC = cur.length, mC = mins(cur), sC = sets(cur), pC = prs(cur);
   let h = `<section>${perChips('pg-per', per)}</section><section class="pg-kpis">
-    ${k('Treinos', nC, cmpTxt(nC, prev.length, per))}
-    ${k('Tempo treinando', mC ? fmtDur(mC) : '0 min', cmpTxt(mC, mins(prev), per, 'min'))}
-    ${k('Séries feitas', fmtInt(sC), cmpTxt(sC, sets(prev), per))}
+    ${k('Treinos', nC, cmpTxt(nC, prev.length, R))}
+    ${k('Tempo treinando', mC ? fmtDur(mC) : '0 min', cmpTxt(mC, mins(prev), R, 'min'))}
+    ${k('Séries feitas', fmtInt(sC), cmpTxt(sC, sets(prev), R))}
     ${k('Recordes', pC, pC ? `<span class="pg-cmp">${pC === 1 ? 'exercício superou' : 'exercícios superaram'} sua melhor marca</span>` : '<span class="pg-cmp">nenhuma marca nova no período</span>', pC ? 'hot' : '')}</section>`;
+  h += aiCard('prog');
   // destaques: exercícios que mais subiram de carga no período
   const exs = [...new Set(cur.flatMap(s => (s.items || []).map(e => e.ex)))];
-  const gains = exs.map(ex => { const H = exSeriesCached(ex); if (byReps(H)) return null; const dl = exDelta(H, 'kg', st); return dl && !dl.only && dl.d > 0 ? {ex, dl, pct: dl.d / (dl.a.kg || 1)} : null; }).filter(Boolean).sort((a, b) => b.pct - a.pct).slice(0, 4);
+  const gains = exs.map(ex => { const H = exSeriesCached(ex); if (byReps(H)) return null; const dl = exDelta(R.custom ? H.filter(h => h.date <= R.en) : H, 'kg', st); return dl && !dl.only && dl.d > 0 ? {ex, dl, pct: dl.d / (dl.a.kg || 1)} : null; }).filter(Boolean).sort((a, b) => b.pct - a.pct).slice(0, 4);
   h += `<section class="card pg-card"><div class="sec-head"><span class="eyebrow">Onde você mais evoluiu</span>${exs.length ? `<button class="link" data-act="progtab" data-t="ex">Ver todos</button>` : ''}</div>
     ${gains.length ? `<div class="list flush">${gains.map(g => `<button class="li" data-act="open-progex" data-ex="${g.ex}">${thumb(g.ex)}<div class="grow"><b>${esc(exName(g.ex))}</b><span class="sub">${fmtN(g.dl.a.kg)} kg → ${fmtN(g.dl.b.kg)} kg</span></div><span class="pg-d up big">+${fmtN(g.dl.d)} kg</span></button>`).join('')}</div>`
       : `<p class="small muted" style="margin:6px 0 0">${nC ? 'Nenhum exercício subiu de carga neste período. Quando você aumentar o peso de um exercício, ele aparece aqui.' : 'Nenhum treino neste período ainda.'}</p>`}</section>`;
@@ -100,9 +114,9 @@ function progResumo(){
 
 // ---------- Exercícios ----------
 function progExList(){
-  const per = progPer(); const st = perStart(per); const q = norm((UI.progQ || '').trim());
+  const R = perRange(), st = R.st; const q = norm((UI.progQ || '').trim());
   const seen = new Map(); done().forEach(s => (s.items || []).forEach(e => { if (!seen.has(e.ex) && workSets(e).some(x => x.reps > 0)) seen.set(e.ex, s.date); }));
-  return [...seen.keys()].filter(k => (!UI.progM || getEx(k).m === UI.progM) && (!q || norm(exName(k)).includes(q))).map(k => ({k, H: exSeriesCached(k), st}));
+  return [...seen.keys()].filter(k => (!UI.progM || getEx(k).m === UI.progM) && (!q || norm(exName(k)).includes(q))).map(k => ({k, H: R.custom ? exSeriesCached(k).filter(h => h.date <= R.en) : exSeriesCached(k), st})).filter(x => x.H.length);
 }
 function progExRow(k, H, st){
   const last = H[H.length - 1]; if (!last) return '';
@@ -120,7 +134,7 @@ function progExTab(){
   if (UI.progM && !has.has(UI.progM)) UI.progM = null;
   return `<section>${perChips('pg-per', per)}</section><section class="stack" style="gap:10px"><div class="search">${svg('M11 17.5a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13zM20 20l-4.2-4.2')}<input class="field" type="search" placeholder="Buscar exercício" value="${esc(UI.progQ || '')}" data-act="progq" aria-label="Buscar exercício"></div>
     <div class="chips" role="group" aria-label="Músculo"><button class="chip" data-act="pg-m" data-v="" aria-pressed="${!UI.progM}">Todos</button>${PG_MUSC.filter(g => has.has(g)).map(g => `<button class="chip" data-act="pg-m" data-v="${g}" aria-pressed="${UI.progM === g}">${MUSC[g]}</button>`).join('')}</div></section>
-    <p class="tiny muted pg-note">Ao lado de cada exercício: a tendência dos últimos treinos e quanto a maior carga mudou em ${perLbl(per)}.</p>
+    <p class="tiny muted pg-note">Ao lado de cada exercício: a tendência dos últimos treinos e quanto a maior carga mudou em ${esc(perRange().lbl)}.</p>
     <section class="list pg-list" id="prog-list">${progExRows()}</section>`;
 }
 
@@ -207,14 +221,14 @@ function bandBar(v){
   return `<span class="pg-band"><span class="pg-zone" style="left:${BAND[0] / MAX * 100}%;width:${(BAND[1] - BAND[0]) / MAX * 100}%"></span><i class="${cls}" style="width:${Math.min(100, v / MAX * 100)}%"></i></span>`;
 }
 function progMusTab(){
-  const per = progPer(); const st = perStart(per), pst = perStart(per, 2); const D = done();
-  const cur = D.filter(s => s.date >= st), prev = D.filter(s => s.date >= pst && s.date < st);
-  const sc = setsByMusc(cur), sp = setsByMusc(prev); const wks = per / 7;
-  const prevLbl = per === 7 ? '7 dias anteriores' : per === 30 ? '30 dias anteriores' : per === 90 ? '3 meses anteriores' : 'ano anterior';
-  let h = `<section>${perChips('pg-per', per)}</section><section class="card pg-card"><div class="sec-head"><span class="eyebrow">Séries por grupo muscular</span><span class="tiny muted">${perLbl(per)}</span></div>${radar(sc, sp, perLbl(per) === '1 ano' ? 'Último ano' : 'Últimos ' + perLbl(per), prevLbl)}
+  const R = perRange(), per = R.n, st = R.st, pst = R.pst; const D = done();
+  const cur = D.filter(s => inPer(s, R)), prev = D.filter(s => s.date >= pst && s.date < st);
+  const sc = setsByMusc(cur), sp = setsByMusc(prev); const wks = Math.max(1, per) / 7;
+  const prevLbl = R.custom ? 'Período anterior' : R.prevLbl; const perL = esc(R.lbl);
+  let h = `<section>${perChips('pg-per', per)}</section><section class="card pg-card"><div class="sec-head"><span class="eyebrow">Séries por grupo muscular</span><span class="tiny muted">${perL}</span></div>${radar(sc, sp, R.custom ? R.lbl : perLbl(per) === '1 ano' ? 'Último ano' : 'Últimos ' + perLbl(per), prevLbl)}
     <p class="tiny muted" style="margin:6px 0 0">Quanto mais longe do centro, mais séries o grupo recebeu. O número pequeno mostra a diferença para o período anterior.</p></section>`;
   const rows = PG_MUSC.map(g => ({g, v: (sc[g] || 0) / wks}));
-  h += `<section class="card pg-card"><div class="eyebrow">Séries por semana</div><p class="tiny muted" style="margin:4px 0 12px">Média de séries por semana em ${perLbl(per)}. A faixa verde vai de ${BAND[0]} a ${BAND[1]}, a referência mais usada para ganho de massa.</p>
+  h += `<section class="card pg-card"><div class="eyebrow">Séries por semana</div><p class="tiny muted" style="margin:4px 0 12px">Média de séries por semana em ${perL}. A faixa verde vai de ${BAND[0]} a ${BAND[1]}, a referência mais usada para ganho de massa.</p>
     <div class="pg-mlist">${rows.map(({g, v}) => `<button class="pg-mrow" data-act="open-progmus" data-g="${g}"><span class="pg-mn">${MUSC[g]}</span>${bandBar(v)}<span class="num pg-mv">${fmtN(r1(v))}</span>${I.chev}</button>`).join('')}</div>
     <p class="tiny muted" style="margin:12px 0 0">Conta as séries do músculo principal de cada exercício, sem aquecimento. Toque num músculo para ver semana a semana e os exercícios dele.</p></section>`;
   const r = activeRoutine();
@@ -223,7 +237,7 @@ function progMusTab(){
     const got = setsByMusc(D.filter(s => s.date >= isoDate(mon))); const rr = Object.keys(MUSC).filter(g => tgt[g] || got[g]);
     if (rr.length) h += `<section class="card pg-card"><div class="eyebrow">Esta semana no seu programa</div><p class="tiny muted" style="margin:4px 0 14px">Séries feitas / previstas no ${esc(r.nome)}</p><div class="stack" style="gap:10px">${rr.map(g => `<div class="mbar"><span>${MUSC[g]}</span><span class="track"><i class="${tgt[g] && (got[g] || 0) >= tgt[g] ? 'full' : ''}" style="width:${tgt[g] ? Math.min(100, (got[g] || 0) / tgt[g] * 100) : 100}%"></i></span><span class="num">${got[g] || 0}/${tgt[g] || 0}</span></div>`).join('')}</div></section>`;
   }
-  h += `<section class="card pg-card"><div class="eyebrow" style="margin-bottom:10px">Mapa do corpo · ${perLbl(per)}</div>${heatBlock(regionLevels(cur))}</section>`;
+  h += `<section class="card pg-card"><div class="eyebrow" style="margin-bottom:10px">Mapa do corpo · ${perL}</div>${heatBlock(regionLevels(cur))}</section>`;
   return h;
 }
 PAGES.progmus = {title: p => MUSC[p.g] || 'Músculo', view: p => {
@@ -232,14 +246,26 @@ PAGES.progmus = {title: p => MUSC[p.g] || 'Músculo', view: p => {
   const mx = Math.max(BAND[1] + 4, ...weeks.map(w => w.n)); const yb = v => 120 - v / mx * 100; const avg = weeks.slice(0, 11).reduce((a, w) => a + w.n, 0) / 11;
   const chart = `<svg class="chart" viewBox="0 0 360 150" role="img" aria-label="Séries de ${MUSC[g]} por semana"><rect x="4" y="${yb(BAND[1])}" width="352" height="${yb(BAND[0]) - yb(BAND[1])}" fill="var(--good)" fill-opacity=".1"/><text x="356" y="${yb(BAND[1]) + 12}" text-anchor="end" font-size="10" fill="var(--good)">${BAND[0]}–${BAND[1]}</text>${weeks.map((w, i) => { const x = 8 + i * 29.4; const hh = 120 - yb(w.n); const ok = w.n >= BAND[0] && w.n <= BAND[1]; return `<rect x="${x}" y="${yb(w.n)}" width="22" height="${Math.max(hh, 2)}" rx="6" fill="${i === 11 ? 'var(--ember)' : ok ? 'var(--good)' : 'var(--s3)'}"><title>${w.n} séries</title></rect>${w.n ? `<text x="${x + 11}" y="${yb(w.n) - 5}" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--ink)">${w.n}</text>` : ''}${i % 3 === 2 || i === 11 ? `<text x="${x + 11}" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted)">${i === 11 ? 'atual' : fmtD(isoDate(w.a))}</text>` : ''}`; }).join('')}</svg>`;
   const exs = []; D.forEach(s => (s.items || []).forEach(e => { if (getEx(e.ex).m === g && !exs.includes(e.ex) && workSets(e).some(x => x.reps > 0)) exs.push(e.ex); }));
-  const st = perStart(progPer());
+  const st = perRange().st;
   return `<section class="pg-kpis three" style="margin-top:14px"><div class="pg-kpi"><span class="pg-kl">Esta semana</span><b class="num">${weeks[11].n}</b><span class="pg-cmp">séries</span></div><div class="pg-kpi"><span class="pg-kl">Média semanal</span><b class="num">${fmtN(r1(avg))}</b><span class="pg-cmp">últimas 11 semanas</span></div><div class="pg-kpi"><span class="pg-kl">Exercícios</span><b class="num">${exs.length}</b><span class="pg-cmp">já feitos</span></div></section>
     <section class="card pg-card"><div class="eyebrow">Séries por semana</div><p class="tiny muted" style="margin:4px 0 8px">Verde: semanas dentro da faixa de ${BAND[0]} a ${BAND[1]} séries.</p>${chart}</section>
     <section class="card pg-card"><div class="eyebrow" style="margin-bottom:8px">Músculos trabalhados</div>${heatBlock(regionLevels(D.filter(s => s.date >= perStart(30)).map(s => ({...s, items: (s.items || []).filter(e => getEx(e.ex).m === g)}))))}</section>
-    <section><div class="sec-head"><span class="eyebrow">Exercícios de ${esc((MUSC[g] || '').toLowerCase())}</span><span class="tiny muted">variação em ${perLbl(progPer())}</span></div><div class="list pg-list">${exs.length ? exs.map(k => progExRow(k, exSeriesCached(k), st)).join('') : '<p class="small muted" style="padding:16px;margin:0">Nenhum exercício deste músculo registrado ainda.</p>'}</div></section>`;
+    <section><div class="sec-head"><span class="eyebrow">Exercícios de ${esc((MUSC[g] || '').toLowerCase())}</span><span class="tiny muted">variação em ${esc(perRange().lbl)}</span></div><div class="list pg-list">${exs.length ? exs.map(k => progExRow(k, exSeriesCached(k), st)).join('') : '<p class="small muted" style="padding:16px;margin:0">Nenhum exercício deste músculo registrado ainda.</p>'}</div></section>`;
 }};
 
 A['pg-per'] = el => { UI.progPer = +el.dataset.v; render(); };
+A['pg-range'] = () => {
+  const R = perRange(); UI.sheet = {kind: 'pgrange'};
+  openSheet(`${sheetHead('Período personalizado', 'Escolha as datas')}<div class="pg-range"><label><span>De</span><input class="field" type="date" id="pr-a" value="${R.st}" max="${today()}"></label><label><span>Até</span><input class="field" type="date" id="pr-b" value="${R.en}" max="${today()}"></label></div>
+    <p class="tiny muted" style="margin:10px 0 16px">Os números são comparados com o mesmo número de dias logo antes do início.</p>
+    <button class="btn primary block" data-act="pg-range-ok">Ver período</button>${UI.progPer === 'c' ? '<button class="btn ghost block" style="margin-top:10px" data-act="pg-range-off">Voltar para 30 dias</button>' : ''}`);
+};
+A['pg-range-ok'] = () => {
+  const a = ($('#pr-a') || {}).value, b = ($('#pr-b') || {}).value; const ok = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+  if (!ok(a) || !ok(b)){ toast('Escolha as duas datas.'); return; }
+  const t = today(); UI.progRange = {a: a > t ? t : a, b: b > t ? t : b}; UI.progPer = 'c'; closeSheet(); render();
+};
+A['pg-range-off'] = () => { UI.progPer = 30; closeSheet(); render(); };
 A['pg-m'] = el => { UI.progM = el.dataset.v || null; render(); };
 A['px-m'] = el => { UI.pxM = el.dataset.v; render(); };
 A['px-per'] = el => { UI.pxPer = +el.dataset.v; render(); };

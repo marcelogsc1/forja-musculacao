@@ -189,7 +189,7 @@ function vBody(){
   <section class="seg" role="tablist" style="margin-top:16px">${BODY_TABS.map(([k, l]) => `<button role="tab" data-act="body-tab" data-t="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</section>${body}`;
 }
 
-A['body-tab'] = el => { UI.bodyTab = el.dataset.t; render(); };
+A['body-tab'] = el => { if (UI.bodyTab !== el.dataset.t) navMark(); UI.bodyTab = el.dataset.t; render(); };
 A['ph-open'] = el => openPhoto(el.dataset.id);
 A['ph-save'] = () => { const n = UI.phNew; if (!n) return; const v = $('#phn-date') && $('#phn-date').value; const date = v && /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= today() ? v : n.date;
   Store.putRec('photo', uid('ph'), {date, at: new Date().toISOString(), th: n.th, img: n.img}); UI.phNew = null; UI.photos = null; closeSheet(); render(); Platform.haptic('success'); toast(photoCloud() ? 'Foto salva na sua conta' : 'Foto salva neste aparelho'); };
