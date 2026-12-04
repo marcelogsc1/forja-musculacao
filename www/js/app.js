@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.37.1';
+const APP_VERSION = '4.37.2';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -378,11 +378,10 @@ function heroName(name, tag = 'h2', key = ''){
 function fitNames(){ document.querySelectorAll('.hero-name').forEach(el => { let fs = parseFloat(getComputedStyle(el).fontSize); let n = 0; while (el.scrollWidth > el.clientWidth + 1 && fs > 28 && n++ < 30){ fs -= 4; el.style.fontSize = fs + 'px'; } }); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => typeof render === 'function' && booted && canRerender() && render());
 const glow = () => '<i class="glow g1" aria-hidden="true"></i><i class="glow g2" aria-hidden="true"></i><i class="grain" aria-hidden="true"></i>';
-/* v4.37: fogo. Chamas leves (só CSS) que sobem de baixo, usadas no "Tá pago" e na meta da semana batida. */
-function fireFx(n = 14, cls = ''){
-  let h = ''; for (let i = 0; i < n; i++){ const x = Math.round((i + .5) / n * 100 + (i % 3 - 1) * 4); const sz = 34 + (i * 37 % 30); const d = (1.5 + (i * 53 % 10) / 10).toFixed(2); const dl = ((i * 29 % 17) / 10).toFixed(2); h += `<i style="--x:${x}%;--s:${sz}px;--d:${d}s;--dl:-${dl}s"></i>`; }
-  return `<span class="fire ${cls}" aria-hidden="true">${h}</span>`;
-}
+/* v4.37.2: fogo escolhido (opção B, "chama detalhada"): uma chama em três camadas que tremula, com halo e faíscas.
+   Aparece na meta da semana batida, no carimbo "Tá pago" e na frase do Início. */
+const flameSvg = () => '<svg class="flame" viewBox="0 0 64 64" aria-hidden="true"><path class="fo" d="M32 2C36 14 50 22 50 40C50 54 42 62 32 62C22 62 14 54 14 42C14 32 20 27 23 20C24 28 28 32 30 32C27 22 29 11 32 2Z"/><path class="fm" d="M32 22C35 30 42 35 42 45C42 54 37 58 32 58C27 58 22 54 22 47C22 41 26 38 28 34C29 39 31 41 33 41C31 35 31 28 32 22Z"/><path class="fc" d="M32 40C35 45 37 47 37 51C37 55 35 57 32 57C29 57 27 55 27 51C27 48 30 45 32 40Z"/></svg>';
+const flameBig = () => `<span class="flame-big" aria-hidden="true"><i class="fl-halo"></i><i class="fl-sp" style="--x:30%;--dx:-8px"></i><i class="fl-sp" style="--x:60%;--dx:10px;animation-delay:-.9s"></i><i class="fl-sp" style="--x:48%;--dx:2px;animation-delay:-1.6s"></i>${flameSvg()}</span>`;
 function vHome(){
   const r = activeRoutine(); const open = openSession(); const plan = todayPlan(r);
   const now = new Date(); const mon = mondayOf(now); const D = done(); const td = today();
@@ -397,7 +396,7 @@ function vHome(){
   const picked = r && !open && UI.homeSel ? r.workouts.find(x => x.id === UI.homeSel) : null;
   const trainedToday = plan.kind === 'done';
   const f = plan.w ? focusLine(plan.w) : '';
-  const line = open ? 'Treino em andamento.' : trainedToday ? '<span class="burn-txt">Tá pago.</span>' : plan.kind === 'rest' ? 'Hoje é descanso.' : f ? `Hoje é ${f}.` : r ? 'Monte o primeiro treino.' : 'Vamos montar seu treino.';
+  const line = open ? 'Treino em andamento.' : trainedToday ? `<span class="paid-fire">${flameSvg()}Tá pago.</span>` : plan.kind === 'rest' ? 'Hoje é descanso.' : f ? `Hoje é ${f}.` : r ? 'Monte o primeiro treino.' : 'Vamos montar seu treino.';
   const first = ST.profile.name ? `, ${esc(ST.profile.name.split(' ')[0])}` : '';
   let h = `<section class="greet"><div class="eyebrow">${DIAS[now.getDay()]} · semana ${isoWeek(now)}</div><h1>${greet()}${first}.</h1><p class="${trainedToday ? 'paid' : ''}">${line}</p></section>`;
   const workoutCard = (w, lbl) => { const ty = wkType(w.items, w.nome); return `<section class="hero home-hero" style="${pcs(w.cor)}">${glow()}<div class="hero-top"><span class="hero-lbl">${lbl}</span><span class="hero-rt">${esc(r.nome)}</span></div>
@@ -459,7 +458,7 @@ function vHome(){
   const left = Math.max(0, goal - weekSess.length); const daysLeft = 7 - now.getDay() - (trainedToday ? 1 : 0);
   const hint = left === 0 ? `Meta cumprida.<span>${weekSess.length > goal ? `${weekSess.length - goal} além da meta` : 'Semana fechada'}</span>` : `Faltam ${left} ${left === 1 ? 'treino' : 'treinos'}<span>${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'} até domingo</span>`;
   const hot = goal > 0 && weekSess.length >= goal;
-  h += `<section class="card wk${hot ? ' hot' : ''}">${hot ? fireFx(12) : ''}<div class="wk-top"><div><div class="eyebrow">Meta da semana</div><div class="wk-n"><b>${weekSess.length}</b><span>/${goal}</span></div></div><p class="wk-hint">${hint}</p></div>
+  h += `<section class="card wk${hot ? ' hot' : ''}"><div class="wk-top"><div><div class="eyebrow">Meta da semana</div>${hot ? `<div class="wk-fire">${flameBig()}<div><div class="wk-n"><b>${weekSess.length}</b><span>/${goal}</span></div><div class="wk-fl">semana em chamas</div></div></div>` : `<div class="wk-n"><b>${weekSess.length}</b><span>/${goal}</span></div>`}</div><p class="wk-hint">${hint}</p></div>
     <div class="wk-bars">${days.map(d => { const k = isoDate(d); const l = byDate[k] || []; const pw = !l.length && k >= td ? scheduledOn(r, d) : null; const cls = [k === td ? 'today' : '', l.length ? 'on' : '', l.length > 1 ? 'two' : '', k > td ? 'fut' : '', pw ? 'plan' : ''].join(' '); return `<div class="wb ${cls}" style="--pc:${l.length ? col(l[0].cor) : pw ? col(pw.cor) : 'transparent'};--pc2:${l[1] ? col(l[1].cor) : 'transparent'}" title="${l.length ? l.map(s => esc(s.wname)).join(', ') : pw ? 'Planejado: ' + esc(pw.nome) : ''}"><i></i>${'STQQSSD'[(d.getDay() + 6) % 7]}</div>`; }).join('')}</div></section>
   <section class="strip"><div class="ac"><b>${streak}</b><span>${streak === 1 ? 'semana seguida' : 'semanas seguidas'}</span></div><div><b>${monthCount}</b><span>${monthCount === 1 ? 'treino' : 'treinos'} em ${MESL[now.getMonth()].toLowerCase()}</span></div><div><b>${weekVol >= 10000 ? fmtN(Math.round(weekVol / 100) / 10) : fmtInt(weekVol)}<small>${weekVol >= 10000 ? 't' : 'kg'}</small></b><span>volume na semana</span></div></section>`;
   const last = D[0];
@@ -743,7 +742,7 @@ function tapagoCard(s, st, prs, mins, fresh){
     <div class="tp-in"><span class="brand sm">${I.brand}Forja</span>
     <div class="tp-date mono">${DIA3[new Date(s.date + 'T12:00').getDay()]} · ${fmtD(s.date)}</div>
     <h1 class="cond hero-name tp-name" style="--k:${k}">${esc(name)}</h1>
-    <div class="tp-row"><span class="tp-mus">${esc(groups)}</span><span class="tp-burn${fresh ? ' stamp' : ''}">${fireFx(7, 'sm')}<span class="tp-stamp cond"><span class="tp-ft">Tá pago</span></span></span></div>
+    <div class="tp-row"><span class="tp-mus">${esc(groups)}</span><span class="tp-stamp tp-fire cond${fresh ? ' stamp' : ''}">${flameSvg()}<span>Tá pago</span></span></div>
     ${s.quick ? '<p class="tp-quick">Marcado como feito, sem séries registradas.</p>' : `<div class="tp-stats">${stat(mins != null ? `${mins}<small> min</small>` : '–', 'duração')}${stat(vol, 'volume')}${stat(st.sets, st.sets === 1 ? 'série' : 'séries')}${kcal ? stat('~' + fmtK(kcal), 'kcal estimadas') : stat(s.items.filter(e => workSets(e).length).length, 'exercícios')}</div>`}
     ${prs.length ? `<div class="tp-prs">${prs.slice(0, 3).map(x => `<div>${I.trophy}<span class="grow">${esc(exName(x.ex))}</span><b class="num">${fmtN(x.kg)} kg × ${x.reps}</b></div>`).join('')}${prs.length > 3 ? `<p>+${prs.length - 3} ${prs.length - 3 === 1 ? 'recorde' : 'recordes'}</p>` : ''}</div>` : ''}</div></section>
   ${st.sets ? barbellCard(st.sets, fresh) : ''}

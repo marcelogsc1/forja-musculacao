@@ -1784,39 +1784,31 @@ body.in-session .livebar,body.auth-mode .livebar,body.onb-mode .livebar{display:
 .pg-range label{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
 .pg-range input{width:100%;min-width:0}
 
-/* ===== v4.37: fogo ("Tá pago" e meta da semana batida) ===== */
-.fire{position:absolute;left:0;right:0;bottom:0;height:62%;pointer-events:none;overflow:hidden;z-index:0;filter:blur(1.5px);-webkit-mask-image:linear-gradient(to top,#000 40%,transparent);mask-image:linear-gradient(to top,#000 40%,transparent)}
-.fire::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-40%;height:80%;background:radial-gradient(60% 70% at 50% 100%,rgba(255,150,60,.75),rgba(255,90,30,.35) 45%,transparent 75%);animation:fireBase 2.6s ease-in-out infinite}
-.fire i{position:absolute;bottom:-18px;left:var(--x);width:calc(var(--s) * .62);height:calc(var(--s) * 1.25);margin-left:calc(var(--s) * -.31);border-radius:50% 50% 46% 46% / 62% 62% 38% 38%;background:radial-gradient(50% 55% at 50% 68%,#FFF3C4 0%,#FFC24E 26%,#FF7A2C 52%,rgba(232,72,30,.5) 68%,rgba(232,72,30,0) 80%);mix-blend-mode:screen;opacity:0;animation:fireRise var(--d) ease-in var(--dl) infinite;will-change:transform,opacity}
-@keyframes fireRise{0%{transform:translateY(0) scale(1,1);opacity:0}14%{opacity:.85}55%{opacity:.55;transform:translateY(-52px) scale(.7,.85) rotate(-4deg)}100%{transform:translateY(-104px) scale(.2,.3) rotate(6deg);opacity:0}}
-@keyframes fireBase{0%,100%{opacity:.85;transform:scaleX(1)}50%{opacity:1;transform:scaleX(1.06)}}
-.fire.sm{left:-14px;right:-14px;height:150%;bottom:4px;filter:blur(1px);-webkit-mask-image:none;mask-image:none;overflow:visible}
-.fire.sm::before{bottom:-20%;height:70%}
-.fire.sm i{bottom:0;animation-name:fireRiseSm}
-@keyframes fireRiseSm{0%{transform:translateY(0) scale(.8);opacity:0}18%{opacity:.85}100%{transform:translateY(-58px) scale(.15,.25);opacity:0}}
-
-/* carimbo "Tá pago" em brasa: placa escura, letras em gradiente de fogo e chamas saindo por cima */
-.tp-burn{position:relative;flex:none;display:inline-block;isolation:isolate}
-.tp-burn .tp-stamp{position:relative;z-index:1;background:#1E0E08;border-color:#FF8A2C;box-shadow:0 0 0 1px rgba(255,138,44,.25),0 0 20px rgba(255,107,44,.45),inset 0 0 12px rgba(255,107,44,.3);animation:emberGlow 2.2s ease-in-out infinite}
-.tp-ft{color:transparent;background:linear-gradient(0deg,#FF4D1A 0%,#FF8A2C 40%,#FFC94D 75%,#FFF1B8 100%);-webkit-background-clip:text;background-clip:text}
-.tp-burn.stamp{animation:tp-burn-in .9s .25s cubic-bezier(.2,.8,.2,1) both}
-@keyframes tp-burn-in{0%{opacity:0;transform:scale(1.7) rotate(-8deg)}60%{opacity:1;transform:scale(.95) rotate(1deg)}100%{opacity:1;transform:none}}
-@keyframes emberGlow{0%,100%{box-shadow:0 0 0 1px rgba(255,138,44,.25),0 0 16px rgba(255,107,44,.35),inset 0 0 10px rgba(255,107,44,.25)}50%{box-shadow:0 0 0 1px rgba(255,170,60,.45),0 0 28px rgba(255,120,44,.6),inset 0 0 16px rgba(255,140,50,.4)}}
-
-/* frase "Tá pago." do Início */
-.burn-txt{background:linear-gradient(100deg,#E8481E 0%,#FF7A2C 35%,#FFB443 55%,#FF7A2C 75%,#E8481E 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:burnShift 3.2s linear infinite;font-weight:650}
-@keyframes burnShift{to{background-position:-220% 0}}
-
-/* meta da semana batida: o cartão pega fogo */
-.wk.hot{position:relative;overflow:hidden;isolation:isolate;color:#FFF4EA;background:linear-gradient(170deg,#1F0D08 0%,#3D1409 50%,#7A230B 100%);border:1px solid rgba(255,122,44,.5);box-shadow:0 14px 34px rgba(232,72,30,.26),inset 0 1px 0 rgba(255,200,120,.16)}
-.wk.hot>*:not(.fire){position:relative;z-index:1}
-.wk.hot .eyebrow{color:#FFB98A}
-.wk.hot .wk-n span{color:rgba(255,230,210,.55)}
-.wk.hot .wk-hint{color:#FFE2CC}
-.wk.hot .wk-hint span{color:rgba(255,220,195,.72)}
-.wk.hot .wb{color:rgba(255,230,210,.8)}
-.wk.hot .wk-n b{background:linear-gradient(0deg,#FF7A2C,#FFD27A);-webkit-background-clip:text;background-clip:text;color:transparent}
-@media (prefers-reduced-motion: reduce){.fire i,.fire::before{animation:none}.fire i{opacity:.35;transform:translateY(-30px) scale(.7)}.tp-burn .tp-stamp,.burn-txt{animation:none}}
+/* ===== v4.37.2: fogo, opção B (chama detalhada) ===== */
+.flame{display:block;width:100%;height:100%;overflow:visible}
+.flame .fo{fill:#E8481E}.flame .fm{fill:#FF8A2C}.flame .fc{fill:#FFD66B}
+.flame path{transform-box:fill-box;transform-origin:50% 100%}
+.flame .fo{animation:flk 1.3s ease-in-out infinite alternate}.flame .fm{animation:flk .9s ease-in-out -.4s infinite alternate}.flame .fc{animation:flk .7s ease-in-out -.2s infinite alternate}
+@keyframes flk{0%{transform:scale(1,1) skewX(0deg)}40%{transform:scale(.95,1.07) skewX(3deg)}100%{transform:scale(1.04,.94) skewX(-3deg)}}
+.flame-big{position:relative;flex:none;display:block;width:50px;height:60px}
+.flame-big .fl-halo{position:absolute;inset:-12px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,138,44,.45),transparent);animation:flHalo 1.8s ease-in-out infinite alternate}
+@keyframes flHalo{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1.08)}}
+.flame-big .fl-sp{position:absolute;left:var(--x);bottom:60%;width:4px;height:4px;border-radius:50%;background:#FFC24E;opacity:0;animation:flSp 2.2s ease-out infinite}
+@keyframes flSp{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-60px);opacity:0}}
+.flame-big .flame{position:relative}
+/* meta da semana batida */
+.wk.hot{border:1px solid rgba(232,72,30,.3);box-shadow:0 12px 30px rgba(232,72,30,.12)}
+.wk-fire{display:flex;align-items:center;gap:12px;margin-top:8px}
+.wk-fire .wk-n{margin-top:0}
+.wk-fl{margin-top:4px;font-size:12px;font-weight:600;color:var(--ember)}
+/* carimbo "Tá pago" */
+.tp-stamp.tp-fire{display:inline-flex;align-items:center;gap:4px;padding:5px 12px 4px 6px;border-color:#FF8A2C;background:#1A1C20;color:#FFE2CC;box-shadow:0 0 22px rgba(255,107,44,.35)}
+.tp-stamp.tp-fire .flame{width:28px;height:34px;margin-top:-6px}
+.tp-stamp.tp-fire.stamp{animation:tp-stamp .9s .25s cubic-bezier(.2,.8,.2,1) both}
+/* frase do Início */
+.paid-fire{display:inline-flex;align-items:center;gap:6px;color:var(--ember);font-weight:500}
+.paid-fire .flame{width:24px;height:29px;margin-top:-4px}
+@media (prefers-reduced-motion: reduce){.flame path,.flame-big .fl-halo,.flame-big .fl-sp{animation:none}}
 
 /* ===== v4.37: cartão "Conectar com IA" (v4.37.1: compacto, uma linha) ===== */
 .ai-card{position:relative;display:flex;align-items:center;border-radius:20px;background:linear-gradient(var(--s1),var(--s1)) padding-box,linear-gradient(120deg,rgba(255,138,44,.65),rgba(255,138,44,.08) 60%) border-box;border:1px solid transparent}
@@ -1863,4 +1855,3 @@ body.in-session .livebar,body.auth-mode .livebar,body.onb-mode .livebar{display:
 .dp-off small{font-size:11px;font-weight:500;color:var(--faint)}
 .dp-ghost{position:fixed;left:0;top:0;z-index:200;pointer-events:none;box-shadow:0 18px 40px rgba(0,0,0,.28),inset 3px 0 0 var(--pc)!important;opacity:.96}
 body.dp-dragging,body.dp-dragging *{cursor:grabbing!important}
-.wk.hot .wb i{border-color:rgba(255,190,150,.38)}
