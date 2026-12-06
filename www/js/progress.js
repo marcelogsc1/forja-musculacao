@@ -94,6 +94,7 @@ function progResumo(){
     ${k('Tempo treinando', mC ? fmtDur(mC) : '0 min', cmpTxt(mC, mins(prev), R, 'min'))}
     ${k('Séries feitas', fmtInt(sC), cmpTxt(sC, sets(prev), R))}
     ${k('Recordes', pC, pC ? `<span class="pg-cmp">${pC === 1 ? 'exercício superou' : 'exercícios superaram'} sua melhor marca</span>` : '<span class="pg-cmp">nenhuma marca nova no período</span>', pC ? 'hot' : '')}</section>`;
+  h += typeof reportCard === 'function' ? (reportCard() || `<section><button class="set-btn" data-act="report-open"><span class="s-ic">${svg('M4 19.5h16M6.5 16V11M11 16V6.5M15.5 16v-6M20 16V8.5')}</span><span class="grow"><b>Relatório de progressão</b><span class="sub">Semanal, quinzenal e mensal</span></span>${I.chev}</button></section>`) : '';
   h += aiCard('prog');
   // destaques: exercícios que mais subiram de carga no período
   const exs = [...new Set(cur.flatMap(s => (s.items || []).map(e => e.ex)))];

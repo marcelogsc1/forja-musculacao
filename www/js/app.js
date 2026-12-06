@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.38.2';
+const APP_VERSION = '4.39.0';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -205,7 +205,7 @@ function ring(v, max, size = 96, stroke = 10, color = 'var(--ember)'){
 }
 
 // ================= navegação =================
-const TABS = ['inicio', 'rotinas', 'progresso', 'corpo'];
+const TABS = ['inicio', 'rotinas', 'metas', 'progresso', 'corpo'];
 /* endereços antigos: #exercicios agora é a Biblioteca dentro de Exercícios */
 const tabFromHash = h => h === 'exercicios' ? (UI.rtab = 'biblioteca', 'rotinas') : TABS.includes(h) ? h : null;
 /* v4.37: histórico de navegação. Antes de trocar de tela, aba ou sub-aba, o app guarda onde a pessoa estava
@@ -268,8 +268,8 @@ function render(){
   { const am = !!(p && p.type === 'auth'); if (document.body.classList.contains('auth-mode') !== am){ document.body.classList.toggle('auth-mode', am); Platform.themeColor(am || isDark()); } }
   if (p && p.type === 'auth' && p.first && (Store.mode === 'cloud' || Store.mode === 'api')){ UI.stack.pop(); return render(); }
   document.querySelectorAll('nav.tabs a').forEach(x => x.setAttribute('aria-current', !p && x.dataset.tab === UI.tab ? 'page' : 'false'));
-  { const fab = $('#fab'); const o = openSession(); fab.classList.toggle('live', !!o); const [pc, pci] = homeAccent(o);
-    if (pc){ fab.style.setProperty('--pc', pc); fab.style.setProperty('--pci', pci); } else { fab.style.removeProperty('--pc'); fab.style.removeProperty('--pci'); } }
+  /* v4.39: o botão Treinar (antigo Início) ganhou destaque; com treino em andamento ele pulsa */
+  { const tm = document.querySelector('nav.tabs .tab-main'); if (tm) tm.classList.toggle('live', !!openSession()); }
   liveBar(p);
   const syncLbl = {cloud: 'Salvo na nuvem', pending: 'Sincronizando', local: 'Salvo só neste aparelho'}[syncClass()] || 'Conectando';
   const sync = `<span class="sync ${syncClass()}" title="${syncLbl}" role="img" aria-label="${syncLbl}"></span>`;
@@ -278,7 +278,7 @@ function render(){
   else if (p && p.type === 'onb'){ head = ''; body = vOnb(p); }
   else if (!p){
     head = `<span class="brand">${I.brand}Forja</span><span class="sp"></span>${sync}<button class="avatar${hasPic() ? ' pic' : ''}" data-act="profile" aria-label="Perfil e ajustes">${avatarIn()}</button>`;
-    body = UI.tab === 'rotinas' ? vRoutines() : UI.tab === 'progresso' ? vProgress() : UI.tab === 'corpo' ? vBody() : vHome();
+    body = UI.tab === 'rotinas' ? vRoutines() : UI.tab === 'metas' ? vMetas() : UI.tab === 'progresso' ? vProgress() : UI.tab === 'corpo' ? vBody() : vHome();
   } else if (inSess){
     const s = curSess(); const live = s && s.status === 'open';
     head = live ? `<button class="hbtn" data-act="minimize" aria-label="Minimizar treino">${I.down}</button><span class="ttl"><span class="clockpill" id="clock">${fmtClock(sessElapsed(s) / 1000)}</span></span>${R.tick ? '<span class="restmini num" id="restmini"></span>' : ''}<button class="btn primary sm" data-act="finish">Finalizar</button>`
@@ -389,9 +389,9 @@ function vHome(){
   const days = [...Array(7)].map((_, i) => addDays(mon, i));
   const weekSess = D.filter(s => s.date >= isoDate(mon));
   const sched = hasSchedule(r);
-  const goal = ST.prefs.goal || (sched ? WEEK.filter(d => r.workouts.some(w => w.id === r.dias[d])).length : r ? Math.min(7, r.workouts.length) : 3);
+  const goal = goalAt(isoDate(mon));
   const monthCount = D.filter(s => s.date.startsWith(td.slice(0, 7))).length;
-  let streak = 0; for (let k = 0; k < 104; k++){ const a = isoDate(addDays(mon, -7 * k)), b = isoDate(addDays(mon, -7 * k + 6)); if (D.some(s => s.date >= a && s.date <= b)) streak++; else if (k === 0) continue; else break; }
+  const streak = game().seq; /* v4.39: sequência de semanas batendo a meta (nivel.js) */
   const weekVol = weekSess.reduce((a, s) => a + stats(s).vol, 0);
   const picked = r && !open && UI.homeSel ? r.workouts.find(x => x.id === UI.homeSel) : null;
   const trainedToday = plan.kind === 'done';
@@ -728,6 +728,7 @@ function vPast(p){
   const s = SESS.find(x => x.id === p.sid); if (!s) return '';
   const st = stats(s); const prs = sessionPRs(s); const mins = s.dur != null ? s.dur : s.startedAt && s.finishedAt ? Math.round((new Date(s.finishedAt) - new Date(s.startedAt)) / 60000) : null;
   let h = tapagoCard(s, st, prs, mins, !!p.fresh);
+  if (typeof xpCard === 'function' && s.status === 'done'){ h += xpCard(s); if (p.fresh) lvCheck(); }
   h += kcalCard(s);
   h += `<section class="card"><label class="flabel"><span class="eyebrow">Como foi o treino?</span><div class="seg" style="margin-top:4px">${[['1', 'Pesado'], ['2', 'Ok'], ['3', 'Muito bom']].map(([k, l]) => `<button data-act="feel" data-sid="${s.id}" data-v="${k}" aria-pressed="${s.feel === k}">${l}</button>`).join('')}</div><textarea id="s-note" class="field" style="margin-top:10px;min-height:64px" maxlength="400" placeholder="Anotação (sono, energia, dor, ajustes)" data-act="s-note" data-sid="${s.id}">${esc(s.note || '')}</textarea></label></section>`;
   if (!s.quick && st.sets) h += `<section class="card"><div class="eyebrow" style="margin-bottom:10px">Músculos trabalhados</div>${heatBlock(regionLevels([s]))}</section>`;
@@ -1181,6 +1182,7 @@ function vProfile(){
   <section><button class="set-btn" data-act="open-settings"><span class="s-ic">${I.gear}</span><span class="grow"><b>Configurações</b><span class="sub">Treino, aparência, animações e dados</span></span>${I.chev}</button></section>
   <section class="card"><div class="row" style="align-items:flex-start"><span class="sync ${syncClass()}" style="margin-top:6px"></span><div class="grow"><div class="eyebrow" style="margin-bottom:6px">Conta</div><div class="small ink2">${acct}</div></div></div>
         <div class="stack" style="margin-top:14px;gap:10px">${Store.mode === 'verify' ? '<button class="btn primary block" data-act="check-verified">Já confirmei meu e-mail</button><button class="btn ghost block" data-act="resend-verify">Reenviar e-mail de confirmação</button>' : Store.mode === 'api' ? '' : Store.mode === 'cloud' ? '' : `<button class="btn primary block" data-act="login">Entrar ou criar conta</button>`}</div></section>
+  ${typeof levelCard === 'function' ? levelCard() : ''}
   ${installCard()}
   ${aiCard('set')}
   <section><button class="set-btn" data-act="alerts-open"><span class="s-ic">${SI.bell || I.timer}</span><span class="grow"><b>Alertas e lembretes</b><span class="sub">Treino, refeições, água e dias sem treinar</span></span>${I.chev}</button></section>
