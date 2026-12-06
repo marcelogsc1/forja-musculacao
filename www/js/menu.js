@@ -482,10 +482,10 @@ function tipsView(){
 function nutritionTab(){
   const lead = '<p class="small ink2" style="margin:14px 4px 12px">Calorias e macros para o seu objetivo, ideias de cardápio e dicas com base científica.</p>';
   /* sem plano: o assistente vem primeiro (o cardápio depende dele). Com plano: o cardápio no topo e o plano em versão compacta. */
-  /* v4.38: a água fica logo no topo da Nutrição */
-  const wt = typeof waterCard === 'function' ? waterCard('body') : '';
-  if (!planRes()) return `${lead}${wt}${planSummaryRow(ST.prefs.plan ? 'body' : 'tab')}<section style="margin-top:14px">${menuView()}</section>${tipsView()}`;
-  return `${lead}${wt}<section style="margin-top:14px">${menuView()}</section><section style="margin-top:14px">${planSummaryRow('profile')}</section>${tipsView()}`;
+  /* v4.38.2: a água fica logo abaixo da calculadora de calorias */
+  const wt = typeof waterCard === 'function' ? `<div style="margin-top:14px">${waterCard('body')}</div>` : '';
+  if (!planRes()) return `${lead}${planSummaryRow(ST.prefs.plan ? 'body' : 'tab')}${wt}<section style="margin-top:14px">${menuView()}</section>${tipsView()}`;
+  return `${lead}<section style="margin-top:14px">${menuView()}</section><section style="margin-top:14px">${planSummaryRow('profile')}</section>${wt}${tipsView()}`;
 }
 
 /* ---------- folha de configuração ---------- */
