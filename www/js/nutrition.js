@@ -182,7 +182,7 @@ const sexOf = pf => pf.sex === 'Masculino' || pf.sex === 'M' ? 'M' : pf.sex === 
 function planSummaryRow(where){
   const pl = ST.prefs.plan;
   if (!pl){
-    if (where === 'home' && lsGet('forja.planHide') && lsGet('forja.planHide') > today()) return '';
+    if (where === 'home' && flagGet('planHide') && String(flagGet('planHide')) > today()) return '';
     if (where === 'tab') where = 'profile';
     if (where === 'body') return `<button class="lastrow" data-act="plan-open"><span class="plan-ic">${I.target}</span><div class="grow"><div class="eyebrow">Assistente de objetivo</div><b>Calorias e proteína para o seu objetivo</b></div>${I.chev}</button>`;
     return `<div class="plan-promo"><i class="glow g1" aria-hidden="true"></i><div class="eyebrow">Assistente de objetivo</div><h3>Quanto comer para ${ST.profile.goal === 'Hipertrofia' ? 'ganhar massa' : ST.profile.goal === 'Definição' ? 'secar' : 'chegar no seu objetivo'}?</h3>
@@ -361,7 +361,7 @@ function planDash(){
 }
 /* ---------- ações ---------- */
 A['plan-open'] = () => { UI.pw = null; push({type: 'plano'}); };
-A['plan-later'] = () => { lsSet('forja.planHide', isoDate(addDays(new Date(), 21))); render(); toast('Tudo bem. O assistente fica no seu Perfil.'); };
+A['plan-later'] = () => { flagSet('planHide', isoDate(addDays(new Date(), 21))); render(); toast('Tudo bem. O assistente fica no seu Perfil.'); };
 A['plan-edit'] = () => { pwInit(); render(); window.scrollTo({top: 0}); };
 A['pw-goal'] = el => { UI.pw.goal = el.dataset.v; render(); };
 A['pw-sex'] = el => { pwKeep(); UI.pw.sex = el.dataset.v; render(); };

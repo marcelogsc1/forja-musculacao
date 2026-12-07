@@ -181,6 +181,6 @@ A['rp-how'] = () => { UI.rpHow = !UI.rpHow; render(); };
 /* cartão do Progresso */
 function reportCard(){
   const R = rpCore(today(), 7); if (R.score == null) return '';
-  const [band, col] = RP_BAND(R.score); const I_ = rpInsights(R); const top = I_.imp[0] || I_.bad[0] || I_.good[0];
-  return `<section><button class="rp-card" data-act="report-open"><div class="rp-cg">${ring(R.score, 100, 56, 6, col)}<b class="num">${R.score}</b></div><span class="grow"><span class="eyebrow">Relatório da semana</span><b style="color:${col}">${band}</b>${top ? `<small>${top[1]}</small>` : ''}</span>${I.chev}</button></section>`;
+  const [band, col] = RP_BAND(R.score);
+  return `<section><button class="rp-card" data-act="report-open"><div class="rp-cg">${ring(R.score, 100, 60, 6, col)}<span class="num">${R.score}</span></div><span class="grow"><span class="eyebrow">Relatório da semana</span><b style="color:${col}">${band}</b><span class="rp-cta">Ver detalhes${I.chev}</span></span></button></section>`;
 }

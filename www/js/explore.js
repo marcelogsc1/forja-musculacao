@@ -350,7 +350,7 @@ const ONB_GOALS = [['hipertrofia', 'Ganhar massa muscular', 'Músculos maiores e
 const PF_GOAL_BLD = {'Hipertrofia': 'hipertrofia', 'Definição': 'definicao', 'Força': 'forca', 'Condicionamento': 'condicionamento', 'Saúde': 'saude'};
 function bldFromProfile(){ const pf = ST.profile || {}; return {...BLD0, goal: PF_GOAL_BLD[pf.goal] || BLD0.goal, nivel: NIVEIS.includes(pf.level) || pf.level === 'Começando' ? pf.level : BLD0.nivel, lim: (pf.lim || []).filter(k => LIMS[k]), ritmo: pf.ritmo || 'equil'}; }
 const ONB_N = 4;
-function needsOnb(){ const pf = ST.profile || {}; return !lsGet('forja.onb') && !SESS.length && !ST.routines.length && !(pf.name && pf.sex && pf.birth && pf.goal); }
+function needsOnb(){ const pf = ST.profile || {}; return !flagGet('onb') && !SESS.length && !ST.routines.length && !(pf.name && pf.sex && pf.birth && pf.goal); }
 function maybeOnb(force){ if ((!force && !needsOnb()) || UI.stack.some(p => p.type === 'onb')) return false; const pf = ST.profile || {};
   UI.onb = {name: pf.name || (Auth.user && Auth.user.name ? String(Auth.user.name).split(' ')[0] : ''), sex: pf.sex || '', age: ageFrom(pf.birth) || '', goal: PF_GOAL_BLD[pf.goal] || ''};
   UI.stack = [{type: 'onb', step: 0}]; return true; }
@@ -402,7 +402,7 @@ function onbSave(){ const o = UI.onb; const pf = ST.profile; pf.name = o.name.tr
 A['onb-next'] = () => { onbKeep(); const o = UI.onb; const i = curPage().step; if (i === 0 && o.name.trim().length < 2) return; if (i === 2 && !(+o.age >= 13 && +o.age <= 90)) return; onbStep(1); };
 A['onb-back'] = () => onbStep(-1);
 A['onb-pick'] = el => { onbKeep(); const k = el.dataset.k; UI.onb[k] = el.dataset.v; render(); Platform.haptic('light'); clearTimeout(A._ot);
-  A._ot = setTimeout(() => { const p = curPage(); if (!p || p.type !== 'onb') return; if (p.step === ONB_N - 1){ onbSave(); lsSet('forja.onb', '1'); } onbStep(1); }, 240); };
+  A._ot = setTimeout(() => { const p = curPage(); if (!p || p.type !== 'onb') return; if (p.step === ONB_N - 1){ onbSave(); flagSet('onb', 1); } onbStep(1); }, 240); };
 A['onb-age'] = el => { onbKeep(); const o = UI.onb; const v = (+o.age || 25) + +el.dataset.d; o.age = String(Math.max(13, Math.min(90, v))); render(); };
 A['onb-build'] = () => { UI.bld = {...bldFromProfile(), skipGoal: true}; UI.bldAlt = false; UI.stack = [{type: 'builder', step: bSteps()[0]}]; render(); window.scrollTo({top: 0}); };
 A['onb-later'] = () => { UI.stack = []; UI.tab = 'inicio'; render(); window.scrollTo({top: 0}); toast('Tudo certo. Monte seu treino quando quiser pelo Início.'); };

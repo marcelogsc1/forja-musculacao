@@ -35,6 +35,20 @@
 const recKey = (type, id) => type + '/' + id;
 const STATE_TYPES = ['profile', 'prefs', 'routine', 'exercise', 'measurement', 'media', 'avatar'];
 const nowISO = () => new Date().toISOString();
+/* JSON com chaves em ordem: compara conteúdo sem depender da ordem das chaves */
+const stab = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => (o[kk] = x[kk], o), {}) : x);
+/* mescla preferências chave a chave pelo carimbo prefs._t (sem carimbo, vale o do servidor) */
+function mergePrefs(l, r){
+  const lp = l.prefs || {}, rp = r.prefs || {}, lt = lp._t || {}, rt = rp._t || {}; const out = {}, t = {};
+  new Set([...Object.keys(lp), ...Object.keys(rp), ...Object.keys(lt), ...Object.keys(rt)]).forEach(k => {
+    if (k === '_t' || k === '@active') return; const tl = lt[k] || '', tr = rt[k] || ''; const useL = tl > tr; const src = useL ? lp : rp;
+    if (src[k] !== undefined) out[k] = src[k]; const tt = useL ? tl : tr; if (tt) t[k] = tt; });
+  const al = lt['@active'] || '', ar = rt['@active'] || ''; const active = al > ar ? (l.active || null) : (r.active || null); if (al || ar) t['@active'] = al > ar ? al : ar;
+  if (Object.keys(t).length) out._t = t;
+  return {prefs: out, active, v: r.v || l.v || 4};
+}
+/* perfil: parte do mais novo (base) e um campo vazio nele não apaga o preenchido do outro (nome, sexo, nascimento...) */
+function mergeProfile(l, r){ const out = {...r}; Object.keys(l).forEach(k => { if (k !== 'photo' && (out[k] == null || out[k] === '') && l[k] != null && l[k] !== '') out[k] = l[k]; }); return out; }
 
 /* estado (ST) → registros, sem as sessões */
 function decomposeState(st){
@@ -272,13 +286,16 @@ function FirebaseAdapter(){
     async sync({since, changes}){
       /* sem internet o Firestore segura a gravação até reconectar: desistimos em 20 s e a fila tenta de novo depois */
       const limit = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('sem conexão'), {status: 0})), ms))]);
-      try { const back = changes.length ? await limit(push(changes), 20000) : []; const res = await limit(pull(since), 20000); res.changes.push(...back); return res; }
+      /* v4.40: o envio falhar não pode impedir de receber o que veio dos outros aparelhos */
+      let back = [], perr = null;
+      if (changes.length) try { back = await limit(push(changes), 20000); } catch (e) { perr = e.status !== undefined ? e : fbErr(e); }
+      try { const res = await limit(pull(since), 20000); res.changes.push(...back); if (perr) res.pushErr = perr; return res; }
       catch (e) { throw e.status !== undefined ? e : fbErr(e); }
     },
     /* tempo real: mudanças de outros aparelhos chegam na hora */
-    subscribe(onRecs){
+    subscribe(onRecs, onErr){
       const q = sdk.query(col(), sdk.where('serverAt', '>', sdk.Timestamp.fromMillis(Date.now() - 60000)));
-      unsub = sdk.onSnapshot(q, snap => { const recs = snap.docChanges().filter(ch => ch.type !== 'removed' && !ch.doc.metadata.hasPendingWrites).map(ch => fromDoc(ch.doc)); if (recs.length) onRecs(recs); }, e => console.warn('tempo real indisponível', e));
+      unsub = sdk.onSnapshot(q, snap => { const recs = snap.docChanges().filter(ch => ch.type !== 'removed' && !ch.doc.metadata.hasPendingWrites).map(ch => fromDoc(ch.doc)); if (recs.length) onRecs(recs); }, e => { console.warn('tempo real indisponível', e); if (onErr) onErr(e); });
       return () => { if (unsub) unsub(); unsub = null; };
     },
     /* exclusão de conta: confirma a senha, apaga todos os registros e depois o usuário */
@@ -347,7 +364,7 @@ function ClaudeAdapter(){
       if (p.exists){ const st = freshState(); st.routines = [migrateOld(p.data())]; st.active = st.routines[0].id; return {cursor: 'claude', full: true, pushState: true, changes: [...toRecs(st, '2000-01-01T00:00:00.000Z'), ...sess]}; }
       return {cursor: 'claude', changes: sess};
     },
-    subscribe(onRecs){
+    subscribe(onRecs, onErr){
       sCol().onSnapshot(snap => onRecs(snap.docChanges().map(ch => ch.type === 'removed' ? {type: 'session', id: ch.doc.id, deleted: true, data: null, updatedAt: nowISO()} : {type: 'session', id: ch.doc.id, data: {...ch.doc.data(), id: ch.doc.id}, updatedAt: ch.doc.data().updatedAt || nowISO()})), () => {});
       db.doc(stP()).onSnapshot(snap => { if (snap.exists){ const st = snap.data(); onRecs(toRecs(st, st.updatedAt || nowISO()), {fullState: true}); } }, () => {});
     },
@@ -380,7 +397,18 @@ const Store = (() => {
     outbox.set(k, r.updatedAt); queueWrite(r); return true;
   }
   /* compara o ST atual com os registros e grava só o que mudou */
+  /* v4.40: preferências mescladas item a item. Cada chave alterada ganha um carimbo de hora em prefs._t,
+     e na chegada de outro aparelho vence, chave por chave, o carimbo mais novo (antes o registro inteiro era substituído). */
+  function stampPrefs(){
+    const prev = R.get(recKey('prefs', 'me')); if (!prev || prev.deleted || !prev.data || !ST.prefs) return;
+    const a = prev.data.prefs || {}, b = ST.prefs; const now = nowISO(); let t = null;
+    const mark = k => { t = t || Object.assign({}, a._t || {}, b._t || {}); t[k] = now; };
+    new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { if (k !== '_t' && stab(a[k]) !== stab(b[k])) mark(k); });
+    if ((prev.data.active || null) !== (ST.active || null)) mark('@active');
+    if (t) ST.prefs._t = t;
+  }
   function diffState(){
+    stampPrefs();
     const next = decomposeState(ST); let n = 0;
     next.forEach(r => { if (setLocal(r.type, r.id, JSON.parse(JSON.stringify(r.data)))) n++; });
     R.forEach((r, k) => { if (STATE_TYPES.includes(r.type) && !r.deleted && !next.has(k)){ setLocal(r.type, r.id, null, true); n++; } });
@@ -407,11 +435,23 @@ const Store = (() => {
   }
   /* aplica registros vindos do servidor (vence a mudança mais recente) */
   function applyRemote(list, o = {}){
-    let stChanged = false, photoChanged = false; const sessIds = [];
+    let stChanged = false, photoChanged = false, mergedBack = false; const sessIds = [];
     for (const r of list){
       const k = recKey(r.type, r.id); const L = R.get(k);
       const local = outbox.has(k);
-      if (local && !o.serverWins && L && (L.updatedAt || '') > (r.updatedAt || '')) continue;
+      /* v4.40: preferências e perfil são mesclados; se a mescla tiver algo que o servidor não tem, ela volta para a nuvem */
+      const mergeable = !o.serverWins && L && !L.deleted && L.data && !r.deleted && r.data && (r.type === 'prefs' || r.type === 'profile');
+      if (mergeable){
+        const newer = local && (L.updatedAt || '') > (r.updatedAt || '');
+        const m = r.type === 'prefs' ? mergePrefs(L.data, r.data) : newer ? mergeProfile(r.data, L.data) : mergeProfile(L.data, r.data);
+        if (stab(m) !== stab(r.data)){
+          const at = new Date(Math.max(Date.now(), Date.parse(r.updatedAt || 0) + 1, Date.parse(L.updatedAt || 0) || 0)).toISOString();
+          const rec = {type: r.type, id: r.id, data: m, updatedAt: at, deleted: false}; const sig = JSON.stringify(m);
+          if (SIG.get(k) !== sig) stChanged = true;
+          R.set(k, rec); SIG.set(k, sig); outbox.set(k, at); queueWrite(rec); mergedBack = true; continue;
+        }
+      }
+      else if (local && !o.serverWins && L && (L.updatedAt || '') > (r.updatedAt || '')) continue;
       const sig = r.deleted ? null : JSON.stringify(r.data);
       const same = L && !!L.deleted === !!r.deleted && (r.deleted || SIG.get(k) === sig);
       if (same){ if (local && (L.updatedAt || '') <= (r.updatedAt || '')) outbox.delete(k); continue; }
@@ -427,6 +467,7 @@ const Store = (() => {
     if (sessIds.length) rebuildSessions(sessIds);
     if (photoChanged && typeof photosChanged === 'function'){ photosChanged(); if (!stChanged && !sessIds.length){ if (canRerender()) render(); else renderLater = true; } }
     if (stChanged || sessIds.length){ if (stChanged) applyTheme(); if (canRerender()) render(); else renderLater = true; }
+    if (mergedBack){ saveMeta(); if (!syncing) schedule(800); else again = true; }
   }
   setInterval(() => { if (renderLater && canRerender()){ renderLater = false; render(); } }, 1000);
 
@@ -456,12 +497,23 @@ const Store = (() => {
         const sent = new Map(changes.map(c => [recKey(c.type, c.id), c.updatedAt]));
         keys.forEach(k => { if (!R.get(k)) outbox.delete(k); });
         const res = await adapter.sync({since: cursor, changes});
-        sent.forEach((at, k) => { if (outbox.get(k) === at) outbox.delete(k); });
+        if (!res.pushErr) sent.forEach((at, k) => { if (outbox.get(k) === at) outbox.delete(k); });
         applyRemote(res.changes || []); cursor = res.cursor; saveMeta();
+        if (res.pushErr) throw res.pushErr;
         if (!outbox.size && !res.more) break;
       }
+      /* conferência completa (no máximo a cada 12 h, ou pelo botão Sincronizar agora): recebe tudo da nuvem
+         e reenvia o que deste aparelho nunca chegou lá. Corrige qualquer diferença que tenha escapado. */
+      if (wantFull && !adapter.snapshot){
+        wantFull = false; let res = await adapter.sync({since: null, changes: []}); const list = [...(res.changes || [])];
+        while (res.more){ res = await adapter.sync({since: res.cursor, changes: []}); list.push(...(res.changes || [])); }
+        reconcile(list); LocalDB.setMeta('fullAt', Date.now()).catch(() => {}); saveMeta();
+        if (outbox.size) again = true;
+      }
+      wantFull = false; api.lastOk = Date.now(); api.lastErr = null;
       api.authExpired = false;
     } catch (e) {
+      api.lastErr = e || true;
       if (e && e.status === 401){ api.authExpired = true; ready = false; render(); }
       else if (e && e.code === 'quota_exceeded') toast('O espaço do servidor acabou. Apague treinos antigos.');
       else { if (e && e.status !== 0) console.warn('sincronização falhou', e); clearTimeout(timer); timer = setTimeout(() => { timer = null; sync(); }, 10000 + Math.random() * 5000); due = Date.now() + 10000; }
@@ -471,6 +523,15 @@ const Store = (() => {
     }
   }
   api.flush = sync;
+  let wantFull = false;
+  function reconcile(list){
+    const seen = new Set();
+    for (const r of list){ const k = recKey(r.type, r.id); seen.add(k); const L = R.get(k); if (!L || outbox.has(k) || L.deleted) continue;
+      if ((L.updatedAt || '') > (r.updatedAt || '') && SIG.get(k) !== (r.deleted ? null : JSON.stringify(r.data))) outbox.set(k, L.updatedAt); }
+    applyRemote(list);
+    R.forEach((L, k) => { if (!seen.has(k) && !L.deleted && L.data && !outbox.has(k)) outbox.set(k, L.updatedAt); });
+  }
+  api.fullSync = async () => { if (!ready || !adapter) return false; for (let i = 0; i < 120 && syncing; i++) await new Promise(ok => setTimeout(ok, 250)); wantFull = true; await sync(); return !api.lastErr; };
 
   // ---- partida ----
   async function loadLocal(){
@@ -510,8 +571,14 @@ const Store = (() => {
     if (account && info.uid && account !== info.uid){ await wipe(); ST = freshState(); fixState(); SESS = []; diffState(); }
     if (account !== info.uid){ account = info.uid; cursor = null; saveMeta(); }
     adapter = a; api.adapter = a; api.uid = info.uid; api.mode = a.name === 'api' ? 'api' : 'cloud'; ready = true;
+    try { const last = await LocalDB.getMeta('fullAt'); if (!last || Date.now() - last > 12 * 3600e3) wantFull = true; } catch (e) {}
     render(); await sync();
-    if (adapter.subscribe && !subscribed){ subscribed = true; unsubscribe = adapter.subscribe((recs, o) => applyRemote(recs, o || {})) || null; }
+    listen();
+  }
+  /* tempo real; se a conexão cair, tenta de novo em 15 s e busca o que perdeu */
+  function listen(){
+    if (!adapter || !adapter.subscribe || subscribed) return; const a = adapter; subscribed = true;
+    unsubscribe = a.subscribe((recs, o) => applyRemote(recs, o || {}), () => { try { if (unsubscribe) unsubscribe(); } catch (e) {} unsubscribe = null; subscribed = false; setTimeout(() => { if (ready && adapter === a){ listen(); sync(); } }, 15000); }) || null;
   }
   async function wipe(){ R.clear(); SIG.clear(); outbox = new Map(); cursor = null; account = null; writes.clear(); await LocalDB.clear(); }
   api.switchToApi = async () => { subscribed = false; await connect(); };
@@ -523,7 +590,8 @@ const Store = (() => {
   api.deleteAccount = async password => { if (!adapter || !adapter.deleteMe) throw new Error('sem conta'); if (unsubscribe){ unsubscribe(); unsubscribe = null; } await adapter.deleteMe(password); await Auth.logout(); await wipe(); ST = freshState(); fixState(); SESS = []; diffState(); await flushWrites(); outbox = new Map(); saveMeta(); ready = false; adapter = null; api.adapter = null; api.mode = 'local'; };
   api.wipeLocal = wipe;
   api.hasAccount = () => !!account;
-  api.reloadRemote = () => { if (ready && adapter && !adapter.subscribe) sync(); };
+  /* v4.40: com tempo real também busca ao voltar para o app (a conexão do tempo real pode ter caído com a tela apagada) */
+  api.reloadRemote = (age = 20000) => { if (ready && adapter && (!adapter.subscribe || !subscribed || Date.now() - (api.lastOk || 0) > age)) sync(); };
   api.storage = () => LocalDB.mode;
   /* "Já confirmei": relê a conta e, se o e-mail foi confirmado, começa a sincronizar */
   api.checkVerified = async () => { await Auth.reloadUser(); const u = Auth.user; if (u && u.verified){ await connect(); return true; } return false; };
@@ -531,7 +599,7 @@ const Store = (() => {
   window.addEventListener('online', () => schedule(200));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ flushWrites(); if (outbox.size) sync(); } else { api.reloadRemote(); if (api.mode === 'verify') api.checkVerified().then(ok => { if (ok) toast('E-mail confirmado. Seus dados estão sendo salvos na conta.'); }); } });
   window.addEventListener('pagehide', () => { flushWrites(); });
-  setInterval(() => { if (document.visibilityState === 'visible') api.reloadRemote(); }, 60000);
+  setInterval(() => { if (document.visibilityState === 'visible') api.reloadRemote(300000); }, 60000);
   return api;
 })();
 function saveState(){ Store.saveState(); }

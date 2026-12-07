@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.39.0';
+const APP_VERSION = '4.40.0';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -40,6 +40,10 @@ function migrateOld(plano){ const r = routineFromTemplate(TEMPLATES[0], 'r-hip5'
 let booted = false;
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+/* v4.40: marcas da conta (não do aparelho) ficam em prefs.flags e sincronizam; o localStorage antigo vale como reserva */
+const FLAG_LS = {onb: 'forja.onb', planHide: 'forja.planHide', aiHide: 'forja.aiHide', lv: 'forja.lv'};
+function flagGet(k){ const f = typeof ST !== 'undefined' && ST.prefs && ST.prefs.flags; return f && f[k] != null ? f[k] : lsGet(FLAG_LS[k]); }
+function flagSet(k, v){ lsSet(FLAG_LS[k], String(v)); ST.prefs.flags = {...(ST.prefs.flags || {}), [k]: v}; saveState(); }
 /* Tela de entrada na primeira abertura: só com Firebase configurado, sem conta e sem nenhum dado no aparelho. */
 const shouldWelcome = () => Auth.kind === 'firebase' && !lsGet('forja.welcome') && !(Store.hasAccount && Store.hasAccount()) && !Auth.user && !SESS.length && !ST.routines.length && !ST.profile.name;
 function onDataLoaded(){ applyTheme(); if (booted) return; booted = true; setTimeout(() => { try { alSync(); } catch (e) {} }, 1500); sessResume(30000); const o = openSession(); if (o && (!location.hash.slice(1) || location.hash === '#treinar')) UI.stack = [{type: 'session', sid: o.id}]; else if (location.hash === '#treinar') setTimeout(() => A.fab(), 50); else if (shouldWelcome()) UI.stack = [{type: 'auth', first: true}]; else maybeOnb(location.hash === '#primeiros-passos'); render(); }
@@ -1220,7 +1224,7 @@ function aiRow(){ return Store.mode === 'api' || Store.mode === 'verify' ? `<but
 /* v4.37: o "Conectar com IA" ganhou um cartão de destaque (Ajustes e Progresso). Funciona com apps de IA que aceitam conectores MCP. */
 function aiCard(where){
   const on = Store.mode === 'api' || Store.mode === 'verify'; if (!on && !Auth.enabled) return '';
-  if (where === 'prog' && (lsGet('forja.aiHide') || '') > today()) return '';
+  if (where === 'prog' && String(flagGet('aiHide') || '') > today()) return '';
   return `<section class="ai-card"><button class="ai-main" data-act="${on ? 'ai-open' : 'login'}"><span class="ai-orb" aria-hidden="true">${SI.spark}</span><span class="grow"><b>Conecte o Forja à sua IA</b><span class="sub">${on ? 'ChatGPT, Claude e outras com conector MCP analisam seus treinos' : 'Crie uma conta e use com ChatGPT, Claude e outras IAs'}</span></span>${I.chev}</button>${where === 'prog' ? '<button class="ai-x" data-act="ai-hide" aria-label="Ocultar por 30 dias">×</button>' : ''}</section>`;
 }
 function aiSheet(){
@@ -1269,6 +1273,7 @@ function vSettings(){
     ${picsOk ? row('pics', SI.img) : ''}</div></section>
   <section class="s-group"><div class="eyebrow">Objetivo e corpo</div><div class="list">${act('plan-open', I.flame, 'Assistente de objetivo', ST.prefs.plan ? 'Calorias, proteína e ritmo do seu plano' : 'Calcule calorias e proteína para o seu objetivo')}${act('go-body', I.note, 'Peso e medidas', 'Registros do corpo e gráficos')}</div></section>
   <section class="s-group"><div class="eyebrow">Seus dados</div><div class="list">
+    ${Store.mode === 'api' || Store.mode === 'cloud' ? act('sync-now', SI.sync || svg('M20 11a8 8 0 0 0-14.6-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-3.5h-3.5'), 'Sincronizar agora', syncSub()) : ''}
     ${Store.adapter?.downloads || !Platform.isArtifact ? act('export', SI.dl, 'Exportar backup', 'Arquivo JSON com treinos, rotinas e medidas') : ''}
     ${aiRow()}
     <label class="s-row" for="import-in"><span class="s-ic">${SI.ul}</span><span class="grow"><b>Importar backup</b><span class="sub">Restaura um arquivo exportado antes</span></span>${I.chev}</label><input id="import-in" type="file" accept="application/json,.json" hidden data-act="import">
@@ -1600,7 +1605,9 @@ A['ai-copy'] = async () => {
   if (!done && inp){ inp.focus(); inp.select(); try { done = document.execCommand('copy'); } catch (e) {} }
   toast(done ? 'Endereço copiado' : 'Selecione o endereço e copie');
 };
-A['ai-hide'] = () => { lsSet('forja.aiHide', isoDate(addDays(new Date(), 30))); render(); };
+function syncSub(){ const t = Store.lastOk; if (Store.pending()) return 'Enviando alterações deste aparelho'; if (!t) return 'Confere seus dados com a nuvem'; const d = new Date(t); return `Última sincronização: ${isoDate(d) === today() ? 'hoje' : fmtD(isoDate(d))}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+A['sync-now'] = async el => { if (el) el.classList.add('busy'); toast('Conferindo seus dados com a nuvem…'); const ok = await Store.fullSync(); render(); toast(ok ? 'Pronto. Este aparelho está igual à sua conta.' : 'Não deu para conferir agora. Veja a internet e tente de novo.'); };
+A['ai-hide'] = () => { flagSet('aiHide', isoDate(addDays(new Date(), 30))); render(); };
 A['ai-revoke'] = () => { ST.prefs.mcpGen = (+ST.prefs.mcpGen || 0) + 1; saveState(); closeSheet(); Platform.haptic('light'); toast('Apps de IA desconectados. Para usar de novo, conecte outra vez.'); };
 A['bi-go'] = el => { const c = document.getElementById(`card-${el.dataset.k}`); if (c) c.scrollIntoView({behavior: reduced() ? 'auto' : 'smooth', block: 'start'}); const r = $('#rest'); if (r && !R.tick) r.hidden = true; };
 A['bi-rest'] = el => startRest(+el.dataset.s || ST.prefs.rest || 90, 'Descanso do bi-set');

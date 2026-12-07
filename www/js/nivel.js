@@ -1,19 +1,21 @@
 // ================= Nível, XP e sequência de semanas (v4.39) =================
-/* Pensado para o longo prazo: 40 níveis em 10 títulos. A curva fica mais exigente a cada nível:
-   XP total para chegar ao nível n = 14,74 × (n − 1)^2,5. Com 4 treinos por semana e as metas batidas,
-   a pessoa chega por volta do nível 18 (Forte) em 6 meses, ao 30 em uns 2 anos e ao 40 em uns 4 anos.
-   Quem treina menos sobe mais devagar; a constância (sequência de semanas) é o que mais acelera.
+/* Pensado para o longo prazo: 40 níveis em 10 títulos. v4.40: XP total para o nível n = 29,6 × (n − 1)^2,1, limitado à curva antiga 14,74 × (n − 1)^2,5 nos primeiros níveis (ninguém desce de nível com a troca).
+   Com 4 treinos por semana, metas batidas e progressão normal: nível 20 por volta de 6 meses, 31 em 1 ano e 40 em cerca de 18 meses.
+   Quem progride bem nas cargas chega uns 3 meses antes; quem treina menos sobe mais devagar.
    XP: treino concluído 60 (um por dia; o segundo no mesmo dia vale 20), série válida 2 (até 25 por treino),
-   recorde pessoal 15 (até 3 por treino, só em exercício já feito 3 vezes ou mais), meta da semana 100,
-   bônus de sequência 10 × semanas seguidas (até 200 por semana) e marcos de 4, 8, 12, 26, 52 e 104 semanas.
+   progressão: cada recorde de força estimada vale 16 XP por 1% de ganho sobre a melhor marca (mínimo 15, conta até 10%),
+   com 25% a mais em exercício composto e teto de 160 por treino; só em exercício já feito 3 vezes ou mais.
+   O ganho é relativo (percentual), não a carga absoluta: quem é mais leve ou usa máquina não sai em desvantagem.
+   Meta da semana 100, bônus de sequência 10 × semanas seguidas (até 200 por semana) e marcos de 4, 8, 12, 26, 52 e 78 semanas.
    Sequência: semanas seguidas (domingo a sábado) batendo a meta semanal, com no máximo um treino contado por dia.
    A semana atual só conta quando a meta é batida e nunca quebra a sequência antes de acabar.
    Escudo: a cada 4 semanas seguidas ganha 1 (guarda até 2); uma semana perdida gasta o escudo em vez de zerar.
    Tudo sai do histórico (nada guardado à parte), então treinos antigos contam e nada se perde ao sincronizar. */
 const LV_TITLES = ['Novato', 'Aprendiz', 'Praticante', 'Dedicado', 'Forte', 'Atleta', 'Veterano', 'Titã', 'Elite', 'Lenda da Forja'];
 const LV_MAX = 40;
-const XPR = {treino: 60, extra: 20, serie: 2, seriesMax: 25, pr: 15, prMax: 3, prMinPrev: 3, meta: 100, seq: 10, seqMax: 200, marcos: {4: 150, 8: 250, 12: 400, 26: 800, 52: 1500, 104: 2500}};
-const lvXp = n => n <= 1 ? 0 : Math.round(14.74 * Math.pow(n - 1, 2.5) / 10) * 10;
+const XPR = {treino: 60, extra: 20, serie: 2, seriesMax: 25, prPct: 16, prMin: 15, prGainMax: 10, prComp: 1.25, prCap: 160, prMinPrev: 3, meta: 100, seq: 10, seqMax: 200, marcos: {4: 150, 8: 250, 12: 400, 26: 800, 52: 1500, 78: 2000}};
+const lvXp = n => n <= 1 ? 0 : Math.round(Math.min(29.6 * Math.pow(n - 1, 2.1), 14.74 * Math.pow(n - 1, 2.5)) / 10) * 10;
+const lvComp = ex => { const g = getEx(ex) || {}; return ['barra', 'smith', 'halter'].includes(g.e) || /agach|supino|terra|remada|desenv|leg-press|stiff|puxada|barra-fixa/.test(ex); };
 const lvTitle = n => LV_TITLES[Math.min(LV_TITLES.length - 1, Math.floor((Math.max(1, n) - 1) / 4))];
 const lvOf = xp => { let n = 1; while (n < LV_MAX && lvXp(n + 1) <= xp) n++; return n; };
 /* meta semanal: a das configurações, senão os dias da agenda, senão o número de treinos da rotina (até 7) */
@@ -36,14 +38,16 @@ function game(){
   D.forEach(s => {
     const b = {treino: 0, series: 0, pr: 0, prs: 0, meta: 0, seq: 0, marco: 0, nSeries: 0};
     b.treino = seen.has(s.date) ? XPR.extra : XPR.treino; seen.add(s.date);
-    let n = 0, prs = 0;
+    let n = 0, prs = 0, prXp = 0, gain = 0;
     (s.items || []).forEach(e => {
       const ws = workSets(e); n += ws.length; const c = cnt[e.ex] || 0; let top = 0;
-      ws.forEach(x => { if (x.kg > 0 && x.reps > 0) top = Math.max(top, e1rm(+x.kg, +x.reps)); });
-      if (top && c >= XPR.prMinPrev && top > (best[e.ex] || 0) + 0.01) prs++;
-      if (top) best[e.ex] = Math.max(best[e.ex] || 0, top); if (ws.length) cnt[e.ex] = c + 1;
+      ws.forEach(x => { if (x.kg > 0 && x.reps > 0 && x.reps <= 15) top = Math.max(top, e1rm(+x.kg, +x.reps)); });
+      const bb = best[e.ex] || 0;
+      if (top && bb && c >= XPR.prMinPrev && top > bb + 0.01){ const g = (top - bb) / bb * 100; prs++; gain = Math.max(gain, g);
+        prXp += Math.round(Math.max(XPR.prMin, Math.min(g, XPR.prGainMax) * XPR.prPct) * (lvComp(e.ex) ? XPR.prComp : 1)); }
+      if (top) best[e.ex] = Math.max(bb, top); if (ws.length) cnt[e.ex] = c + 1;
     });
-    b.nSeries = n; b.series = Math.min(n, XPR.seriesMax) * XPR.serie; b.prs = Math.min(prs, XPR.prMax); b.pr = b.prs * XPR.pr;
+    b.nSeries = n; b.series = Math.min(n, XPR.seriesMax) * XPR.serie; b.prs = prs; b.pr = Math.min(prXp, XPR.prCap); b.gain = gain;
     per[s.id] = b; xp += b.treino + b.series + b.pr;
   });
   /* semanas: meta, sequência, escudos e marcos */
@@ -94,17 +98,17 @@ PAGES.levels = {title: () => 'Sua jornada', view: () => {
     return `<div class="lv-row ${st}"><span class="lv-n num">${i + 1}</span><span class="grow"><b>${t}</b><span>Níveis ${a} a ${b} · a partir de ${fmtXp(lvXp(a))} XP</span></span><em>${st === 'cur' ? 'Atual' : st === 'done' ? 'Conquistado' : 'Bloqueado'}</em></div>`; }).join('');
   const rule = (a, b) => `<div class="lv-rule"><span>${a}</span><b class="num">${b}</b></div>`;
   return `<section style="margin-top:14px">${levelCard()}</section><section style="margin-top:14px">${streakCard()}</section>
-    <section class="card"><div class="eyebrow">Como ganhar XP</div><div class="lv-rules">${rule('Treino concluído', '+60')}${rule('Cada série válida (até 25)', '+2')}${rule('Recorde pessoal (até 3 por treino)', '+15')}${rule('Meta da semana batida', '+100')}${rule('Bônus de sequência, por semana', '+10 a +200')}${rule('Marcos: 4, 8, 12, 26, 52 e 104 semanas', '+150 a +2.500')}</div>
-    <p class="tiny muted" style="margin:10px 0 0">A constância vale mais que treinos soltos: a sequência aumenta o bônus toda semana. Treinos antigos contam desde o primeiro registro.</p></section>
+    <section class="card"><div class="eyebrow">Como ganhar XP</div><div class="lv-rules">${rule('Treino concluído', '+60')}${rule('Cada série válida (até 25)', '+2')}${rule('Progressão: cada 1% acima da sua melhor marca', '+16')}${rule('Exercício composto (supino, agachamento, remada…)', '+25%')}${rule('Meta da semana batida', '+100')}${rule('Bônus de sequência, por semana', '+10 a +200')}${rule('Marcos: 4, 8, 12, 26, 52 e 78 semanas', '+150 a +2.000')}</div>
+    <p class="tiny muted" style="margin:10px 0 0">A constância é a base: a sequência aumenta o bônus toda semana. Progredir nas cargas acelera, e conta o ganho em porcentagem, não o peso total, então ninguém sai na frente só por levantar mais. Treinos antigos contam desde o primeiro registro.</p></section>
     <section class="card"><div class="eyebrow">Títulos</div><div class="lv-tiers">${tiers}</div></section>`;
 }};
 A['lv-open'] = () => push({type: 'levels'});
 /* subiu de nível: comemora uma vez (o primeiro cálculo só registra, sem festa pelo histórico) */
 function lvCheck(){
-  const G = game(); const prev = +(lsGet('forja.lv') || 0);
-  if (!prev){ lsSet('forja.lv', String(G.level)); return; }
-  if (G.level > prev){ lsSet('forja.lv', String(G.level)); setTimeout(() => lvCelebrate(G, prev), 900); }
-  else if (G.level < prev) lsSet('forja.lv', String(G.level));
+  const G = game(); const prev = +(flagGet('lv') || 0);
+  if (!prev){ flagSet('lv', G.level); return; }
+  if (G.level > prev){ flagSet('lv', G.level); setTimeout(() => lvCelebrate(G, prev), 900); }
+  else if (G.level < prev) flagSet('lv', G.level);
 }
 function lvCelebrate(G, prev){
   const newTier = Math.floor((prev - 1) / 4) !== G.tier; const nt = G.level < LV_MAX ? (G.tier + 1) * 4 + 1 : null;
@@ -118,7 +122,7 @@ function lvCelebrate(G, prev){
 /* XP do treino, no resumo */
 function xpCard(s){
   const G = game(); const b = G.per[s.id]; if (!b) return ''; const tot = b.treino + b.series + b.pr + b.meta + b.seq + b.marco;
-  const L = [[b.treino === XPR.treino ? 'Treino concluído' : 'Segundo treino do dia', b.treino], [`${b.nSeries} ${b.nSeries === 1 ? 'série válida' : 'séries válidas'}${b.nSeries > XPR.seriesMax ? ` (contam ${XPR.seriesMax})` : ''}`, b.series], b.prs ? [`${b.prs} ${b.prs === 1 ? 'recorde pessoal' : 'recordes pessoais'}`, b.pr] : null, b.meta ? ['Meta da semana batida', b.meta] : null, b.seq ? [`Sequência de ${b.seqN} ${b.seqN === 1 ? 'semana' : 'semanas'}`, b.seq] : null, b.marco ? [`Marco de ${b.seqN} semanas`, b.marco] : null].filter(Boolean);
+  const L = [[b.treino === XPR.treino ? 'Treino concluído' : 'Segundo treino do dia', b.treino], [`${b.nSeries} ${b.nSeries === 1 ? 'série válida' : 'séries válidas'}${b.nSeries > XPR.seriesMax ? ` (contam ${XPR.seriesMax})` : ''}`, b.series], b.prs ? [`Progressão: ${b.prs} ${b.prs === 1 ? 'recorde' : 'recordes'} de força`, b.pr] : null, b.meta ? ['Meta da semana batida', b.meta] : null, b.seq ? [`Sequência de ${b.seqN} ${b.seqN === 1 ? 'semana' : 'semanas'}`, b.seq] : null, b.marco ? [`Marco de ${b.seqN} semanas`, b.marco] : null].filter(Boolean);
   const pct = G.hi ? Math.min(1, (G.xp - G.lo) / (G.hi - G.lo)) : 1;
   return `<section class="card xpc"><div class="row between"><span class="eyebrow">XP do treino</span><b class="xpc-t num">+${fmtXp(tot)} XP</b></div>
     <div class="xpc-l">${L.map(([t, v]) => `<div><span>${t}</span><b class="num">+${fmtXp(v)}</b></div>`).join('')}</div>
