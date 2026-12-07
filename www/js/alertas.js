@@ -65,6 +65,7 @@ function alSync(){
     const days = alDays(a); const times = alTimes(a);
     days.forEach(d => times.forEach(m => { if (k < 40) items.push({id: base + k++, title: a.title, body: alText(a, d), on: {weekday: d + 1, hour: Math.floor(m / 60), minute: m % 60}}); }));
   });
+  try { if (typeof rpNotifItems === 'function') items.push(...rpNotifItems()); } catch (e) {}
   Platform.scheduleAlerts(items.slice(0, 300));
 }
 /* navegador: confere a cada 20 s; avisa uma vez por horário (até 3 min de atraso) */

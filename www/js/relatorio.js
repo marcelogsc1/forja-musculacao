@@ -1,20 +1,24 @@
-// ================= Relatório de progressão (v4.39) =================
-/* Semanal (7 dias), quinzenal (14) e mensal (28), sempre comparando com o período anterior de mesmo tamanho.
+// ================= Relatório de progressão (v4.39; edições na v4.42) =================
+/* v4.42: o relatório chega em edições. O semanal (domingo a sábado) sai no domingo seguinte às 8h; o mensal (mês do calendário)
+   sai no dia 1º às 8h. Cada edição é aberta sozinha, fica guardada em Progresso > Relatórios e sabe se já foi vista.
+   Comparação sempre com o período anterior do mesmo tipo.
    A nota (0 a 100) junta 5 partes, com pesos que mudam pelo objetivo do perfil:
    - Frequência: dias treinados contra a meta semanal no período.
    - Progressão: exercícios cuja melhor série (1RM estimado, ou repetições com a mesma carga) subiu
      contra a referência anterior. Na definição, manter a força já conta como bom resultado.
    - Volume: séries por semana de cada músculo do plano (série indireta vale meia) contra a faixa do objetivo
      (hipertrofia 10 a 20; força 6 a 15; definição 8 a 20; condicionamento 6 a 15).
-   - Regularidade: cada músculo treinado 2 vezes ou mais na semana e sem intervalos longos.
-   - Execução: séries planejadas que foram feitas e séries dentro da faixa de repetições do plano.
+   - Equilíbrio: metade regularidade (cada músculo 2 vezes ou mais na semana, sem pausas longas) e metade
+     equilíbrio entre grupos (empurrar contra puxar, pernas contra tronco, nenhum músculo do plano abandonado).
+   - Plano cumprido: séries planejadas que foram feitas e séries dentro da faixa de repetições do plano.
+     (Antes se chamava Execução; o app não vê o movimento, então o nome agora diz o que é medido.)
    Depois, regras leem o histórico e escrevem as conclusões (o que está bom, o que melhorar, o que atrapalha),
    sempre com os números da própria pessoa. Nada sai de IA: é tudo calculado no aparelho. */
-const RP_TYPES = {7: ['Semanal', 'Últimos 7 dias'], 14: ['Quinzenal', 'Últimos 14 dias'], 28: ['Mensal', 'Últimas 4 semanas']};
 const RP_GOAL = () => { const g = ST.profile && ST.profile.goal; return g === 'Força' ? 'forca' : g === 'Definição' ? 'def' : g === 'Condicionamento' ? 'cond' : 'hip'; };
 const RP_RANGE = {hip: [10, 20], forca: [6, 15], def: [8, 20], cond: [6, 15]};
-const RP_W = {hip: {freq: .25, prog: .25, vol: .25, reg: .10, exe: .15}, forca: {freq: .25, prog: .35, vol: .15, reg: .10, exe: .15}, def: {freq: .30, prog: .20, vol: .20, reg: .15, exe: .15}, cond: {freq: .35, prog: .15, vol: .15, reg: .20, exe: .15}};
-const RP_BAND = n => n >= 85 ? ['Excelente', 'var(--good)'] : n >= 70 ? ['Ótimo', 'var(--ember)'] : n >= 55 ? ['Bom', '#C77700'] : ['Pode melhorar', 'var(--danger)'];
+const RP_W = {hip: {freq: .25, prog: .25, vol: .25, bal: .10, plan: .15}, forca: {freq: .25, prog: .35, vol: .15, bal: .10, plan: .15}, def: {freq: .30, prog: .20, vol: .20, bal: .15, plan: .15}, cond: {freq: .35, prog: .15, vol: .15, bal: .20, plan: .15}};
+const RP_PN = {freq: 'Frequência', prog: 'Progressão', vol: 'Volume', bal: 'Equilíbrio', plan: 'Plano cumprido'};
+const RP_BAND = n => n >= 85 ? ['Excelente', 'var(--good)'] : n >= 70 ? ['Ótimo', 'var(--ember)'] : n >= 55 ? ['Bom', 'var(--warn)'] : ['Pode melhorar', 'var(--bad)'];
 const RP_MAIN = ['peito', 'costas', 'ombros', 'biceps', 'triceps', 'quadriceps', 'posteriores', 'gluteos', 'panturrilha', 'abdomen'];
 const pctTxt = v => `${v > 0 ? '+' : ''}${fmtN(Math.round(v * 10) / 10)}%`;
 /* melhor desempenho de um exercício numa sessão: 1RM estimado (até 15 reps) ou, sem carga, repetições */
@@ -70,117 +74,329 @@ function rpCore(end, N){
   const dates = [...new Set(L.map(s => s.date))].sort(); let gap = 0; const pts = [st, ...dates, en]; for (let i = 1; i < pts.length; i++){ const d = Math.round((new Date(pts[i] + 'T12:00') - new Date(pts[i - 1] + 'T12:00')) / 864e5) - (i === pts.length - 1 ? 0 : 1); if (i > 1 || dates.length) gap = Math.max(gap, d); }
   const mainM = musc.filter(x => !['abdomen', 'panturrilha'].includes(x.m)); const twice = mainM.length ? mainM.filter(x => x.fq >= 1.8).length / mainM.length : 0;
   const regS = .6 * twice + .4 * (gap <= 3 ? 1 : gap <= 5 ? .7 : gap <= 7 ? .4 : .1);
-  /* execução */
-  let planned = 0, didP = 0, inR = 0, allW = 0; const skipped = {};
-  L.forEach(s => { const w = s.routine ? findWorkout(s.routine, s.workout) : null; (s.items || []).forEach(e => { const p = w ? w.items.find(x => x.uid === e.uid) : null; const ws = workSets(e);
+  /* equilíbrio entre grupos */
+  const sw_ = m => (musc.find(x => x.m === m) || {}).wk || 0; const pushV = sw_('peito') + sw_('ombros') * .5, pullV = sw_('costas');
+  const legsV = sw_('quadriceps') + sw_('posteriores') + sw_('gluteos'), upperV = sw_('peito') + sw_('costas') + sw_('ombros');
+  const bl = [];
+  if (pushV > 0 && pullV > 0){ const rt = pushV / pullV; bl.push(rt <= 1.5 && rt >= .67 ? 1 : Math.max(0, 1 - (Math.abs(Math.log(rt)) - Math.log(1.5)) * 1.5)); } else if (pushV + pullV > 4) bl.push(.3);
+  if (upperV > 6 && (plan.has('quadriceps') || plan.has('posteriores') || plan.has('gluteos'))) bl.push(Math.min(1, legsV / (upperV * .55)));
+  if (mainM.length) bl.push(mainM.filter(x => x.wk >= lo * .5).length / mainM.length);
+  const balP = bl.length ? bl.reduce((a, b) => a + b, 0) / bl.length : null; const balS = balP == null ? regS : .5 * regS + .5 * balP;
+  /* plano cumprido */
+  let planned = 0, didP = 0, inR = 0, allW = 0; const skipped = {}; const cov = [];
+  L.forEach(s => { const w = s.routine ? findWorkout(s.routine, s.workout) : null; if (w) cov.push({s, w, planEx: w.items.length, doneEx: w.items.filter(it => (s.items || []).some(e => e.uid === it.uid && workSets(e).length)).length, miss: w.items.filter(it => !(s.items || []).some(e => e.uid === it.uid && workSets(e).length))});
+    (s.items || []).forEach(e => { const p = w ? w.items.find(x => x.uid === e.uid) : null; const ws = workSets(e);
     if (p){ planned += p.sets; didP += Math.min(p.sets, ws.length); if (ws.length < p.sets) skipped[e.ex] = (skipped[e.ex] || 0) + (p.sets - ws.length); }
     const rmin = p ? p.rmin : goal === 'forca' ? 3 : 6, rmax = p ? p.rmax : goal === 'cond' ? 30 : 15;
     ws.forEach(x => { if (!x.reps) return; allW++; if (x.reps >= rmin - 2 && x.reps <= rmax + 3) inR++; }); }); });
   const comp = planned ? didP / planned : null; const rng = allW ? inR / allW : null;
   const exeS = comp != null && rng != null ? .6 * comp + .4 * rng : comp != null ? comp : rng;
   /* nota */
-  const W = RP_W[goal]; const parts = {freq, prog: progS, vol: volS, reg: regS, exe: exeS};
+  const W = RP_W[goal]; const parts = {freq, prog: progS, vol: volS, bal: balS, plan: exeS};
   let sw = 0, sv = 0; Object.entries(parts).forEach(([k, v]) => { if (v == null) return; sw += W[k]; sv += W[k] * v; });
   const score = L.length >= 2 && sw ? Math.round(sv / sw * 100) : null;
-  return {N, st, en, pw, goal, lvl, L, P, days, pdays, expected, g, wks, prog, musc, gap, twice, comp, rng, skipped, parts, score, lo, hi, M, first};
+  return {N, st, en, pw, goal, lvl, L, P, days, pdays, expected, g, wks, prog, musc, gap, twice, comp, rng, skipped, parts, score, lo, hi, M, first, planned, didP, cov, pushV, pullV, legsV, upperV, plan};
 }
-/* conclusões: cada uma com prioridade, para o semanal mostrar só as principais */
-function rpInsights(R){
-  const good = [], imp = [], bad = []; const G = typeof game === 'function' ? game() : null;
-  const name = ex => esc(exName(ex)); const ML = m => MUSC[m] || m;
-  /* frequência */
-  if (R.days >= R.expected) good.push([90, 'Frequência em dia', `${R.days} ${R.days === 1 ? 'dia' : 'dias'} de treino para uma meta de ${fmtN(R.expected)} no período.`]);
-  else if (R.days / R.expected < .75) imp.push([85, 'Treinos abaixo da meta', `${R.days} de ${fmtN(R.expected)} treinos previstos. Se a rotina apertou, ajustar a meta semanal para o que cabe evita perder a sequência.`]);
-  if (R.pdays && R.days >= R.pdays * 1.25 && R.days - R.pdays >= 2) good.push([60, 'Mais treinos que antes', `${R.days} dias contra ${R.pdays} no período anterior.`]);
-  if (R.pdays && R.days <= R.pdays * .7 && R.pdays - R.days >= 2) bad.push([88, 'Frequência caiu', `${R.days} dias de treino contra ${R.pdays} no período anterior. Queda de frequência costuma vir antes da perda de força.`]);
-  if (R.gap >= 6) bad.push([80, `${R.gap} dias seguidos sem treinar`, 'Pausas longas no meio do período atrasam a progressão. Quando não der para o treino completo, um treino curto de 30 minutos mantém o estímulo.']);
-  /* progressão */
-  const up = R.prog.filter(x => x.st === 'up').sort((a, b) => b.ch - a.ch), down = R.prog.filter(x => x.st === 'down'), flat = R.prog.filter(x => x.st === 'flat');
-  up.slice(0, R.N >= 28 ? 3 : 2).forEach((x, i) => good.push([75 - i * 5, `${name(x.ex)} em alta`, x.kind === 'e1' ? `Melhor série foi de ${fmtN(x.from.kg)} kg × ${x.from.rAtTop} para ${fmtN(x.to.kg)} kg × ${x.to.rAtTop} (força estimada ${pctTxt(x.ch)}).` : `De ${x.from.reps} para ${x.to.reps} repetições.`]));
-  if (R.prog.length >= 3 && up.length / R.prog.length >= .6) good.push([70, 'Progressão consistente', `${up.length} de ${R.prog.length} exercícios avaliados subiram de carga ou repetições.`]);
-  if (R.prog.length >= 3 && down.length / R.prog.length >= .35) bad.push([92, 'Força caindo em vários exercícios', `${down.length} de ${R.prog.length} exercícios renderam menos que antes. Sono curto, comer pouco ou muitas semanas sem uma semana mais leve costumam explicar. Se faz mais de 6 a 8 semanas de treino pesado, vale uma semana com metade das séries.`]);
-  /* estagnação: as 3 últimas vezes sem superar a melhor anterior */
-  const H = rpHist(); const inc = ST.prefs.inc || 2.5; const stall = [];
-  Object.keys(H).forEach(ex => { if (!R.L.some(s => s.items.some(e => e.ex === ex && workSets(e).length))) return; const h = H[ex]; if (h.length < 4) return; const last = h.slice(-3), before = h.slice(0, -3); const bb = Math.max(...before.map(x => x.e1 || x.reps)); const lb = Math.max(...last.map(x => x.e1 || x.reps)); if (lb <= bb + 0.01){ let k = 3; for (let i = h.length - 4; i >= 0 && Math.max(...h.slice(i).map(x => x.e1 || x.reps)) <= Math.max(...h.slice(0, i + 1).map(x => x.e1 || x.reps)) + 0.01 && k < 20; i--) k++; stall.push({ex, k, last: h[h.length - 1]}); } });
-  stall.sort((a, b) => b.k - a.k).slice(0, R.N >= 28 ? 3 : 2).forEach((x, i) => {
-    const r = activeRoutine(); let p = null; if (r) r.workouts.forEach(w => w.items.forEach(it => { if (it.ex === x.ex) p = it; }));
-    const atTop = p && x.last.rAtTop >= p.rmax; const tip = x.k >= 6 ? `Parado há ${x.k} treinos: troque por uma variação parecida por 4 a 6 semanas ou faça uma semana mais leve e recomece 5% abaixo.` : atTop ? `Você já chega no topo da faixa (${p.rmax} reps): suba ${fmtN(inc)} kg e volte para ${p.rmin} repetições.` : `Busque 1 repetição a mais por série com a mesma carga; ao chegar em ${p ? p.rmax : 12} em todas, suba o peso.`;
-    imp.push([78 - i * 4, `${name(x.ex)} sem evoluir`, `${x.k} treinos sem superar a melhor marca (${fmtN(x.last.kg)} kg × ${x.last.rAtTop}). ${tip}`]);
-  });
-  /* volume por músculo */
-  const r = activeRoutine(); const findEx = m => { let f = null; if (r) r.workouts.forEach(w => w.items.forEach(it => { if (!f && getEx(it.ex).m === m) f = {it, w}; })); return f; };
-  const ok = R.musc.filter(x => x.wk >= R.lo && x.wk <= R.hi && !['abdomen', 'panturrilha'].includes(x.m));
-  if (ok.length >= 3) good.push([55, 'Volume na faixa certa', `${ok.map(x => ML(x.m)).join(', ')} entre ${R.lo} e ${R.hi} séries por semana.`]);
-  R.musc.filter(x => x.wk < R.lo - 1 && !['abdomen', 'panturrilha'].includes(x.m)).sort((a, b) => a.wk - b.wk).slice(0, R.N >= 28 ? 3 : 2).forEach((x, i) => { const add = Math.max(2, Math.round(R.lo - x.wk)); const f = findEx(x.m);
-    imp.push([80 - i * 3, `${ML(x.m)} com pouco volume`, `${fmtN(Math.round(x.wk * 10) / 10)} séries por semana; o recomendado para o seu objetivo começa em ${R.lo}. ${f ? `Some ${add} ${add === 1 ? 'série' : 'séries'} por semana em ${name(f.it.ex)} (${esc(f.w.nome)})` : `Inclua uns ${add} séries semanais de um exercício para ${ML(x.m).toLowerCase()}`}, ou um exercício novo.`]); });
-  R.musc.filter(x => x.wk > R.hi + 5).slice(0, 2).forEach(x => imp.push([62, `${ML(x.m)} com volume alto`, `${fmtN(Math.round(x.wk))} séries por semana. Acima de ${R.hi + 5} o ganho extra é pequeno e a recuperação pesa; tirar algumas séries libera energia para os outros músculos.`]));
-  /* frequência por músculo */
-  const once = R.musc.filter(x => x.fq > 0 && x.fq < 1.5 && x.wk >= 4 && !['abdomen', 'panturrilha', 'biceps', 'triceps'].includes(x.m));
-  if (R.N >= 14 && once.length) imp.push([64, `${once.map(x => ML(x.m)).slice(0, 3).join(', ')} uma vez por semana`, 'Dividir as mesmas séries em 2 dias costuma render mais qualidade em cada série do que fazer tudo num dia só.']);
-  /* equilíbrio empurrar e puxar, e pernas */
-  const s = m => R.musc.find(x => x.m === m)?.wk || 0; const push = s('peito') + s('ombros') * .5, pull = s('costas');
-  if (push > 6 && pull > 0 && push / pull > 1.5) imp.push([66, 'Mais empurrar que puxar', `${fmtN(Math.round(push))} séries de peito e ombros contra ${fmtN(Math.round(pull))} de costas por semana. Equilibrar com mais remadas ajuda a postura e a saúde do ombro.`]);
-  const legs = s('quadriceps') + s('posteriores') + s('gluteos'), upper = s('peito') + s('costas') + s('ombros');
-  if (upper > 20 && legs < upper * .35) imp.push([68, 'Pernas ficando para trás', `${fmtN(Math.round(legs))} séries de pernas contra ${fmtN(Math.round(upper))} de tronco por semana.`]);
-  /* execução */
-  if (R.comp != null && R.comp >= .95 && R.L.length >= 2) good.push([50, 'Treinos completos', `${Math.round(R.comp * 100)}% das séries planejadas foram feitas.`]);
-  if (R.comp != null && R.comp < .8){ const top = Object.entries(R.skipped).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([ex]) => name(ex));
-    imp.push([76, 'Séries planejadas ficando de fora', `${Math.round(R.comp * 100)}% do planejado foi feito${top.length ? `; mais puladas: ${top.join(' e ')}` : ''}. Se falta tempo, um plano um pouco menor feito inteiro rende mais que um grande pela metade.`]); }
-  if (R.rng != null && R.rng < .7 && R.goal !== 'forca') imp.push([58, 'Repetições fora da faixa do plano', `${Math.round((1 - R.rng) * 100)}% das séries ficaram longe da faixa planejada. Ajustar a carga para cair na faixa deixa a progressão mais previsível.`]);
-  const lowRep = R.L.flatMap(s => s.items.flatMap(e => workSets(e))).filter(x => x.reps && x.reps < 5).length; const allS = R.L.flatMap(s => s.items.flatMap(e => workSets(e))).length;
-  if (R.goal === 'hip' && allS >= 10 && lowRep / allS > .3) imp.push([57, 'Muitas séries muito pesadas', `${Math.round(lowRep / allS * 100)}% das séries com menos de 5 repetições. Para crescer músculo, séries entre 6 e 15 perto da falha rendem o mesmo com menos desgaste.`]);
-  /* duração e cansaço */
-  const mins = R.L.map(sessMins).filter(m => m != null && m >= 10 && m <= 300); const avg = mins.length ? mins.reduce((a, b) => a + b, 0) / mins.length : 0;
-  if (avg > 95) imp.push([52, 'Treinos longos', `Média de ${Math.round(avg)} minutos. Passando de 90, a qualidade das últimas séries cai; dividir o treino em mais dias ajuda.`]);
-  const heavy = R.L.filter(s => s.feel === '1').length; if (R.L.length >= 3 && heavy / R.L.length >= .5) bad.push([70, 'Treinos sentidos como pesados', `${heavy} de ${R.L.length} treinos marcados como pesados. Cansaço frequente pede atenção ao sono, à comida e a uma semana mais leve.`]);
-  const quick = R.L.filter(s => s.quick).length; if (quick >= 2) bad.push([45, 'Treinos sem séries anotadas', `${quick} treinos foram só marcados como feitos. Sem cargas anotadas, o relatório não consegue medir a sua progressão neles.`]);
-  /* sequência e recordes */
-  if (G && G.seq >= 4) good.push([58, `${G.seq} semanas seguidas`, 'A constância é o fator que mais pesa no resultado de longo prazo.']);
-  const prs = R.L.reduce((a, s2) => a + ((G && G.per[s2.id]) ? G.per[s2.id].prs : 0), 0); if (prs >= 2) good.push([65, `${prs} recordes pessoais`, 'Novas melhores marcas no período.']);
-  /* corpo (peso) */
-  const bw = (ST.bw || []).filter(x => x.kg != null && x.date >= isoDate(addDays(new Date(R.en + 'T12:00'), -Math.max(R.N, 21))) && x.date <= R.en).sort((a, b) => a.date.localeCompare(b.date));
-  if (bw.length >= 2){ const a = bw[0], b = bw[bw.length - 1]; const dd = Math.round((new Date(b.date) - new Date(a.date)) / 864e5); if (dd >= 10){ const rate = (b.kg - a.kg) / a.kg * 100 / (dd / 7); const rt = `${pctTxt(rate)} do peso por semana (${fmtN(a.kg)} para ${fmtN(b.kg)} kg)`;
-    if (R.goal === 'def'){ if (rate <= -.5 && rate >= -1.1) good.push([72, 'Perda de peso no ritmo certo', `${rt}, dentro da faixa de 0,5% a 1% que preserva músculo.`]); else if (rate > -.2) bad.push([74, 'Peso parado na definição', `${rt}. Para perder gordura sem perder músculo, o alvo é cair de 0,5% a 1% por semana.`]); else if (rate < -1.2) bad.push([78, 'Perdendo peso rápido demais', `${rt}. Acima de 1% por semana aumenta o risco de perder músculo; coma um pouco mais.`]); }
-    else if (R.goal === 'hip'){ if (rate >= .15 && rate <= .6) good.push([62, 'Peso subindo no ritmo certo', `${rt}, dentro da faixa de 0,25% a 0,5% para ganhar massa com pouca gordura.`]); else if (rate < -.25) bad.push([76, 'Peso caindo no período de ganho', `${rt}. Para crescer, o corpo precisa de um pequeno excedente de calorias.`]); else if (rate > .9) imp.push([55, 'Peso subindo rápido', `${rt}. Acima de 0,5% por semana, boa parte tende a ser gordura.`]); } } }
-  else if (R.N >= 14) imp.push([30, 'Registre o peso', 'Com uma pesagem por semana, o relatório também diz se o seu peso está indo na direção do objetivo.']);
-  const by = (a, b) => b[0] - a[0];
-  return {good: good.sort(by), imp: imp.sort(by), bad: bad.sort(by)};
-}
-/* ---------- tela ---------- */
-PAGES.report = {title: () => 'Relatório de progressão', view: () => {
-  const N = [7, 14, 28].includes(UI.rpN) ? UI.rpN : 7; const R = rpCore(today(), N);
-  const chips = `<div class="seg rp-seg">${[7, 14, 28].map(n => `<button data-act="rp-n" data-n="${n}" aria-pressed="${n === N}">${RP_TYPES[n][0]}</button>`).join('')}</div>`;
-  const sub = `<p class="small muted" style="margin:10px 4px 0">${RP_TYPES[N][1]} (${fmtD(R.st)} a ${fmtD(R.en)}), comparados com os ${N} dias anteriores.</p>`;
-  if (R.score == null) return `<section style="margin-top:14px">${chips}${sub}</section><section class="empty"><b>Poucos treinos neste período</b>O relatório precisa de pelo menos 2 treinos com séries anotadas no período. ${N < 28 ? 'Experimente o mensal.' : ''}</section>`;
-  const prev = rpCore(R.pw.en, N); const dlt = prev.score != null ? R.score - prev.score : null;
-  const [band, col] = RP_BAND(R.score); const I_ = rpInsights(R);
-  const lim = N === 7 ? [2, 2, 1] : N === 14 ? [3, 3, 2] : [5, 6, 4];
-  const item = (cls, [, t, d]) => `<div class="rp-it ${cls}"><span class="rp-ic">${cls === 'g' ? I.check : cls === 'i' ? svg('M12 19V5M6 11l6-6 6 6') : svg('M12 8v5M12 16.5v.5M10.3 3.9L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z')}</span><div><b>${t}</b><p>${d}</p></div></div>`;
-  const sec = (t, L, cls, n) => L.length ? `<section class="card"><div class="eyebrow">${t}</div><div class="rp-list">${L.slice(0, n).map(x => item(cls, x)).join('')}</div>${L.length > n && N < 28 ? `<p class="tiny muted" style="margin:8px 0 0">Mais ${L.length - n} no relatório mensal.</p>` : ''}</section>` : '';
-  const W = RP_W[R.goal]; const pn = {freq: 'Frequência', prog: 'Progressão', vol: 'Volume por músculo', reg: 'Regularidade', exe: 'Execução'};
-  const pnote = {freq: `${R.days} de ${fmtN(R.expected)} dias previstos`, prog: R.prog.length ? `${R.prog.filter(x => x.st === 'up').length} de ${R.prog.length} exercícios subiram` : 'sem referência anterior ainda', vol: `${R.musc.filter(x => x.wk >= R.lo && x.wk <= R.hi).length} de ${R.musc.length} músculos na faixa`, reg: `${Math.round(R.twice * 100)}% dos músculos 2x por semana · maior pausa ${R.gap} ${R.gap === 1 ? 'dia' : 'dias'}`, exe: R.comp != null ? `${Math.round(R.comp * 100)}% do planejado feito` : 'séries dentro da faixa'};
-  const bars = Object.keys(pn).filter(k => R.parts[k] != null).map(k => { const v = Math.round(R.parts[k] * 100); return `<div class="rp-bar"><div class="row between"><span>${pn[k]} <small class="muted">· peso ${Math.round(W[k] * 100)}%</small></span><b class="num">${v}</b></div><div class="mt-bar"><i style="width:${v}%;background:${v >= 80 ? 'var(--good)' : v >= 60 ? 'var(--ember)' : '#C77700'}"></i></div><small>${pnote[k]}</small></div>`; }).join('');
-  const gauge = `<div class="rp-g"><div class="rp-gr">${ring(R.score, 100, 112, 10, col)}<div class="rp-gi"><b class="num">${R.score}</b><span>de 100</span></div></div><div class="grow"><div class="eyebrow">Sua nota</div><div class="rp-band cond" style="color:${col}">${band}</div>${dlt != null ? `<div class="rp-d ${dlt >= 0 ? 'up' : 'dn'}">${dlt >= 0 ? '▲' : '▼'} ${Math.abs(dlt)} ${Math.abs(dlt) === 1 ? 'ponto' : 'pontos'} vs. período anterior</div>` : ''}<div class="rp-scale">${['Pode melhorar', 'Bom', 'Ótimo', 'Excelente'].map((b, i) => `<i class="${[0, 55, 70, 85][i] <= R.score ? 'on' : ''}"></i>`).join('')}</div></div></div>`;
-  let det = '';
-  if (N >= 28){
-    const pr = R.prog.slice().sort((a, b) => b.ch - a.ch).slice(0, 10);
-    det += pr.length ? `<section class="card"><div class="eyebrow">Exercícios</div><div class="rp-ex">${pr.map(x => `<div><span class="grow">${esc(exName(x.ex))}</span><span class="small muted num">${x.kind === 'e1' ? `${fmtN(x.to.kg)} kg × ${x.to.rAtTop}` : `${x.to.reps} reps`}</span><b class="num ${x.st}">${pctTxt(x.ch)}</b></div>`).join('')}</div></section>` : '';
-    det += `<section class="card"><div class="eyebrow">Séries por semana, por músculo</div><p class="tiny muted" style="margin:4px 0 10px">Faixa do seu objetivo: ${R.lo} a ${R.hi}. Série indireta conta meia.</p><div class="rp-mv">${R.musc.slice().sort((a, b) => b.wk - a.wk).map(x => { const mx = R.hi + 8; return `<div><span>${MUSC[x.m]}</span><div class="rp-mvb"><i class="rng" style="left:${R.lo / mx * 100}%;width:${(R.hi - R.lo) / mx * 100}%"></i><i class="v ${x.wk >= R.lo && x.wk <= R.hi ? 'ok' : ''}" style="width:${Math.min(100, x.wk / mx * 100)}%"></i></div><b class="num">${fmtN(Math.round(x.wk * 10) / 10)}</b></div>`; }).join('')}</div></section>`;
+/* ---------- edições: quando cada relatório chega ---------- */
+const RP_ISSUE_H = 8;
+let RPE = {k: null, v: null};
+function rpEds(){
+  const D = done(); if (!D.length) return [];
+  const now = new Date(); const key = D.length + '|' + D[0].id + (D[0].finishedAt || '') + '|' + today() + '|' + (now.getHours() >= RP_ISSUE_H);
+  if (RPE.k === key) return RPE.v;
+  const first = D[D.length - 1].date; const dates = D.map(s => s.date);
+  const cnt = (a, b) => { let n = 0; for (const d of dates) if (d >= a && d <= b) n++; return n; };
+  const out = [];
+  let wk = weekStartOf(new Date(first + 'T12:00'));
+  for (let g = 0; g < 800; g++){
+    const st = isoDate(wk), en = isoDate(addDays(wk, 6)); const iss = addDays(wk, 7); iss.setHours(RP_ISSUE_H, 0, 0, 0);
+    if (iss > now) break;
+    if (cnt(st, en) >= 2) out.push({id: 'w' + st, k: 'w', st, en, N: 7, iss: iss.getTime()});
+    wk = addDays(wk, 7);
   }
-  return `<section style="margin-top:14px">${chips}${sub}</section>
-    <section class="card">${gauge}</section>
-    <section class="card"><div class="eyebrow">O que entra na nota</div><div class="rp-bars">${bars}</div></section>
-    ${sec('O que está bom', I_.good, 'g', lim[0])}${sec('O que pode melhorar', I_.imp, 'i', lim[1])}${sec('O que pode estar atrapalhando', I_.bad, 'b', lim[2])}
-    ${det}
-    <section class="card rp-how"><button class="row between" data-act="rp-how" aria-expanded="${!!UI.rpHow}" style="width:100%;background:none;border:0;padding:0;color:inherit;font:inherit"><span class="eyebrow">Como a nota é calculada</span>${UI.rpHow ? I.up : I.down}</button>${UI.rpHow ? `<div class="rp-howt"><p>A nota junta cinco partes, com pesos que dependem do seu objetivo (${({hip: 'hipertrofia', forca: 'força', def: 'definição', cond: 'condicionamento'})[R.goal]}). Faixas: 85 ou mais é excelente, 70 a 84 ótimo, 55 a 69 bom, abaixo disso pode melhorar.</p><p><b>Volume:</b> séries por semana de cada músculo do seu plano contra a faixa do objetivo. Mais séries por semana, até uns 20, se associam a mais ganho de massa (Schoenfeld, Ogborn e Krieger, 2017).</p><p><b>Regularidade:</b> treinar cada músculo 2 vezes ou mais por semana ajuda a distribuir o volume com qualidade (Schoenfeld e colegas, 2016 e 2019).</p><p><b>Progressão:</b> melhor série de cada exercício, pela força estimada (fórmula de Epley) ou pelas repetições, contra as 3 sessões anteriores ao período.</p><p><b>Peso:</b> na definição, o alvo é perder 0,5% a 1% por semana (Helms e colegas, 2014); no ganho de massa, subir 0,25% a 0,5% (Iraki e colegas, 2019).</p></div>` : ''}</section>
-    ${typeof aiCard === 'function' && (Store.mode === 'api' || Store.mode === 'verify') ? `<section><button class="btn ghost block" data-act="ai-open">${SI.spark}Conversar com sua IA sobre o relatório</button></section>` : ''}`;
-}};
-A['report-open'] = () => push({type: 'report'});
-A['rp-n'] = el => { navMark(); UI.rpN = +el.dataset.n; render(); };
-A['rp-how'] = () => { UI.rpHow = !UI.rpHow; render(); };
-/* cartão do Progresso */
-function reportCard(){
-  const R = rpCore(today(), 7); if (R.score == null) return '';
-  const [band, col] = RP_BAND(R.score);
-  return `<section><button class="rp-card" data-act="report-open"><div class="rp-cg">${ring(R.score, 100, 60, 6, col)}<span class="num">${R.score}</span></div><span class="grow"><span class="eyebrow">Relatório da semana</span><b style="color:${col}">${band}</b><span class="rp-cta">Ver detalhes${I.chev}</span></span></button></section>`;
+  let m = new Date(+first.slice(0, 4), +first.slice(5, 7) - 1, 1, 12);
+  for (let g = 0; g < 200; g++){
+    const y = m.getFullYear(), mo = m.getMonth(); const last = new Date(y, mo + 1, 0, 12); const st = isoDate(new Date(y, mo, 1)), en = isoDate(last); const iss = new Date(y, mo + 1, 1, RP_ISSUE_H);
+    if (iss > now) break;
+    if (cnt(st, en) >= 2) out.push({id: 'm' + st.slice(0, 7), k: 'm', st, en, N: last.getDate(), mo, iss: iss.getTime()});
+    m = new Date(y, mo + 1, 1, 12);
+  }
+  out.sort((a, b) => b.iss - a.iss || (a.k === 'm' ? -1 : 1));
+  RPE = {k: key, v: out}; return out;
 }
+const rpEd = id => rpEds().find(e => e.id === id);
+const rpLatest = k => rpEds().find(e => e.k === k);
+const rpName = ed => ed.k === 'm' ? MESL[ed.mo] : `${fmtD(ed.st)} a ${fmtD(ed.en)}`;
+function rpPrevEd(ed){
+  if (ed.k === 'w'){ const s = new Date(ed.st + 'T12:00'); return {id: 'w' + isoDate(addDays(s, -7)), k: 'w', st: isoDate(addDays(s, -7)), en: isoDate(addDays(s, -1)), N: 7}; }
+  const d = new Date(ed.st + 'T12:00'); const y = d.getFullYear(), mo = d.getMonth() - 1; const last = new Date(y, mo + 1, 0, 12);
+  return {id: 'm' + isoDate(new Date(y, mo, 1)).slice(0, 7), k: 'm', st: isoDate(new Date(y, mo, 1)), en: isoDate(last), N: last.getDate(), mo: (mo + 12) % 12};
+}
+let RPC = {k: null, m: {}, b: {}};
+function rpCache(){ const D = done(); const key = D.length + '|' + (D[0] ? D[0].id + (D[0].finishedAt || '') : '') + '|' + (ST.active || '') + '|' + (ST.profile && ST.profile.goal); if (RPC.k !== key) RPC = {k: key, m: {}, b: {}}; return RPC; }
+function rpCalc(ed){ const C = rpCache(); return C.m[ed.id] || (C.m[ed.id] = rpCore(ed.en, ed.N)); }
+
+/* ---------- estado: visto, aplicado (prefs.rp, sincroniza) ---------- */
+function rpSt(){ const p = ST.prefs; if (!p.rp || typeof p.rp !== 'object') p.rp = {}; p.rp.seen = p.rp.seen || {}; p.rp.applied = p.rp.applied || {}; return p.rp; }
+/* primeira vez: chegam o último semanal e o último mensal; os mais antigos entram como período passado */
+function rpInit(){
+  const s = rpSt(); if (s.init) return; if (Store.mode === 'api' && !Store.lastOk) return;
+  const E = rpEds(); if (!E.length) return; const kw = rpLatest('w'), km = rpLatest('m');
+  E.forEach(e => { if (e !== kw && e !== km) s.seen[e.id] = 'old'; }); s.init = 1; saveState();
+}
+const rpUnseen = () => { if (!ST.prefs.rp || !ST.prefs.rp.init) return []; const s = rpSt(); return rpEds().filter(e => !s.seen[e.id]); };
+function rpSeenTxt(ed){ const v = rpSt().seen[ed.id]; return !v ? '' : v === 'old' ? 'Período passado' : `Visto em ${fmtD(v)}`; }
+
+/* ---------- motor: diagnóstico e recomendações ---------- */
+const listJoin = L => L.length <= 1 ? (L[0] || '') : L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1];
+const RP_FAM = {peito: 'push', ombros: 'push', triceps: 'push', costas: 'pull', biceps: 'pull', antebraco: 'pull', quadriceps: 'leg', posteriores: 'leg', gluteos: 'leg', panturrilha: 'leg', adutores: 'leg', abdomen: 'core'};
+const rpStep = ex => getEx(ex).e === 'halter' ? 2 : (ST.prefs.inc || 2.5);
+const rpRound = (ex, kg) => { const st = rpStep(ex); return Math.max(st, Math.round(kg / st) * st); };
+const rpNext = (ex, kg) => { const st = rpStep(ex); return ['halter', 'barra', 'smith'].includes(getEx(ex).e) ? Math.round((kg + st) / st) * st : Math.round((kg + st) * 2) / 2; };
+/* onde o exercício está no plano ativo */
+function rpPlanFind(ex){ const r = activeRoutine(); if (!r) return null; for (const w of r.workouts){ const it = w.items.find(x => x.ex === ex); if (it) return {rid: r.id, w, it}; } return null; }
+/* treinos seguidos sem superar a melhor marca anterior */
+function rpStallK(ex){ const h = rpHist()[ex] || []; let k = 0; for (let i = h.length - 1; i >= 1; i--){ const best = Math.max(...h.slice(0, i).map(x => x.e1 || x.reps)); if ((h[i].e1 || h[i].reps) > best + .01) break; k++; } return k; }
+const kgSet = x => x.kg ? `${fmtN(x.kg)} kg × ${x.rAtTop}` : `${x.reps} reps`;
+function rpDiag(x, R, G){
+  const ex = x.ex, g = getEx(ex), P = rpPlanFind(ex), p = P && P.it; const nm = exName(ex);
+  const H = rpHist()[ex] || []; const last = H[H.length - 1] || x.to;
+  let ls = null, le = null, idx = -1; R.L.forEach(s => (s.items || []).forEach((e, i) => { if (e.ex === ex && workSets(e).length && (!ls || s.date > ls.date)){ ls = s; le = e; idx = i; } }));
+  const ws = le ? workSets(le) : []; const reps = ws.map(z => +z.reps || 0).filter(Boolean); const kg = last.kg || 0;
+  const info = x.st === 'down' ? `${kgSet(x.from)} → ${kgSet(x.to)}` : `${kgSet(last)} · ${x.k > 1 ? `igual há ${x.k} treinos` : 'igual à melhor marca'}`;
+  const o = {ex, st: x.st, info, cause: '', todo: '', ch: null, pri: 40, tag: ''};
+  if (p && kg > 0 && reps.length && Math.min(...reps) >= p.rmax){ const nk = rpNext(ex, kg);
+    o.cause = reps.some(r => r > p.rmax) ? `você faz ${Math.max(...reps)} repetições, e o plano pede de ${p.rmin} a ${p.rmax}. A carga ficou leve para a faixa, então o músculo não tem motivo para mudar.` : `você já chega no topo da faixa (${p.rmax} repetições) em todas as séries. Passou da hora de subir a carga.`;
+    o.todo = `suba para ${fmtN(nk)} kg na próxima. Se passar de ${p.rmax} repetições de novo, suba mais ${fmtN(rpStep(ex))} kg.`;
+    o.ch = {t: 'load', rid: P.rid, wid: P.w.id, uid: p.uid, ex, kg: nk, lbl: `${nm}: começar com ${fmtN(nk)} kg`}; o.pri = 92; o.tag = 'load'; return o; }
+  if (p && kg > 0 && reps.length >= 2 && Math.max(...reps) < p.rmin - 1){ const nk = rpRound(ex, kg * .9);
+    o.cause = `a carga está pesada para a faixa: ${Math.max(...reps)} repetições contra um mínimo de ${p.rmin}. Séries curtas demais rendem menos para o seu objetivo.`;
+    o.todo = `baixe para ${fmtN(nk)} kg e volte para ${p.rmin} a ${p.rmax} repetições. Depois suba de novo, com a faixa completa.`;
+    o.ch = {t: 'load', rid: P.rid, wid: P.w.id, uid: p.uid, ex, kg: nk, lbl: `${nm}: começar com ${fmtN(nk)} kg`}; o.pri = 80; o.tag = 'load'; return o; }
+  if (p && le && ws.length < p.sets){ o.cause = `na última vez foram ${ws.length} das ${p.sets} séries previstas. Menos séries, menos estímulo para crescer.`; o.todo = `faça as ${p.sets} séries antes de pensar em subir a carga.`; o.pri = 70; return o; }
+  /* cansaço pela ordem: só quando 2 ou mais exercícios do MESMO músculo principal vêm antes; nunca manda um isolado para antes de um composto */
+  const isComp = z => ['barra', 'smith'].includes(getEx(z).e) || /agach|supino|terra|remada|desenv|leg-press|stiff|puxada|barra-fixa/.test(z);
+  if (ls && idx >= 2){ const m = g.m; const before = ls.items.slice(0, idx).filter(e => workSets(e).length && getEx(e.ex).m === m);
+    if (before.length >= 2){ const w = ls.routine ? findWorkout(ls.routine, ls.workout) : null; const me = w && w.items.find(it => it.ex === ex);
+      const tgt = me && w.items.find(it => it !== me && w.items.indexOf(it) < w.items.indexOf(me) && getEx(it.ex).m === m && (isComp(ex) || !isComp(it.ex)));
+      o.cause = `ele vem depois de ${listJoin(before.slice(-3).map(e => exName(e.ex)))} no ${esc(ls.wname)}. O ${(MUSC[m] || m).toLowerCase()} chega cansado.`;
+      o.todo = tgt ? `faça ${nm} antes de ${exName(tgt.ex)}, enquanto o músculo ainda está descansado.` : `faça ${nm} mais cedo no treino.`;
+      if (tgt) o.ch = {t: 'move', rid: ls.routine, wid: w.id, uid: me.uid, before: tgt.uid, lbl: `${w.nome}: ${nm} antes de ${exName(tgt.ex)}`};
+      o.pri = 76; o.tag = 'order'; return o; } }
+  if (x.k >= 6){ let alt = null; try { alt = P && typeof obAlt === 'function' ? obAlt(ex, P.w.items, new Set()) : null; } catch (e) { alt = null; }
+    o.cause = `são ${x.k} treinos sem superar a melhor marca. O músculo se acostumou a esse estímulo.`;
+    o.todo = alt ? `troque por ${exName(alt)} por 4 a 6 semanas e depois volte para ${nm}.` : 'troque por uma variação parecida por 4 a 6 semanas.';
+    if (alt && P) o.ch = {t: 'swap', rid: P.rid, wid: P.w.id, uid: p.uid, ex: alt, lbl: `${P.w.nome}: trocar ${nm} por ${exName(alt)}`};
+    o.pri = 72; o.tag = 'swap'; return o; }
+  if (R.goal === 'def'){ o.cause = 'em definição, com menos energia disponível, manter a força já é um bom resultado.'; o.todo = 'mantenha as cargas e as séries. A progressão volta quando você sair do déficit.'; o.pri = 30; return o; }
+  const heavy = R.L.filter(s => s.feel === '1').length;
+  if (R.L.length >= 3 && heavy / R.L.length >= .5){ o.cause = `${heavy} de ${R.L.length} treinos foram marcados como pesados. Cansaço acumulado segura a força.`; o.todo = 'priorize sono e comida esta semana. Se continuar pesado, faça uma semana mais leve.'; o.pri = 60; return o; }
+  if (x.st === 'down'){ o.cause = 'rendeu menos que antes. Uma queda isolada costuma ser cansaço do dia, sono curto ou pouca comida.'; o.todo = 'repita a mesma carga na próxima. Se cair de novo, vale uma semana mais leve.'; o.pri = 45; return o; }
+  o.cause = `carga e repetições iguais nas últimas ${Math.max(2, x.k)} vezes. Sem um pequeno aumento, o corpo não tem motivo para mudar.`;
+  o.todo = p ? `com ${fmtN(kg)} kg, busque 1 repetição a mais em cada série. Ao chegar em ${p.rmax} em todas, suba a carga.` : 'busque 1 repetição a mais em cada série antes de subir a carga.'; o.pri = 50; return o;
+}
+/* treino do plano onde um músculo novo se encaixa melhor */
+function rpHostWorkout(m){ const r = activeRoutine(); if (!r || !r.workouts.length) return null; const f = RP_FAM[m] || 'core'; let best = null, bs = -1;
+  r.workouts.forEach(w => { if (!w.items.length) return; const sc = w.items.filter(it => RP_FAM[getEx(it.ex).m] === f).length * 10 - w.items.length; if (sc > bs){ bs = sc; best = w; } }); return best ? {rid: r.id, w: best} : null; }
+
+/* monta a edição inteira (com cache) */
+function rpBuild(ed){
+  const C = rpCache(); if (C.b[ed.id]) return C.b[ed.id];
+  const R = rpCalc(ed); if (R.score == null) return (C.b[ed.id] = {ed, R});
+  const pe = rpPrevEd(ed); const PR = C.m[pe.id] || (C.m[pe.id] = rpCore(pe.en, pe.N)); const G = typeof game === 'function' ? game() : null;
+  const monthly = ed.k === 'm'; const goal = R.goal; const ML = m => MUSC[m] || m;
+  const r = activeRoutine();
+  /* componentes */
+  const up = R.prog.filter(x => x.st === 'up'), fl = R.prog.filter(x => x.st === 'flat'), dn = R.prog.filter(x => x.st === 'down');
+  const inRange = R.musc.filter(x => x.wk >= R.lo && x.wk <= R.hi);
+  const doneW = new Set(R.L.map(s => s.workout)); const missW = !monthly && r ? r.workouts.filter(w => w.items.length && !doneW.has(w.id)) : [];
+  const worst = R.cov.slice().sort((a, b) => a.doneEx / a.planEx - b.doneEx / b.planEx)[0];
+  const balTxt = (() => { if (R.upperV > 6 && R.legsV < R.upperV * .55) return `Tronco com ${fmtN(Math.round(R.upperV / Math.max(1, R.legsV) * 10) / 10)}x mais séries que pernas.`; if (R.pushV > 0 && R.pullV > 0 && R.pushV / R.pullV > 1.5) return `Empurrar com ${fmtN(Math.round(R.pushV / R.pullV * 10) / 10)}x mais séries que puxar.`; if (R.pullV > 0 && R.pushV / R.pullV < .67) return 'Puxar bem acima de empurrar.'; const low = R.musc.filter(x => x.wk < R.lo * .5 && !['abdomen', 'panturrilha'].includes(x.m)); if (low.length) return `${listJoin(low.map(x => ML(x.m)))} quase sem séries.`; return `Músculos distribuídos e ${Math.round(R.twice * 100)}% deles 2 vezes por semana.`; })();
+  const notes = {
+    freq: `${R.days} ${R.days === 1 ? 'treino' : 'treinos'} para uma meta de ${Math.round(R.expected)}.${missW.length && R.days < R.expected ? ` Ficou de fora: ${listJoin(missW.map(w => esc(w.nome)))}.` : ''}`,
+    prog: R.prog.length ? `${up.length} ${up.length === 1 ? 'exercício subiu' : 'exercícios subiram'}, ${fl.length} ${fl.length === 1 ? 'empatou' : 'empataram'}, ${dn.length} ${dn.length === 1 ? 'caiu' : 'caíram'}.` : 'Sem referência anterior ainda.',
+    vol: `${inRange.length} de ${R.musc.length} músculos dentro da faixa (${R.lo} a ${R.hi} séries por semana).`,
+    bal: balTxt,
+    plan: R.planned ? `${R.didP} de ${R.planned} séries do plano.${worst && worst.doneEx / worst.planEx < .8 ? ` ${esc(worst.s.wname)} teve ${worst.doneEx} de ${worst.planEx} exercícios.` : ''}` : 'Treinos fora do plano.'
+  };
+  const comps = Object.keys(RP_PN).filter(k => R.parts[k] != null).map(k => ({k, v: Math.round(R.parts[k] * 100), pv: PR.parts && PR.parts[k] != null && PR.score != null ? Math.round(PR.parts[k] * 100) : null, note: notes[k]}));
+  /* o que progrediu */
+  const ups = up.slice().sort((a, b) => b.ch - a.ch).slice(0, monthly ? 8 : 5).map((x, i) => {
+    let why = ''; if (i === 0 && x.kind === 'e1' && x.to.kg > x.from.kg && x.to.rAtTop >= x.from.rAtTop - 1) why = `Maior salto ${monthly ? 'do mês' : 'da semana'}: +${fmtN(Math.round((x.to.kg - x.from.kg) * 10) / 10)} kg mantendo ${x.to.rAtTop} repetições.`;
+    return {ex: x.ex, from: kgSet(x.from), to: kgSet(x.to), ch: x.ch, why}; });
+  /* o que não progrediu */
+  const cand = R.prog.filter(x => x.st !== 'up').map(x => ({...x, k: Math.max(1, rpStallK(x.ex))})).filter(x => x.st === 'down' || x.k >= 2)
+    .sort((a, b) => (b.st === 'down') - (a.st === 'down') || b.k - a.k);
+  const stalls = cand.map(x => rpDiag(x, R, G)).sort((a, b) => b.pri - a.pri).slice(0, monthly ? 5 : 3);
+  /* o que faltou */
+  const missed = [];
+  if (!monthly && R.days < R.expected){ const n = Math.round(R.expected - R.days); missed.push({lv: 'x', t: `${n === 1 ? 'Faltou 1 treino' : `Faltaram ${n} treinos`} para a meta.`, d: missW.length ? `${listJoin(missW.map(w => esc(w.nome)))} não ${missW.length === 1 ? 'entrou' : 'entraram'} nesta semana.` : ''}); }
+  if (monthly && R.days < R.expected * .85) missed.push({lv: 'x', t: `${R.days} de ${Math.round(R.expected)} treinos previstos.`, d: 'A meta semanal não fechou em todas as semanas do mês.'});
+  const partial = []; const seenW = new Set();
+  R.cov.slice().sort((a, b) => b.s.date.localeCompare(a.s.date)).forEach(c => { if (seenW.has(c.w.id)) return; seenW.add(c.w.id); if (c.miss.length && c.planEx >= 3) partial.push(c); });
+  if (!monthly) partial.filter(c => c.doneEx / c.planEx < .8).slice(0, 2).forEach(c => { const mins = sessMins(c.s); const dw = DIAS[new Date(c.s.date + 'T12:00').getDay()];
+    missed.push({lv: 'x', t: `${esc(c.s.wname)} pela metade.`, d: `${dw[0].toUpperCase() + dw.slice(1)} ficaram de fora ${listJoin(c.miss.map(it => exName(it.ex)))}.${mins && mins >= 5 && mins <= 300 ? ` Foram ${mins} minutos de treino.` : ''}`}); });
+  if (!monthly) partial.filter(c => c.doneEx / c.planEx >= .8).slice(0, 2).forEach(c => c.miss.slice(0, 1).forEach(it => { const m = getEx(it.ex).m; const mm = R.musc.find(x => x.m === m);
+    missed.push({lv: 'x', t: `${exName(it.ex)} pulado`, d: `no ${esc(c.s.wname)} de ${DIAS[new Date(c.s.date + 'T12:00').getDay()]}.${mm ? ` ${ML(m)} fechou a semana com ${fmtN(Math.round(mm.wk * 10) / 10)} séries.` : ''}`}); }));
+  let skipMonth = [];
+  if (monthly){ const occ = {}; R.cov.forEach(c => c.w.items.forEach(it => { const o = occ[it.uid] = occ[it.uid] || {it, w: c.w, n: 0, miss: 0}; o.n++; if (c.miss.includes(it)) o.miss++; }));
+    skipMonth = Object.values(occ).filter(o => o.n >= 2 && o.miss / o.n >= .5).sort((a, b) => b.miss / b.n - a.miss / a.n);
+    if (skipMonth.length) missed.push({lv: 'x', t: 'Exercícios que mais ficaram de fora', d: listJoin(skipMonth.slice(0, 4).map(o => `${exName(o.it.ex)} (${o.miss} de ${o.n} vezes)`)) + '.'}); }
+  const setsOf = L => L.reduce((a, s) => a + (s.items || []).reduce((b, e) => b + workSets(e).length, 0), 0); const cs = setsOf(R.L), ps = setsOf(PR.L || []);
+  if (ps && cs < ps * .85) missed.push({lv: 'w', t: `${ps - cs} séries a menos`, d: `que no período anterior (${cs} contra ${ps}).`});
+  /* atenção por músculo e o que pode entrar */
+  const att = R.musc.slice().sort((a, b) => a.wk - b.wk).map(x => { let note = '';
+    if (x.wk < R.lo - 1){ const f = r && r.workouts.flatMap(w => w.items.map(it => ({it, w}))).filter(o => getEx(o.it.ex).m === x.m);
+      const skippedHere = f && f.find(o => R.cov.some(c => c.w.id === o.w.id && c.miss.includes(o.it)));
+      note = skippedHere ? `${exName(skippedHere.it.ex)} está no plano, mas não foi ${monthly ? 'feito em todas as vezes' : 'feito'}.` : f && f.length ? `Faltam ${fmtN(Math.max(1, Math.round(R.lo - x.wk)))} séries por semana para chegar na faixa.` : `Nenhum exercício do plano trabalha ${ML(x.m).toLowerCase()} diretamente.`; }
+    return {m: x.m, wk: x.wk, note}; });
+  const adds = []; const used = new Set();
+  R.musc.filter(x => x.wk < R.lo - 1 && !['abdomen', 'panturrilha', 'antebraco'].includes(x.m)).sort((a, b) => a.wk - b.wk).forEach(x => {
+    if (adds.length >= 3 || !r) return; const planned = r.workouts.flatMap(w => w.items.map(it => ({it, w}))).filter(o => getEx(o.it.ex).m === x.m);
+    const skippedHere = planned.find(o => R.cov.some(c => c.w.id === o.w.id && c.miss.includes(o.it))); if (skippedHere) return;
+    const canUp = planned.filter(o => o.it.sets < 5 && !used.has(o.it.uid));
+    if (canUp.length){ const o = canUp.sort((a, b) => a.it.sets - b.it.sets)[0]; used.add(o.it.uid);
+      adds.push({kind: 'sets', m: x.m, name: `+1 série de ${exName(o.it.ex)}`, why: `${ML(x.m)} está com ${fmtN(Math.round(x.wk * 10) / 10)} séries por semana, e o mínimo para o seu objetivo é ${R.lo}`, where: `no ${esc(o.w.nome)}`, ch: {t: 'sets', rid: r.id, wid: o.w.id, uid: o.it.uid, to: o.it.sets + 1, lbl: `${o.w.nome}: ${exName(o.it.ex)} com ${o.it.sets + 1} séries`}}); return; }
+    const host = rpHostWorkout(x.m); if (!host) return; let ex = null; try { ex = typeof obAddFor === 'function' ? obAddFor(x.m, host.w.items, new Set()) : null; } catch (e) { ex = null; }
+    if (!ex || used.has(ex)) return; used.add(ex);
+    adds.push({kind: 'add', m: x.m, name: exName(ex), why: `${ML(x.m)} está com ${fmtN(Math.round(x.wk * 10) / 10)} séries por semana e nenhum exercício direto no plano`, where: `no ${esc(host.w.nome)}`, ch: {t: 'add', rid: host.rid, wid: host.w.id, ex, lbl: `${host.w.nome}: incluir ${exName(ex)} (3 séries)`}}); });
+  /* ações: as 3 mudanças que mais fazem diferença */
+  const acts = [];
+  const half = partial.filter(c => c.doneEx / c.planEx < .8)[0] || (monthly && skipMonth.length ? (() => { const o = skipMonth[0]; const c = R.cov.find(z => z.w.id === o.w.id); return c ? {...c, miss: skipMonth.filter(z => z.w.id === o.w.id).map(z => z.it)} : null; })() : null);
+  if (half && half.miss.length){ const names = half.miss.slice(0, 2).map(it => exName(it.ex));
+    acts.push({pri: 96, t: `Faça o ${esc(half.w.nome)} inteiro, começando por ${names[0]}`, d: `Coloque ${listJoin(names)} no começo do treino. ${half.miss.length > 1 ? 'São os exercícios que mais ficam de fora.' : 'É o exercício que mais fica de fora.'}`, chs: [{t: 'front', rid: half.s.routine || (r && r.id), wid: half.w.id, uids: half.miss.slice(0, 3).map(it => it.uid), lbl: `${half.w.nome}: ${listJoin(half.miss.slice(0, 3).map(it => exName(it.ex)))} no começo`}]}); }
+  const loads = stalls.filter(o => o.tag === 'load' && o.ch);
+  if (loads.length) acts.push({pri: 92, t: loads.length === 1 ? `Ajuste a carga do ${exName(loads[0].ex)}` : `Ajuste as cargas de ${loads.length} exercícios`, d: `${listJoin(loads.map(o => `${exName(o.ex)} para ${fmtN(o.ch.kg)} kg`))}. ${loads.every(o => o.ch.kg > ((rpHist()[o.ex] || []).slice(-1)[0] || {}).kg) ? `Você já passou da faixa${loads.length === 2 ? ' nos dois' : loads.length > 2 ? ' em todos' : ''}.` : 'Assim as séries voltam para a faixa do plano.'}`, chs: loads.map(o => o.ch)});
+  stalls.filter(o => o.tag === 'order' && o.ch).slice(0, 1).forEach(o => acts.push({pri: 80, t: `Mude a ordem no ${o.ch.lbl.split(':')[0]}`, d: `${exName(o.ex)} antes de ${o.ch.lbl.split(' antes de ')[1]}, enquanto o músculo ainda está descansado.`, chs: [o.ch]}));
+  if (adds.length) acts.push({pri: 78, t: adds[0].kind === 'add' ? `Inclua ${adds[0].name} ${adds[0].where}` : `Some ${adds[0].name.slice(1)} ${adds[0].where}`, d: `${adds[0].why}.${adds[1] ? ` Vale também ${adds[1].kind === 'add' ? `incluir ${adds[1].name} ${adds[1].where}` : `somar ${adds[1].name.slice(1)} ${adds[1].where}`}.` : ''}`, chs: adds.slice(0, 2).map(a => a.ch)});
+  stalls.filter(o => o.tag === 'swap' && o.ch).slice(0, 1).forEach(o => acts.push({pri: 70, t: `Troque ${exName(o.ex)} por um tempo`, d: o.todo[0].toUpperCase() + o.todo.slice(1), chs: [o.ch]}));
+  if (R.days / R.expected < .75) acts.push({pri: 86, t: monthly ? 'Volte a bater a meta semanal' : `Garanta os ${R.g} treinos da semana`, d: 'Se a rotina apertou, ajuste a meta semanal para o que cabe. Uma meta cumprida vale mais que uma grande pela metade.', chs: []});
+  /* semana mais leve: muitas semanas seguidas de treino forte ou força caindo em vários */
+  let wkRun = 0; if (G){ const ws = G.weeks.filter(w => w.wk <= ed.en); for (let i = ws.length - 1; i >= 0 && (ws[i].met || ws[i].days >= 3); i--) wkRun++; }
+  const deload = (R.prog.length >= 3 && dn.length / R.prog.length >= .35) || (monthly && wkRun >= 6);
+  if (deload) acts.push({pri: monthly ? 84 : 88, t: monthly ? `Semana mais leve na 3ª semana de ${MESL[(ed.mo + 1) % 12].toLowerCase()}` : 'Faça uma semana mais leve', d: monthly ? `Depois de ${wkRun} semanas seguidas de treino, uma semana com metade das séries e a mesma carga ajuda a continuar progredindo.` : `${dn.length} de ${R.prog.length} exercícios renderam menos. Metade das séries, mesma carga, por uma semana, costuma devolver a força.`, chs: []});
+  const actions = acts.sort((a, b) => b.pri - a.pri).slice(0, 3);
+  /* veredito */
+  const area = (() => { const L = up.map(x => RP_FAM[getEx(x.ex).m]); const legs = L.filter(f => f === 'leg').length; return up.length >= 3 ? (legs / up.length >= .6 ? 'Pernas em alta' : legs / up.length <= .3 ? 'Superior em alta' : 'Força em alta') : ''; })();
+  const prs = R.L.reduce((a, s) => a + ((G && G.per[s.id]) ? G.per[s.id].prs : 0), 0);
+  let v1 = area ? `${area}${prs >= 2 ? `, com ${prs} recordes` : ''}.` : R.days >= R.expected ? 'Todos os treinos da meta feitos.' : up.length ? `${up.length} ${up.length === 1 ? 'exercício evoluiu' : 'exercícios evoluíram'}.` : 'Período de manutenção.';
+  const low = comps.filter(c => c.v < 65).sort((a, b) => a.v - b.v)[0];
+  const v2 = !low ? (R.score >= 85 ? 'Nada importante ficou para trás.' : 'Sem pontos fracos graves, só ajustes finos.') : low.k === 'freq' ? `${R.days < R.expected ? `Faltaram ${Math.round(R.expected - R.days)} treinos para a meta` : 'A frequência caiu'} e isso pesou na nota.` : low.k === 'plan' ? `${worst ? (worst.doneEx / worst.planEx < .8 ? `O ${esc(worst.s.wname)} ficou pela metade` : 'Parte do plano ficou de fora') : 'Parte do plano ficou de fora'} e puxou a nota para baixo.` : low.k === 'vol' ? `${listJoin(R.musc.filter(x => x.wk < R.lo - 1).sort((a, b) => a.wk - b.wk).slice(0, 2).map(x => ML(x.m)))} com pouco volume puxaram a nota para baixo.` : low.k === 'bal' ? `${balTxt.replace(/\.$/, '')}, e isso puxou a nota para baixo.` : `${fl.length + dn.length} exercícios sem evoluir seguraram a nota.`;
+  const verdict = `${v1} ${v2}`;
+  const hi = [prs ? `${prs} ${prs === 1 ? 'recorde' : 'recordes'}` : '', G && G.seq >= 2 ? `${G.seq} semanas seguidas` : '', `${R.L.length} treinos`].filter(Boolean);
+  /* mensal: força nos principais e leitura do mês */
+  let lifts = [], read = [];
+  if (monthly){ const H = rpHist(); const exs = {}; R.L.forEach(s => (s.items || []).forEach(e => { if (workSets(e).length) exs[e.ex] = (exs[e.ex] || 0) + 1; }));
+    const isComp = ex => ['barra', 'smith', 'halter'].includes(getEx(ex).e) || /agach|supino|terra|remada|desenv|leg-press|stiff|puxada|barra-fixa/.test(ex);
+    lifts = Object.keys(exs).filter(ex => exs[ex] >= 3).sort((a, b) => (isComp(b) - isComp(a)) || exs[b] - exs[a]).slice(0, 4).map(ex => { const h = (H[ex] || []).filter(x => x.date >= ed.st && x.date <= ed.en && x.e1); if (h.length < 2) return null; const a = h[0], b = h[h.length - 1]; return {ex, pts: h.map(x => x.e1), from: kgSet(a), to: kgSet(b), ch: (b.e1 - a.e1) / a.e1 * 100}; }).filter(Boolean).slice(0, 3);
+    const D = done(); const firstD = D.length ? D[D.length - 1].date : ed.st; const months = (new Date(ed.en) - new Date(firstD)) / 864e5 / 30.4; const ur = R.prog.length ? up.length / R.prog.length : 0;
+    if (months <= 3 && ur >= .5) read.push(['Fase de ganhos rápidos.', 'Nos primeiros meses a força sobe mais pelo aprendizado dos movimentos do que por músculo novo. Aproveite enquanto dura, mas espere o ritmo cair em 6 a 8 semanas.']);
+    else if (months > 6 && ur < .3) read.push(['Ganhos mais lentos.', 'Depois de alguns meses, a progressão pede ajustes finos: faixas de repetição diferentes, variações de exercício e semanas mais leves de vez em quando.']);
+    else if (R.prog.length) read.push([ur >= .5 ? 'Progressão em dia.' : 'Progressão travando.', `${up.length} de ${R.prog.length} exercícios subiram no mês.${ur < .5 ? ' Os ajustes de carga abaixo destravam boa parte deles.' : ''}`]);
+    if (skipMonth.length >= 2){ const ms = [...new Set(skipMonth.map(o => ML(getEx(o.it.ex).m).toLowerCase()))].slice(0, 3); read.push(['O que fica de fora.', `O plano no papel é equilibrado, mas quando o tempo aperta o que sai é quase sempre o mesmo: ${listJoin(ms)}.`]); }
+    if (G){ const wsM = G.weeks.filter(w => !w.cur && w.wk >= isoDate(weekStartOf(new Date(ed.st + 'T12:00'))) && w.wk <= ed.en); if (wsM.length){ const met = wsM.filter(w => w.met || w.st === 'met').length; read.push(['Constância.', `Meta semanal batida em ${met} de ${wsM.length} semanas.${met === wsM.length ? ' Esse é o fator que mais pesa no longo prazo.' : ''}`]); } }
+    const bw = (ST.bw || []).filter(x => x.kg != null).sort((a, b) => a.date.localeCompare(b.date)); const lb = bw[bw.length - 1];
+    if (!lb || lb.date < isoDate(addDays(new Date(ed.en + 'T12:00'), -14))) read.push(['Registre o peso.', `${goal === 'hip' ? 'Seu objetivo é ganhar massa' : goal === 'def' ? 'Seu objetivo é perder gordura' : 'Para acompanhar o corpo'}${lb ? ` e o último registro de peso é de ${fmtD(lb.date)}` : ' e ainda não há registro de peso'}. Pese-se uma vez por semana para o app medir se você está ${goal === 'def' ? 'perdendo no ritmo certo' : 'comendo o bastante'}.`]);
+    const mins = R.L.map(sessMins).filter(m => m != null && m >= 10 && m <= 240); const avg = mins.length ? mins.reduce((a, b) => a + b, 0) / mins.length : 0;
+    if (avg > 95) read.push(['Treinos longos.', `Média de ${Math.round(avg)} minutos. Passando de 90, a qualidade das últimas séries cai.`]);
+  }
+  const out = {ed, R, PR, delta: PR.score != null ? R.score - PR.score : null, verdict, hi, comps, ups, stalls, missed, att, adds, actions, lifts, read, prs};
+  C.b[ed.id] = out; return out;
+}
+
+/* ---------- telas ---------- */
+const rpCol = v => v >= 80 ? 'var(--good)' : v >= 60 ? 'var(--ember)' : 'var(--warn)';
+function rpGauge(score, col, size, anim){ return `<svg class="rp2-g${anim ? ' rev' : ''}" viewBox="0 0 120 120" style="width:${size}px;height:${size}px" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--s2)" stroke-width="10"/><circle class="rp2-gv" cx="60" cy="60" r="50" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="${score} 100" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" class="rp2-gn">${score}</text><text x="60" y="86" text-anchor="middle" class="rp2-gs">DE 100</text></svg>`; }
+const rpArrow = (d, cls) => `<span class="rp2-ar ${cls}">${svg(d)}</span>`;
+const RP_UP = 'M5 15l7-7 7 7', RP_DN = 'M5 9l7 7 7-7', RP_FL = 'M5 12h14';
+function rpMusBar(x, R){ const mx = R.hi; const w = Math.max(2, Math.min(100, x.wk / mx * 100)); const cls = x.wk >= R.lo ? 'ok' : x.wk >= R.lo - 3 ? 'mid' : 'low';
+  return `<div class="rp2-mb"><div class="row between"><span>${MUSC[x.m] || x.m}</span><b class="num ${cls}">${fmtN(Math.round(x.wk * 10) / 10)} ${Math.round(x.wk * 10) / 10 === 1 ? 'série' : 'séries'}</b></div><div class="rp2-mbt"><i class="rng" style="left:${R.lo / mx * 100}%"></i><i class="v ${cls}" style="width:${w}%"></i></div>${x.note ? `<small>${x.note}</small>` : ''}</div>`; }
+function rpSpark(pts){ const mx = Math.max(...pts), mn = Math.min(...pts); const xy = pts.map((p, i) => [i * 300 / Math.max(1, pts.length - 1), 52 - (p - mn) / ((mx - mn) || 1) * 44]); const d = 'M' + xy.map(p => p[0].toFixed(0) + ' ' + p[1].toFixed(0)).join(' L');
+  return `<svg class="rp2-sp" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${d} L300 56 L0 56 Z"/><path class="l" d="${d}"/></svg>`; }
+PAGES.report = {title: p => { const ed = p.id ? rpEd(p.id) : rpLatest('w'); return ed && ed.k === 'm' ? 'Relatório do mês' : 'Relatório da semana'; }, view: p => {
+  const ed = (p.id && rpEd(p.id)) || rpLatest('w') || rpLatest('m');
+  if (!ed) return `<section class="empty" style="margin-top:24px"><b>Seu primeiro relatório ainda vai chegar</b>O relatório da semana sai todo domingo às 8h, com pelo menos 2 treinos anotados na semana anterior.</section>`;
+  const S = rpSt(); const fresh = !S.seen[ed.id] || UI.rpReveal === ed.id;
+  if (!S.seen[ed.id]){ S.seen[ed.id] = today(); UI.rpReveal = ed.id; saveState(); setTimeout(() => { if (UI.rpReveal === ed.id) UI.rpReveal = null; }, 3000); }
+  const B = rpBuild(ed); const R = B.R; const monthly = ed.k === 'm';
+  if (R.score == null) return `<section class="empty" style="margin-top:24px"><b>Poucos treinos neste período</b>O relatório precisa de pelo menos 2 treinos com séries anotadas.</section>`;
+  const latest = rpLatest(ed.k) === ed; const [band, col] = RP_BAND(R.score);
+  let h = `<section class="rp2-top"><span class="eyebrow">${monthly ? 'Relatório do mês' : 'Relatório da semana'}</span><span class="num muted">${monthly ? MESL[ed.mo].toLowerCase() + ' ' + ed.st.slice(0, 4) : `${fmtD(ed.st)} a ${fmtD(ed.en)}`}</span></section>`;
+  if (!latest) h += `<section class="rp2-past">${svg('M12 7v5l3 2M21 12a9 9 0 1 1-9-9')}<span><b>Período passado.</b> Este relatório é de ${monthly ? MESL[ed.mo].toLowerCase() : `${fmtD(ed.st)} a ${fmtD(ed.en)}`}, e as recomendações eram para ${monthly ? 'o mês seguinte' : 'a semana seguinte'}. <button class="link" data-act="rp-open" data-id="${rpLatest(ed.k).id}">Ver o mais recente</button></span></section>`;
+  h += `<section class="card rp2-hero" style="--bc:${col}"><div class="rp2-hrow">${rpGauge(R.score, col, 124, fresh)}<div class="grow"><b class="rp2-band" style="color:${col}">${band}</b>${B.delta != null ? `<span class="rp2-dl ${B.delta > 0 ? 'up' : B.delta < 0 ? 'dn' : ''}">${B.delta ? `${B.delta > 0 ? '+' : '−'}${Math.abs(B.delta)} vs. ${monthly ? 'mês' : 'semana'} anterior` : `Igual ${monthly ? 'ao mês' : 'à semana'} anterior`}</span>` : `<span class="rp2-dl">${monthly ? 'Seu primeiro mês completo' : 'Sua primeira semana avaliada'}</span>`}<p>${B.verdict}</p></div></div>
+    ${monthly ? `<div class="rp2-kpis">${[[R.L.length, 'treinos'], [R.L.reduce((a, s) => a + (s.items || []).reduce((b, e) => b + workSets(e).length, 0), 0), 'séries'], [B.prs, B.prs === 1 ? 'recorde' : 'recordes']].map(([a, b]) => `<div><b class="num">${a}</b><span>${b}</span></div>`).join('')}</div>` : `<div class="rp2-chips">${B.hi.map(t => `<span>${t}</span>`).join('')}</div>`}</section>`;
+  h += `<section class="card"><div class="eyebrow">O que entra na nota</div><div class="rp2-comps">${B.comps.map(c => { const d = c.pv != null ? c.v - c.pv : null; return `<div class="rp2-c"><div class="row between"><b>${RP_PN[c.k]}</b><span class="num">${d != null ? `<em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${d ? Math.abs(d) : '='}</em>` : ''}${c.v}</span></div><div class="rp2-cb"><i style="width:${c.v}%;background:${rpCol(c.v)}"></i></div><small>${c.note}</small></div>`; }).join('')}</div></section>`;
+  if (B.ups.length) h += `<section class="card"><div class="eyebrow">O que progrediu</div><p class="rp2-lead">Força estimada contra a sua melhor marca anterior.</p>${B.ups.map(u => `<div class="rp2-row">${rpArrow(RP_UP, 'g')}<div class="grow"><div class="row between"><b>${esc(exName(u.ex))}</b><span class="num g">${pctTxt(u.ch)}</span></div><span class="rp2-set num">${u.from} → ${u.to}</span>${u.why ? `<small>${u.why}</small>` : ''}</div></div>`).join('')}</section>`;
+  if (monthly && B.lifts.length) h += `<section class="card"><div class="eyebrow">Força nos principais</div>${B.lifts.map(l => `<div class="rp2-lift"><div class="row between"><b>${esc(exName(l.ex))}</b><span class="num ${l.ch >= 0 ? 'g' : 'r'}">${pctTxt(l.ch)}</span></div><span class="rp2-set num">${l.from} → ${l.to}</span>${rpSpark(l.pts)}</div>`).join('')}</section>`;
+  if (B.stalls.length) h += `<section class="card"><div class="eyebrow">O que não progrediu</div>${B.stalls.map(o => `<div class="rp2-st"><div class="rp2-row">${rpArrow(o.st === 'down' ? RP_DN : RP_FL, o.st === 'down' ? 'r' : 'y')}<div class="grow"><b>${esc(exName(o.ex))}</b><span class="rp2-set num">${o.info}</span></div></div><p class="rp2-why"><b>Provável causa:</b> ${o.cause}</p><p class="rp2-do"><b>${latest ? 'Faça' : 'Recomendação'}:</b> ${o.todo}</p></div>`).join('')}</section>`;
+  if (B.missed.length) h += `<section class="card"><div class="eyebrow">O que faltou</div><div class="rp2-miss">${B.missed.map(x => `<div>${x.lv === 'x' ? `<span class="rp2-mx">${I.x}</span>` : '<span class="rp2-mw">!</span>'}<p><b>${x.t}</b> ${x.d}</p></div>`).join('')}</div></section>`;
+  const attL = B.att.filter(x => !['antebraco', 'adutores'].includes(x.m));
+  if (attL.length) h += `<section class="card"><div class="eyebrow">${monthly ? 'Séries por semana, média do mês' : 'Precisa de mais atenção'}</div><p class="rp2-lead">Séries por semana. A faixa marcada é o recomendado para o seu objetivo (${R.lo} a ${R.hi}).</p>${attL.map(x => rpMusBar(x, R)).join('')}</section>`;
+  if (B.adds.length) h += `<section class="card"><div class="eyebrow">O que pode entrar</div><p class="rp2-lead">Escolhidos entre os equipamentos que você já usa.</p>${B.adds.map(a => `<div class="rp2-row"><span class="rp2-add">${I.plus}</span><div class="grow"><b>${esc(a.name)}</b><small>${a.why}</small></div><span class="rp2-where">${a.where}</span></div>`).join('')}</section>`;
+  if (monthly && B.read.length) h += `<section class="card"><div class="eyebrow">Leitura do mês</div><div class="rp2-read">${B.read.map(([t, d]) => `<p><b>${t}</b> ${d}</p>`).join('')}</div></section>`;
+  if (B.actions.length){ const chs = B.actions.flatMap(a => a.chs); const ap = S.applied[ed.id];
+    h += `<section class="rp2-plan"><div class="eyebrow">${latest ? (monthly ? `Plano para ${MESL[(ed.mo + 1) % 12].toLowerCase()}` : 'Para a próxima semana') : 'O que foi recomendado'}</div><b class="rp2-pt">${B.actions.length === 1 ? 'A mudança que mais faz diferença' : `${B.actions.length} mudanças que mais fazem diferença`}</b>
+      ${B.actions.map((a, i) => `<div class="rp2-act"><span class="rp2-n num">${i + 1}</span><div><b>${a.t}</b><p>${a.d}</p></div></div>`).join('')}
+      ${latest && chs.length ? (ap ? `<div class="rp2-done">${I.check}Aplicado no seu plano em ${fmtD(ap)}</div>` : `<button class="btn primary block" data-act="rp-apply" data-id="${ed.id}">Aplicar no meu plano</button><p class="rp2-note">Você revisa cada mudança antes de salvar</p>`) : ''}</section>`; }
+  h += `<section class="card rp-how"><button class="row between" data-act="rp-how" aria-expanded="${!!UI.rpHow}" style="width:100%;background:none;border:0;padding:0;color:inherit;font:inherit"><span class="eyebrow">Como a nota é calculada</span>${UI.rpHow ? I.up : I.down}</button>${UI.rpHow ? `<div class="rp-howt"><p>A nota junta cinco partes, com pesos que dependem do seu objetivo (${({hip: 'hipertrofia', forca: 'força', def: 'definição', cond: 'condicionamento'})[R.goal]}): ${Object.keys(RP_PN).map(k => `${RP_PN[k].toLowerCase()} ${Math.round(RP_W[R.goal][k] * 100)}%`).join(', ')}. Faixas: 85 ou mais é excelente, 70 a 84 ótimo, 55 a 69 bom, abaixo disso pode melhorar.</p><p><b>Frequência:</b> dias de treino contra a sua meta semanal.</p><p><b>Progressão:</b> melhor série de cada exercício, pela força estimada (fórmula de Epley) ou pelas repetições, contra as 3 sessões anteriores ao período. Exercícios compostos pesam mais.</p><p><b>Volume:</b> séries por semana de cada músculo do seu plano contra a faixa do objetivo. Mais séries por semana, até uns 20, se associam a mais ganho de massa (Schoenfeld, Ogborn e Krieger, 2017). Série indireta conta meia.</p><p><b>Equilíbrio:</b> cada músculo treinado 2 vezes ou mais por semana (Schoenfeld e colegas, 2016 e 2019), sem pausas longas, e os grupos em proporção: empurrar e puxar, pernas e tronco.</p><p><b>Plano cumprido:</b> séries que o plano pedia e foram feitas, e séries dentro da faixa de repetições do plano. O app não vê o movimento; mede o que foi anotado.</p><p><b>Peso:</b> na definição, o alvo é perder 0,5% a 1% por semana (Helms e colegas, 2014); no ganho de massa, subir 0,25% a 0,5% (Iraki e colegas, 2019).</p></div>` : ''}</section>`;
+  if (typeof aiCard === 'function' && (Store.mode === 'api' || Store.mode === 'verify')) h += `<section><button class="btn ghost block" data-act="ai-open">${SI.spark}Conversar com sua IA sobre o relatório</button></section>`;
+  return h;
+}};
+A['report-open'] = () => { const u = rpUnseen()[0]; push({type: 'report', id: (u || rpLatest('w') || rpLatest('m') || {}).id}); };
+A['rp-open'] = el => push({type: 'report', id: el.dataset.id});
+A['rp-how'] = () => { UI.rpHow = !UI.rpHow; render(); };
+
+/* ---------- aplicar no plano: revisão e gravação ---------- */
+function rpApplyList(ed){ const B = rpBuild(ed); return (B.actions || []).flatMap(a => a.chs).filter(c => c && c.rid && findWorkout(c.rid, c.wid)); }
+A['rp-apply'] = el => { const ed = rpEd(el.dataset.id); if (!ed) return; const L = rpApplyList(ed); UI.sheet = {kind: 'rp-apply', id: ed.id, off: {}};
+  if (!L.length){ toast('Nada para mudar no plano agora.'); return; } rpApplySheet(); };
+function rpApplySheet(){ const sh = UI.sheet; const ed = rpEd(sh.id); const L = rpApplyList(ed);
+  const ic = {load: 'M4 14h3v-4H4zM17 14h3v-4h-3zM7 12h10', move: 'M8 7l4-4 4 4M12 3v18', front: 'M8 7l4-4 4 4M12 3v18', sets: 'M12 5v14M5 12h14', add: 'M12 5v14M5 12h14', swap: 'M7 7h11l-3-3M17 17H6l3 3'};
+  openSheet(`${sheetHead('Aplicar no meu plano', 'Revise as mudanças')}<p class="small muted" style="margin:6px 0 0">Desmarque o que não quiser. Tudo pode ser desfeito depois na tela da rotina.</p>
+    <div class="rp2-chl">${L.map((c, i) => `<button class="rp2-ch${sh.off[i] ? '' : ' on'}" data-act="rp-ch-tog" data-i="${i}" role="checkbox" aria-checked="${!sh.off[i]}"><span class="hb-box">${sh.off[i] ? '' : I.check}</span><span class="rp2-chi">${svg(ic[c.t] || ic.add)}</span><span class="grow">${esc(c.lbl)}</span></button>`).join('')}</div>
+    <button class="btn primary block" style="margin-top:16px" data-act="rp-apply-ok">Salvar no plano</button>`); }
+A['rp-ch-tog'] = el => { const sh = UI.sheet; if (!sh || sh.kind !== 'rp-apply') return; sh.off[el.dataset.i] = !sh.off[el.dataset.i]; rpApplySheet(); };
+A['rp-apply-ok'] = () => { const sh = UI.sheet; if (!sh || sh.kind !== 'rp-apply') return; const ed = rpEd(sh.id); const L = rpApplyList(ed).filter((c, i) => !sh.off[i]); let n = 0;
+  L.forEach(c => { const w = findWorkout(c.rid, c.wid); if (!w) return; const at = uid => w.items.findIndex(it => it.uid === uid);
+    if (c.t === 'load'){ const it = w.items.find(x => x.uid === c.uid); if (it){ it.alvo = c.kg; n++; } }
+    else if (c.t === 'move'){ const i = at(c.uid), j = at(c.before); if (i > j && j >= 0){ const [it] = w.items.splice(i, 1); w.items.splice(j, 0, it); n++; } }
+    else if (c.t === 'front'){ const mv = c.uids.map(u => w.items.find(it => it.uid === u)).filter(Boolean); if (mv.length){ w.items = [...mv, ...w.items.filter(it => !mv.includes(it))]; n++; } }
+    else if (c.t === 'sets'){ const it = w.items.find(x => x.uid === c.uid); if (it){ it.sets = c.to; n++; } }
+    else if (c.t === 'add'){ if (!w.items.some(it => it.ex === c.ex)){ w.items.push(newItem(c.ex)); n++; } }
+    else if (c.t === 'swap'){ const it = w.items.find(x => x.uid === c.uid); if (it){ it.ex = c.ex; delete it.alvo; n++; } } });
+  if (n){ rpSt().applied[sh.id] = today(); saveState(); }
+  closeSheet(); render(); toast(n ? `${n} ${n === 1 ? 'mudança salva' : 'mudanças salvas'} no seu plano.` : 'Nada mudou.'); };
+/* carga do relatório: o próximo treino já começa com ela (se ainda estiver abaixo) */
+function rpAlvoSets(x, sets){ if (!x.alvo) return sets; const top = Math.max(0, ...sets.map(z => +z.kg || 0)); if (top && top >= x.alvo) return sets; return sets.map(z => z.t === 'w' ? z : {...z, kg: x.alvo}); }
+
+/* ---------- chegada: cartão no Treinar e arquivo em Progresso ---------- */
+function rpArrival(){
+  if (typeof rpEds !== 'function' || !done().length) return ''; rpInit(); const U = rpUnseen(); if (!U.length) return '';
+  const ed = U.find(e => e.k === 'm') || U[0]; const B = rpBuild(ed); if (B.R.score == null) return '';
+  const fix = (B.stalls || []).length; const nUp = (B.ups || []).length;
+  const tease = ed.k === 'm' ? 'A nota do mês, a curva de força, o que ficou de fora e o plano para o próximo mês.' : 'A nota, o que evoluiu, o que travou e o que mudar no próximo treino.';
+  return `<section class="rp2-arr"><div class="rp2-ae"><span class="rp2-dot"></span>Novo · ${ed.k === 'm' ? 'relatório do mês' : 'relatório da semana'}</div>
+    <div class="rp2-arow"><div class="grow"><b>${ed.k === 'm' ? `Seu relatório de ${MESL[ed.mo].toLowerCase()} está pronto` : `Sua semana de ${fmtD(ed.st)} a ${fmtD(ed.en)} está pronta`}</b><p>${tease}</p>${nUp || fix ? `<p class="rp2-tz">${[nUp ? `${nUp} ${nUp === 1 ? 'exercício evoluiu' : 'exercícios evoluíram'}` : '', fix ? `${fix} ${fix === 1 ? 'pede' : 'pedem'} ajuste` : ''].filter(Boolean).join(' e ')}</p>` : ''}</div>
+    <svg class="rp2-env" viewBox="0 0 120 100" aria-hidden="true"><rect x="8" y="24" width="104" height="68" rx="10" class="b"/><path d="M8 32l52 34 52-34" class="f"/><g class="rp2-seal"><circle cx="60" cy="62" r="17" class="s"/><circle cx="60" cy="62" r="12" class="r"/><text x="60" y="68" text-anchor="middle">?</text></g></svg></div>
+    <button class="btn primary block" data-act="rp-open" data-id="${ed.id}">Abrir relatório</button><p class="rp2-note">Fica guardado em Progresso, Relatórios</p></section>`;
+}
+function rpArchive(){
+  rpInit(); const E = rpEds(); const S = rpSt();
+  if (!E.length) return `<section class="empty" style="margin-top:18px"><b>Seu primeiro relatório ainda vai chegar</b>O relatório da semana sai todo domingo às 8h, e o do mês no dia 1º, quando houver pelo menos 2 treinos anotados no período.</section>`;
+  const item = ed => { const B = rpCalc(ed); const seen = !!S.seen[ed.id]; const sc = B.score; const [band, col] = sc != null ? RP_BAND(sc) : ['', 'var(--muted)'];
+    return `<button class="rp2-it" data-act="rp-open" data-id="${ed.id}"><span class="rp2-ir">${ring(seen ? sc || 0 : 0, 100, 46, 4, col)}<b class="num">${seen ? sc : '?'}</b></span><span class="grow"><b>${rpName(ed)}</b><small>${seen ? `${B.L.length} treinos · ${rpSeenTxt(ed)}` : `chegou ${DIAS[new Date(ed.iss).getDay()]}, ${fmtD(isoDate(new Date(ed.iss)))}`}</small></span>${seen ? `<span class="rp2-b" style="color:${col}">${band}</span>` : '<span class="rp2-new">Novo</span>'}</button>`; };
+  const M = E.filter(e => e.k === 'm'), W = E.filter(e => e.k === 'w');
+  const nm = new Date(); const nextM = new Date(nm.getFullYear(), nm.getMonth() + 1, 1); const nextW = addDays(weekStartOf(nm), 7);
+  let h = `<section class="rp2-nx">${svg('M12 7v5l3 2M21 12a9 9 0 1 1-9-9')}<span>Próximo semanal: ${DIAS[0]}, ${fmtD(isoDate(nextW))}, às 8h. Próximo mensal: 1º de ${MESL[nextM.getMonth()].toLowerCase()}.</span></section>`;
+  if (M.length) h += `<section class="card"><div class="eyebrow">Mensais</div><div class="rp2-list">${M.map(item).join('')}</div></section>`;
+  if (W.length) h += `<section class="card"><div class="eyebrow">Semanais</div><div class="rp2-list">${W.slice(0, UI.rpMore ? 200 : 8).map(item).join('')}</div>${W.length > 8 && !UI.rpMore ? `<button class="btn ghost sm" style="margin-top:10px" data-act="rp-more">Ver mais ${W.length - 8}</button>` : ''}</section>`;
+  const WS = W.slice(0, 12).filter(e => S.seen[e.id] && rpCalc(e).score != null).reverse(); const ws = WS.map(e => rpCalc(e).score);
+  if (ws.length >= 3) h += `<section class="card"><div class="eyebrow">Sua nota semana a semana</div>${rpSpark(ws)}<div class="row between tiny muted num" style="margin-top:4px"><span>${fmtD(WS[0].st)}</span><span>${fmtD(WS[WS.length - 1].st)}</span></div></section>`;
+  if (Platform.isNative) h += `<section><button class="s-row toggle" data-act="rp-notif" role="switch" aria-checked="${S.notif !== false}"><span class="s-ic">${svg('M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0')}</span><span class="grow"><b>Avisar quando chegar</b><span class="sub">Domingo às 8h e dia 1º às 8h</span></span><span class="sw"></span></button></section>`;
+  return h;
+}
+A['rp-more'] = () => { UI.rpMore = true; render(); };
+A['rp-notif'] = () => { const s = rpSt(); s.notif = s.notif === false; saveState(); render(); try { alSync(); } catch (e) {} };
+/* notificações no app instalado: semanal todo domingo e o mensal no próximo dia 1º */
+function rpNotifItems(){ const s = ST.prefs.rp || {}; if (s.notif === false || !done().length) return []; const n = new Date(); const m1 = new Date(n.getFullYear(), n.getMonth() + 1, 1, RP_ISSUE_H);
+  return [{id: 8960, title: 'Seu relatório da semana chegou', body: 'Veja o que evoluiu, o que travou e o que mudar no próximo treino.', on: {weekday: 1, hour: RP_ISSUE_H, minute: 0}}, {id: 8961, title: `Seu relatório de ${MESL[n.getMonth()].toLowerCase()} chegou`, body: 'A nota do mês, a curva de força e o plano para o próximo mês.', at: m1}]; }

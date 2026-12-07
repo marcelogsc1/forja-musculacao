@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.41.0';
+const APP_VERSION = '4.42.0';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -274,6 +274,7 @@ function render(){
   document.querySelectorAll('nav.tabs a').forEach(x => x.setAttribute('aria-current', !p && x.dataset.tab === UI.tab ? 'page' : 'false'));
   /* v4.39: o botão Treinar (antigo Início) ganhou destaque; com treino em andamento ele pulsa */
   { const tm = document.querySelector('nav.tabs .tab-main'); if (tm) tm.classList.toggle('live', !!openSession()); }
+  { const pg = document.querySelector('nav.tabs a[data-tab="progresso"]'); if (pg) try { pg.classList.toggle('has-new', typeof rpUnseen === 'function' && rpUnseen().length > 0); } catch (e) {} }
   liveBar(p);
   const syncLbl = {cloud: 'Salvo na nuvem', pending: 'Sincronizando', local: 'Salvo só neste aparelho'}[syncClass()] || 'Conectando';
   const sync = `<span class="sync ${syncClass()}" title="${syncLbl}" role="img" aria-label="${syncLbl}"></span>`;
@@ -403,6 +404,7 @@ function vHome(){
   const line = open ? 'Treino em andamento.' : trainedToday ? `<span class="paid-fire">${flameSvg()}Tá pago.</span>` : plan.kind === 'rest' ? 'Hoje é descanso.' : f ? `Hoje é ${f}.` : r ? 'Monte o primeiro treino.' : 'Vamos montar seu treino.';
   const first = ST.profile.name ? `, ${esc(ST.profile.name.split(' ')[0])}` : '';
   let h = `<section class="greet"><div class="eyebrow">${DIAS[now.getDay()]} · semana ${isoWeek(now)}</div><h1>${greet()}${first}.</h1><p class="${trainedToday ? 'paid' : ''}">${line}</p></section>`;
+  if (!open && typeof rpArrival === 'function') h += rpArrival();
   const workoutCard = (w, lbl) => { const ty = wkType(w.items, w.nome); return `<section class="hero home-hero" style="${pcs(w.cor)}">${glow()}<div class="hero-top"><span class="hero-lbl">${lbl}</span><span class="hero-rt">${esc(r.nome)}</span></div>
       ${heroTitle(w.nome, ty, {key: 'home', words: badgeWords(ty, w.items), week: {done: weekSess.length, total: Math.max(goal, weekSess.length), today: true}})}
       <p class="hero-tag">${tagline(ty)}</p>
@@ -612,7 +614,7 @@ function prefillSets(ex, n, excludeId){
 function buildSession(rid, wid, extra = {}){
   if (rid === 'free') return {id: uid('s'), date: today(), routine: null, workout: null, wname: 'Treino livre', cor: 5, items: [], free: true, ...extra};
   const w = findWorkout(rid, wid); if (!w) return null;
-  return {id: uid('s'), date: today(), routine: rid, workout: wid, wname: w.nome, cor: w.cor, items: w.items.map(x => ({uid: x.uid, planned: x.ex, ex: x.ex, sets: prefillSets(x.ex, x.sets)})), ...extra};
+  return {id: uid('s'), date: today(), routine: rid, workout: wid, wname: w.nome, cor: w.cor, items: w.items.map(x => ({uid: x.uid, planned: x.ex, ex: x.ex, sets: typeof rpAlvoSets === 'function' ? rpAlvoSets(x, prefillSets(x.ex, x.sets)) : prefillSets(x.ex, x.sets)})), ...extra};
 }
 function startSession(rid, wid){
   UI.homeSel = null;
@@ -674,6 +676,7 @@ function vSession(){
       ${live ? hintFor(t, p, e, k) : ''}
       ${e.planned && e.ex !== e.planned ? `<div class="flag"><span>Troca só deste treino · no plano: ${esc(exName(e.planned))}</span><button data-act="unswap" data-k="${k}">Desfazer</button></div>` : ''}
       ${!e.planned ? '<div class="flag"><span>Adicionado só neste treino</span></div>' : ''}
+      ${(() => { const pi = live && !allDone ? planItem(s, e) : null; if (!pi || !pi.alvo || pi.ex !== e.ex) return ''; const top = prevSets.length ? Math.max(...prevSets.map(z => +z.kg || 0)) : 0; return top >= pi.alvo ? '' : `<div class="flag rp">${svg('M4 19.5h16M6.5 16V11M11 16V6.5M15.5 16v-6M20 16V8.5')}<span>Meta do relatório: <b>${fmtN(pi.alvo)} kg</b> nas séries de trabalho.</span></div>`; })()}
       ${biNext(s, k) && !allDone ? `<div class="flag bi">${I.timer}<span>Bi-set com <b>${esc(exName(biNext(s, k).ex))}</b>: uma série de cada, sem pausa entre os dois. O descanso vem depois.</span></div>` : ''}
       ${e.note ? `<div class="note">${esc(e.note)}</div>` : t.nota ? `<div class="note">${esc(t.nota)}</div>` : ''}
       <div class="sets" role="group" aria-label="Séries"><div class="hrow" aria-hidden="true"><span class="h">Série</span><span class="h">Anterior</span><span class="h">kg</span><span class="h">Reps</span><span class="h" aria-label="Feita">${I.check.replace('<svg', '<svg style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:3"')}</span></div>

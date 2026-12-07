@@ -70,8 +70,8 @@ function spark(vals){
 const perChips = (act, cur, list = PG_PER) => { const cu = act === 'pg-per' && UI.progPer === 'c' && UI.progRange; const cc = act === 'pg-per' ? `<button class="chip pg-cust" data-act="pg-range" aria-pressed="${!!cu}">${svg('M5 6.5h14v13H5zM5 10.5h14M9 4.5v4M15 4.5v4')}${cu ? esc(perRange().lbl) : 'Personalizado'}</button>` : ''; const ch = list.map(([v, l]) => `<button class="chip" data-act="${act}" data-v="${v}" aria-pressed="${!cu && cur === v}">${l}</button>`).join(''); return `<div class="chips pg-per" role="group" aria-label="Período">${cu ? cc + ch : ch + cc}</div>`; };
 
 function vProgress(){
-  const t = ['resumo', 'ex', 'mus'].includes(UI.progTab) ? UI.progTab : 'resumo';
-  return `<section style="margin-top:20px"><h1 class="display h1">Progresso</h1></section><section class="seg" role="tablist">${[['resumo', 'Resumo'], ['ex', 'Exercícios'], ['mus', 'Músculos']].map(([k, l]) => `<button role="tab" data-act="progtab" data-t="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</section>${t === 'ex' ? progExTab() : t === 'mus' ? progMusTab() : progResumo()}`;
+  const t = ['resumo', 'ex', 'mus', 'rel'].includes(UI.progTab) ? UI.progTab : 'resumo'; const nNew = typeof rpUnseen === 'function' ? rpUnseen().length : 0;
+  return `<section style="margin-top:20px"><h1 class="display h1">Progresso</h1></section><section class="seg" role="tablist">${[['resumo', 'Resumo'], ['ex', 'Exercícios'], ['mus', 'Músculos'], ['rel', 'Relatórios']].map(([k, l]) => `<button role="tab" data-act="progtab" data-t="${k}" aria-pressed="${t === k}">${l}${k === 'rel' && nNew ? '<i class="seg-dot"></i>' : ''}</button>`).join('')}</section>${t === 'ex' ? progExTab() : t === 'mus' ? progMusTab() : t === 'rel' ? rpArchive() : progResumo()}`;
 }
 
 // ---------- Resumo ----------
@@ -94,7 +94,7 @@ function progResumo(){
     ${k('Tempo treinando', mC ? fmtDur(mC) : '0 min', cmpTxt(mC, mins(prev), R, 'min'))}
     ${k('Séries feitas', fmtInt(sC), cmpTxt(sC, sets(prev), R))}
     ${k('Recordes', pC, pC ? `<span class="pg-cmp">${pC === 1 ? 'exercício superou' : 'exercícios superaram'} sua melhor marca</span>` : '<span class="pg-cmp">nenhuma marca nova no período</span>', pC ? 'hot' : '')}</section>`;
-  h += typeof reportCard === 'function' ? (reportCard() || `<section><button class="set-btn" data-act="report-open"><span class="s-ic">${svg('M4 19.5h16M6.5 16V11M11 16V6.5M15.5 16v-6M20 16V8.5')}</span><span class="grow"><b>Relatório de progressão</b><span class="sub">Semanal, quinzenal e mensal</span></span>${I.chev}</button></section>`) : '';
+  /* v4.42: o relatório saiu daqui; chega no Treinar e fica em Progresso > Relatórios */
   h += aiCard('prog');
   // destaques: exercícios que mais subiram de carga no período
   const exs = [...new Set(cur.flatMap(s => (s.items || []).map(e => e.ex)))];
