@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.40.0';
+const APP_VERSION = '4.41.0';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];

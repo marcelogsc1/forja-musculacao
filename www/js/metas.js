@@ -20,9 +20,17 @@ function vMetas(){
   const wkStart = isoDate(weekStartOf(new Date())); const daysIn = Math.round((new Date(td + 'T12:00') - new Date(wkStart + 'T12:00')) / 864e5) + 1;
   const W = typeof wtCalc === 'function' ? wtCalc() : null; const wOn = W && W.ok && ST.prefs.water && ST.prefs.water.on;
   const H = hbCfg(); const hd = hbDone().filter(id => H.list.some(x => x.id === id));
-  const tRing = trained ? ringM(1, 1, 'var(--good)', 'Treino', 'Feito') : open ? ringM(.5, 1, 'var(--ember)', 'Treino', 'Agora') : plan.kind === 'rest' ? ringM(1, 1, 'var(--s3)', 'Treino', 'Folga') : ringM(0, 1, 'var(--ember)', 'Treino', 'Hoje');
-  const wRing = wOn ? ringM(wtDrunk(), W.target, '#3D9BE9', 'Água', fmtL(wtDrunk()), `de ${fmtL(W.target)}`) : `<button class="mt-ring as-btn" data-act="wt-setup"><div class="mt-r">${ring(0, 1, 84, 8, '#3D9BE9')}<b>${I.plus}</b></div><span>Água</span><small>calcular</small></button>`;
-  const hRing = H.list.length ? ringM(hd.length, H.list.length, 'var(--ember)', 'Hábitos', `${hd.length}/${H.list.length}`) : `<button class="mt-ring as-btn" data-act="hb-edit"><div class="mt-r">${ring(0, 1, 84, 8, 'var(--ember)')}<b>${I.plus}</b></div><span>Hábitos</span><small>criar</small></button>`;
+  /* v4.41: Hoje em blocos (visual A) */
+  const tile = (act, extra, col, ic, lab, val, sub, pct) => `<${act ? 'button' : 'div'} class="mt-tile"${act ? ` data-act="${act}"${extra}` : ''} style="--tc:${col}"><span class="mt-ti">${ic}</span><span class="mt-tl">${lab}</span><b>${val}</b><small>${sub}</small><span class="mt-tb"><i style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></i></span></${act ? 'button' : 'div'}>`;
+  const icD = svg('M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11'), icW = svg('M12 3.5c3.6 4.4 6 7.7 6 10.6a6 6 0 0 1-12 0c0-2.9 2.4-6.2 6-10.6z'), icH = svg('M4 12.5l5 5 11-11');
+  const tw = plan.w || (plan.kind === 'rest' && plan.after ? plan.after.w : null);
+  const tTile = trained ? tile('', '', 'var(--good)', icD, 'Treino', 'Feito', esc((done().find(s => s.date === td) || {}).wname || 'tá pago'), 1)
+    : open ? tile('fab', '', 'var(--ember)', icD, 'Treino', 'Agora', 'em andamento', .5)
+    : plan.kind === 'rest' ? tile('', '', 'var(--muted)', icD, 'Treino', 'Folga', tw ? `próximo: ${esc(tw.nome)}` : 'descanso', 0)
+    : plan.w ? tile('start', ` data-rid="${r.id}" data-wid="${plan.w.id}"`, 'var(--ember)', icD, 'Treino', esc(plan.w.nome), 'começar agora', 0)
+    : tile('fab', '', 'var(--ember)', icD, 'Treino', 'Montar', 'seu primeiro treino', 0);
+  const wTile = wOn ? tile('wt-go', '', '#3D9BE9', icW, 'Água', fmtL(wtDrunk()), `de ${fmtL(W.target)}`, wtDrunk() / W.target) : tile('wt-setup', '', '#3D9BE9', icW, 'Água', 'Calcular', 'sua meta do dia', 0);
+  const hTile = H.list.length ? tile('', '', 'var(--good)', icH, 'Hábitos', `${hd.length} de ${H.list.length}`, 'marcados', hd.length / H.list.length) : tile('hb-edit', '', 'var(--good)', icH, 'Hábitos', 'Criar', 'os seus', 0);
   /* semana */
   let wDays = 0; if (wOn){ for (let i = 0; i < daysIn; i++){ const d = isoDate(addDays(new Date(wkStart + 'T12:00'), i)); if (wtDrunk(d) >= W.base) wDays++; } }
   let hTot = 0; for (let i = 0; i < daysIn; i++){ const d = isoDate(addDays(new Date(wkStart + 'T12:00'), i)); hTot += hbDone(d).filter(id => H.list.some(x => x.id === id)).length; }
@@ -30,9 +38,10 @@ function vMetas(){
   const goalRow = (t, sub, pct, col, right) => `<div class="mt-goal"><div class="row between"><b>${t}</b><span class="num">${right}</span></div><div class="mt-bar"><i style="width:${Math.round(Math.min(1, pct) * 100)}%;background:${col}"></i></div><small>${sub}</small></div>`;
   const left = Math.max(0, G.goal - G.curDays);
   return `<section class="mt-head"><h2>Metas e hábitos</h2><p class="small muted">${DIAS[new Date().getDay()]}, ${fmtD(td)}</p></section>
+    <section class="mt-pick" aria-label="Visual em teste"><span class="eyebrow">Visual em teste</span><div class="mt-seg"><span>Nível</span>${['a', 'c'].map(v => `<button data-act="mt-style" data-k="lvStyle" data-v="${v}" aria-pressed="${lvStyle() === v}">${v === 'a' ? 'Brasão' : 'Anilha'}</button>`).join('')}</div><div class="mt-seg"><span>Sequência</span>${['a', 'c'].map(v => `<button data-act="mt-style" data-k="skStyle" data-v="${v}" aria-pressed="${skStyle() === v}">${v === 'a' ? 'Chamas' : 'Barra'}</button>`).join('')}</div></section>
     ${levelCard('mini')}
     ${streakCard()}
-    <section class="card"><div class="eyebrow">Hoje</div><div class="mt-rings">${tRing}${wRing}${hRing}</div></section>
+    <section class="card"><div class="eyebrow">Hoje</div><div class="mt-tiles">${tTile}${wTile}${hTile}</div></section>
     <section class="card"><div class="eyebrow">Metas da semana</div>
       ${goalRow('Treinos', G.curMet ? 'Meta batida. A sequência continua.' : `${left === 1 ? 'Falta 1 treino' : `Faltam ${left} treinos`} para fechar a semana`, G.curDays / G.goal, 'var(--ember)', `${Math.min(G.curDays, 7)}/${G.goal}`)}
       ${wOn ? goalRow('Água', `Dias com pelo menos a base de ${fmtL(W.base)}`, wDays / daysIn, '#3D9BE9', `${wDays}/${daysIn} dias`) : ''}
@@ -57,6 +66,7 @@ function hbSheet(){
     <div class="eyebrow" style="margin:18px 0 8px">Criar o seu</div><div class="row" style="gap:8px"><input class="field grow" id="hb-new" maxlength="40" placeholder="Ex.: Tomar sol 15 min"><button class="btn primary" data-act="hb-new">Adicionar</button></div>
     ${S.length ? `<div class="eyebrow" style="margin:18px 0 8px">Ideias para começar</div><div class="chips">${S.map(x => `<button class="chip" data-act="hb-add" data-id="${x.id}">${I.plus}${esc(x.t)}</button>`).join('')}</div>` : ''}`);
 }
+A['mt-style'] = el => { ST.prefs[el.dataset.k] = el.dataset.v; saveState(); render(); Platform.haptic('light'); };
 A['hb-tog'] = el => { const c = hbCfg(); c.log = c.log || {}; const td = today(); const L = new Set(c.log[td] || []); const id = el.dataset.id; L.has(id) ? L.delete(id) : L.add(id); c.log[td] = [...L]; hbSave(c); render(); Platform.haptic(L.has(id) ? 'success' : 'light'); };
 A['hb-edit'] = () => hbSheet();
 A['hb-add'] = el => { const c = hbCfg(); const x = HB_SUGG().find(y => y.id === el.dataset.id); if (x && !c.list.some(y => y.id === x.id)) c.list.push(x); hbSave(c); hbSheet(); render(); };
