@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.42.0';
+const APP_VERSION = '4.42.1';
 const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -404,7 +404,6 @@ function vHome(){
   const line = open ? 'Treino em andamento.' : trainedToday ? `<span class="paid-fire">${flameSvg()}Tá pago.</span>` : plan.kind === 'rest' ? 'Hoje é descanso.' : f ? `Hoje é ${f}.` : r ? 'Monte o primeiro treino.' : 'Vamos montar seu treino.';
   const first = ST.profile.name ? `, ${esc(ST.profile.name.split(' ')[0])}` : '';
   let h = `<section class="greet"><div class="eyebrow">${DIAS[now.getDay()]} · semana ${isoWeek(now)}</div><h1>${greet()}${first}.</h1><p class="${trainedToday ? 'paid' : ''}">${line}</p></section>`;
-  if (!open && typeof rpArrival === 'function') h += rpArrival();
   const workoutCard = (w, lbl) => { const ty = wkType(w.items, w.nome); return `<section class="hero home-hero" style="${pcs(w.cor)}">${glow()}<div class="hero-top"><span class="hero-lbl">${lbl}</span><span class="hero-rt">${esc(r.nome)}</span></div>
       ${heroTitle(w.nome, ty, {key: 'home', words: badgeWords(ty, w.items), week: {done: weekSess.length, total: Math.max(goal, weekSess.length), today: true}})}
       <p class="hero-tag">${tagline(ty)}</p>
@@ -455,6 +454,8 @@ function vHome(){
   }
   /* Nutrição: antes do plano, o convite fica no Início; depois, o cartão mora só em Corpo › Nutrição.
      A única exceção é o check-in semanal pronto, que aparece como um lembrete curto. */
+  /* v4.42.1: aviso de relatório novo, discreto, sempre abaixo do treino do dia */
+  if (!open && typeof rpArrival === 'function') h += rpArrival();
   if (r){ const pl = ST.prefs.plan;
     if (!pl){ const pc = planSummaryRow('home'); if (pc) h += `<section>${pc}</section>`; }
     else { const res = planCalc(planInput(pl)); const ck = res.ok ? planCheck(pl, res) : null;
