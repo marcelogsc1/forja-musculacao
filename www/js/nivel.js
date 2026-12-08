@@ -78,6 +78,13 @@ const fmtXp = n => Math.round(n).toLocaleString('pt-BR');
 /* v4.41: dois visuais em teste (escolha em Metas): A brasão forjado, C anilha. Os dois mostram o mesmo dado. */
 let LV_UID = 0;
 const lvStyle = () => (ST.prefs.lvStyle === 'c' ? 'c' : 'a');
+/* nível + sequência com o seletor de visual em teste; mora no topo de Treinos > Progresso > Resumo (v4.43) */
+function journeyBlock(){
+  const seg = (k, cur, opts) => opts.map(([v, l]) => `<button data-act="lv-style" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('');
+  return `<section class="mt-pick" aria-label="Visual em teste"><span class="eyebrow">Visual em teste</span><div class="mt-seg"><span>Nível</span>${seg('lvStyle', lvStyle(), [['a', 'Brasão'], ['c', 'Anilha']])}</div><div class="mt-seg"><span>Sequência</span>${seg('skStyle', skStyle(), [['a', 'Chamas'], ['c', 'Barra']])}</div></section>
+    ${levelCard('mini')}${streakCard()}`;
+}
+A['lv-style'] = el => { if (!['lvStyle', 'skStyle'].includes(el.dataset.k) || !['a', 'c'].includes(el.dataset.v)) return; ST.prefs[el.dataset.k] = el.dataset.v; saveState(); render(); Platform.haptic('light'); };
 const skStyle = () => (ST.prefs.skStyle === 'c' ? 'c' : 'a');
 function lvHex(cx, cy, r){ const p = []; for (let a = -90; a < 270; a += 60){ const t = a * Math.PI / 180; p.push((cx + r * Math.cos(t)).toFixed(1) + ' ' + (cy + r * Math.sin(t)).toFixed(1)); } return 'M' + p.join(' L') + 'Z'; }
 function lvEmblem(G){

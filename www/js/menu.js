@@ -479,13 +479,19 @@ function tipsView(){
   return `<section class="mn-card tips open"><button class="mn-min" data-act="tips-all" aria-expanded="true"><span class="eyebrow">Dicas com base científica</span>${I.down}</button>
     <div class="tips-l">${T.map(x => `<article class="tip"><b>${esc(x.t)}</b><p>${esc(x.b)}</p><cite>${esc(x.r)}</cite></article>`).join('')}</div></section>`;
 }
-function nutritionTab(){
-  const lead = '<p class="small ink2" style="margin:14px 4px 12px">Calorias e macros para o seu objetivo, ideias de cardápio e dicas com base científica.</p>';
-  /* sem plano: o assistente vem primeiro (o cardápio depende dele). Com plano: o cardápio no topo e o plano em versão compacta. */
-  /* v4.38.2: a água fica logo abaixo da calculadora de calorias */
-  const wt = typeof waterCard === 'function' ? `<div style="margin-top:14px">${waterCard('body')}</div>` : '';
-  if (!planRes()) return `${lead}${planSummaryRow(ST.prefs.plan ? 'body' : 'tab')}${wt}<section style="margin-top:14px">${menuView()}</section>${tipsView()}`;
-  return `${lead}<section style="margin-top:14px">${menuView()}</section><section style="margin-top:14px">${planSummaryRow('profile')}</section>${wt}${tipsView()}`;
+/* ================= Aba Nutrição (v4.43) =================
+   Tudo de comer e beber num lugar só, com aba própria no menu (antes ficava dentro de Corpo):
+   o plano do dia (calorias e macros), a água, os cardápios e as dicas com base científica.
+   Com plano: o cartão do dia abre a aba, porque é a referência para o resto. Sem plano: o assistente
+   vem primeiro, já que cardápio e proteína dependem dele. */
+function vNutri(){
+  const res = planRes(); const pl = ST.prefs.plan; const now = new Date();
+  /* o objetivo já aparece no cartão do plano; no topo fica a data, como em Metas */
+  const head = `<section class="nt-head"><span class="eyebrow">${DIAS[now.getDay()]}, ${fmtD(today())}</span><h1 class="display h1">Nutrição</h1>
+    <p class="ink2 body-lead">Quanto comer, o que comer e quanta água beber, ajustados ao seu treino e ao seu peso.</p></section>`;
+  const plan = `<section class="nt-sec">${planSummaryRow(res ? 'profile' : pl ? 'body' : 'tab')}</section>`;
+  const water = typeof waterCard === 'function' ? `<div class="nt-sec">${waterCard('body')}</div>` : '';
+  return `${head}${plan}${water}<section class="nt-sec">${menuView()}</section>${tipsView()}`;
 }
 
 /* ---------- folha de configuração ---------- */
@@ -629,4 +635,4 @@ A['mn-swap-do'] = el => {
   saveState(); closeSheet(); render(); Platform.haptic('light');
 };
 document.addEventListener('input', ev => { const t = ev.target; if (t && t.id === 'mn-obs'){ if (UI.mnc) UI.mnc.obs = t.value; const p = $('#mn-obs-prev'); if (p) p.innerHTML = obsPreview(t.value); } });
-A['plan-weigh-go'] = () => { UI.bodyTab = 'nutricao'; goTab('corpo'); };
+A['plan-weigh-go'] = () => goTab('nutricao');

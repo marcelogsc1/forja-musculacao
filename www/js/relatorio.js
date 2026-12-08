@@ -1,6 +1,6 @@
 // ================= Relatório de progressão (v4.39; edições na v4.42) =================
 /* v4.42: o relatório chega em edições. O semanal (domingo a sábado) sai no domingo seguinte às 8h; o mensal (mês do calendário)
-   sai no dia 1º às 8h. Cada edição é aberta sozinha, fica guardada em Progresso > Relatórios e sabe se já foi vista.
+   sai no dia 1º às 8h. Cada edição é aberta sozinha, fica guardada em Treinos > Progresso > Relatórios e sabe se já foi vista.
    Comparação sempre com o período anterior do mesmo tipo.
    A nota (0 a 100) junta 5 partes, com pesos que mudam pelo objetivo do perfil:
    - Frequência: dias treinados contra a meta semanal no período.
@@ -418,7 +418,7 @@ A['rp-apply-ok'] = () => { const sh = UI.sheet; if (!sh || sh.kind !== 'rp-apply
 /* carga do relatório: o próximo treino já começa com ela (se ainda estiver abaixo) */
 function rpAlvoSets(x, sets){ if (!x.alvo) return sets; const top = Math.max(0, ...sets.map(z => +z.kg || 0)); if (top && top >= x.alvo) return sets; return sets.map(z => z.t === 'w' ? z : {...z, kg: x.alvo}); }
 
-/* ---------- chegada: cartão no Treinar e arquivo em Progresso ---------- */
+/* ---------- chegada: aviso no Treinar e arquivo em Treinos > Progresso > Relatórios ---------- */
 function rpArrival(){
   if (typeof rpEds !== 'function' || !done().length) return ''; rpInit(); const U = rpUnseen(); if (!U.length) return '';
   const ed = U.find(e => e.k === 'm') || U[0]; const B = rpBuild(ed); if (B.R.score == null) return '';

@@ -201,7 +201,7 @@ function planSummaryRow(where){
     <div class="pc-m"><span style="--mc:var(--c1)"><b class="mono">${res.p}g</b> proteína</span><span style="--mc:var(--c2)"><b class="mono">${res.c}g</b> carbo</span><span style="--mc:var(--c0)"><b class="mono">${res.f}g</b> gordura</span></div></button>`;
 }
 /* Quadro de energia: deixa explícito o que é basal, o que é gasto do dia e quanto comer.
-   mode 'body' = versão de Corpo (abre o plano ao tocar); 'dash' = topo da página do plano. */
+   mode 'body' = versão da aba Nutrição (abre o plano ao tocar); 'dash' = topo da página do plano. */
 function energyPanel(pl, res, mode){
   const g = OBJ[pl.goal]; const ac = pl.goal === 'cut' ? 'var(--c7)' : pl.goal === 'gain' ? 'var(--ember)' : 'var(--c5)';
   const bmr = r10(res.bmr), tdee = res.tdeeR, kcal = res.kcal; const max = Math.max(tdee, kcal) * 1.08;
@@ -253,7 +253,7 @@ function planWizard(){
       <div class="pw-f"><span class="pw-l">Percentual de gordura <small>(opcional, deixa o cálculo mais preciso)</small></span>
         <div class="seg">${[['auto', 'Não sei'], ...(nb ? [['navy', `Pelas medidas · ${fmtN(nb.v)}%`]] : []), ['manual', 'Informar']].map(([v, l]) => `<button data-act="pw-bf" data-v="${v}" aria-pressed="${(w.bfMode === v) || (v === 'auto' && w.bfMode === 'navy' && !nb)}">${l}</button>`).join('')}</div>
         ${w.bfMode === 'manual' ? `<label class="flabel" style="margin-top:10px"><span class="tiny muted">% de gordura (bioimpedância, dobras ou DEXA)</span><input id="pw-bf" class="field num" inputmode="decimal" value="${esc(w.bf)}" data-pw="bf" placeholder="18"></label>` : ''}
-        ${!nb ? `<p class="tiny muted" style="margin:8px 0 0">Registre cintura, pescoço${w.sex === 'F' ? ' e quadril' : ''} em Progresso › Corpo e o app estima pela fórmula da Marinha dos EUA.</p>` : ''}</div>`;
+        ${!nb ? `<p class="tiny muted" style="margin:8px 0 0">Registre cintura, pescoço${w.sex === 'F' ? ' e quadril' : ''} em Corpo › Medidas e o app estima pela fórmula da Marinha dos EUA.</p>` : ''}</div>`;
     const age = ageFrom(w.birth); canNext = !!(w.sex && age && parseNum(w.h) > 100 && parseNum(w.h) < 250 && parseNum(w.kg) > 30 && parseNum(w.kg) < 300);
     if (age != null && age < 18) body += `<div class="pw-warn">Estas fórmulas foram validadas para adultos. Para menores de 18 anos, o ideal é montar o plano com um nutricionista.</div>`;
   } else if (st === 'day'){

@@ -405,7 +405,7 @@ A['onb-pick'] = el => { onbKeep(); const k = el.dataset.k; UI.onb[k] = el.datase
   A._ot = setTimeout(() => { const p = curPage(); if (!p || p.type !== 'onb') return; if (p.step === ONB_N - 1){ onbSave(); flagSet('onb', 1); } onbStep(1); }, 240); };
 A['onb-age'] = el => { onbKeep(); const o = UI.onb; const v = (+o.age || 25) + +el.dataset.d; o.age = String(Math.max(13, Math.min(90, v))); render(); };
 A['onb-build'] = () => { UI.bld = {...bldFromProfile(), skipGoal: true}; UI.bldAlt = false; UI.stack = [{type: 'builder', step: bSteps()[0]}]; render(); window.scrollTo({top: 0}); };
-A['onb-later'] = () => { UI.stack = []; UI.tab = 'inicio'; render(); window.scrollTo({top: 0}); toast('Tudo certo. Monte seu treino quando quiser pelo Início.'); };
+A['onb-later'] = () => { UI.stack = []; UI.tab = 'inicio'; render(); window.scrollTo({top: 0}); toast('Tudo certo. Monte seu treino quando quiser pela aba Treinar.'); };
 document.addEventListener('input', ev => { const t = ev.target; if (!t || !UI.onb || curPage()?.type !== 'onb') return;
   if (t.id === 'onb-name'){ UI.onb.name = t.value.slice(0, 40); const b = $('.onb-go'); if (b) b.disabled = t.value.trim().length < 2; }
   if (t.id === 'onb-age'){ const v = t.value.replace(/\D/g, '').slice(0, 2); if (v !== t.value) t.value = v; UI.onb.age = v; const b = $('.onb-go'); if (b) b.disabled = !(+v >= 13 && +v <= 90); } });

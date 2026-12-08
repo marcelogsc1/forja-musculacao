@@ -43,7 +43,7 @@ function wtAdd(ml){
   const lim = isoDate(addDays(new Date(), -45)); Object.keys(log).forEach(k => { if (k < lim) delete log[k]; });
   saveState(); Platform.haptic('light');
 }
-/* cartão do Início (compacto) e do Corpo > Nutrição (completo) */
+/* cartão do Início (compacto) e da aba Nutrição (completo) */
 function waterCard(where){
   const c = wtCfg(); const R = wtCalc();
   if (where === 'home' && !(c.on && R.ok)) return '';
@@ -102,7 +102,7 @@ function wtSweat(){
     <div class="sheet-foot"><button class="btn primary block" data-act="ws-calc">Calcular</button></div>`);
 }
 A['wt-setup'] = () => wtSetup();
-A['wt-go'] = () => { UI.bodyTab = 'nutricao'; goTab('corpo'); };
+A['wt-go'] = () => goTab('nutricao');
 A['wt-how'] = () => wtHow();
 A['wt-sweat'] = () => wtSweat();
 A['wt-opt'] = el => { const S = UI.sheet; const kg = $('#wt-kg'); if (kg && !kg.readOnly) S.kg = parseNum(kg.value) || S.kg; S[el.dataset.k] = el.dataset.k === 'cup' ? +el.dataset.v : el.dataset.v; if (el.dataset.k === 'sex' && S.sex !== 'F') S.preg = ''; wtSetup(); };

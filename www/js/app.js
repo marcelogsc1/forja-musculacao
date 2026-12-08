@@ -1,6 +1,6 @@
 // ================= estado =================
-const APP_VERSION = '4.42.1';
-const DEFAULT_PREFS = {theme: 'system', inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
+const APP_VERSION = '4.43.0';
+const DEFAULT_PREFS = {theme: 'dark', themeV: 1, inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
 const UI = { tab: 'inicio', stack: [], scroll: {}, libQ: '', libM: '', libE: '', progTab: 'geral', progEx: null, progMetric: 'kg', calMonth: null, calSel: today(), bwMetric: 'kg', exTab: 'sobre', expand: {}, rtab: 'minhas', xf: {}, tplOpt: {}, bld: null };
@@ -9,14 +9,19 @@ const PAGES = {};
 function freshState(){ return { v: 4, routines: [], active: null, custom: {}, media: {}, bw: [], prefs: {...DEFAULT_PREFS}, profile: {createdAt: new Date().toISOString()} }; }
 /* nomes antigos gerados pelo app, com tradução entre parênteses; nomes escritos pelo usuário não são tocados */
 const OLD_WNAMES = {'Push (empurrar)': 'Push', 'Pull (puxar)': 'Pull', 'Legs (pernas)': 'Legs', 'Pull (Terra)': 'Pull A', 'Push (Supino)': 'Push A', 'Pull (Remada)': 'Pull B', 'Push (Desenvolvimento)': 'Push B'};
-function fixState(){ (ST.routines || []).forEach(r => (r.workouts || []).forEach(w => { if (OLD_WNAMES[w.nome]) w.nome = OLD_WNAMES[w.nome]; })); ST.routines = ST.routines || []; ST.custom = ST.custom || {}; ST.media = ST.media || {}; ST.bw = ST.bw || []; const oldPv = (ST.prefs || {}).picsV; const oldLv = (ST.prefs || {}).lbgV; ST.prefs = Object.assign({...DEFAULT_PREFS}, ST.prefs || {}); if (ST.prefs.pics === 'fig') ST.prefs.pics = 'anim'; if (!oldPv) ST.prefs.picsV = 1; if ((oldLv || 0) < 2){ ST.prefs.lightbg = 'nitido'; ST.prefs.lbgV = 2; } ST.profile = ST.profile || {}; if (!routineById(ST.active)) ST.active = ST.routines[0]?.id || null; }
+function fixState(){ (ST.routines || []).forEach(r => (r.workouts || []).forEach(w => { if (OLD_WNAMES[w.nome]) w.nome = OLD_WNAMES[w.nome]; })); ST.routines = ST.routines || []; ST.custom = ST.custom || {}; ST.media = ST.media || {}; ST.bw = ST.bw || []; const oldPv = (ST.prefs || {}).picsV; const oldLv = (ST.prefs || {}).lbgV; const oldTv = (ST.prefs || {}).themeV; ST.prefs = Object.assign({...DEFAULT_PREFS}, ST.prefs || {}); if (ST.prefs.pics === 'fig') ST.prefs.pics = 'anim'; if (!oldPv) ST.prefs.picsV = 1; if ((oldLv || 0) < 2){ ST.prefs.lightbg = 'nitido'; ST.prefs.lbgV = 2; } themeMigrate(oldTv); ST.profile = ST.profile || {}; if (!routineById(ST.active)) ST.active = ST.routines[0]?.id || null; }
 function getEx(id){ return CAT[id] || ST.custom[id] || {n: 'Exercício removido', m: 'peito', p: 'custom', e: 'outros', pri: [], sec: [], d: []}; }
 const exName = id => getEx(id).n;
 const routineById = id => ST.routines.find(r => r.id === id);
 const activeRoutine = () => routineById(ST.active) || ST.routines[0];
 function findWorkout(rid, wid){ const r = routineById(rid); return r && r.workouts.find(w => w.id === wid); }
-function isDark(){ const t = ST.prefs?.theme || 'system'; return t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); }
-function applyTheme(){ const t = ST.prefs?.theme || 'system'; const root = document.documentElement; if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); Platform.themeColor(isDark(), LBG_TOP[ST.prefs?.lightbg] || LBG_TOP.nitido); applyLbg(); }
+/* v4.43: o tema padrão passou a ser o escuro. Quem estava em "Igual ao sistema" sem nunca ter escolhido
+   (sem carimbo de alteração em prefs._t) vai para o escuro uma única vez; quem escolheu algo mantém. */
+function themeMigrate(oldTv){ if (oldTv) return; const P = ST.prefs; if (P.theme === 'system' && !(P._t && P._t.theme)) P.theme = 'dark'; P.themeV = 1; }
+function isDark(){ const t = ST.prefs?.theme || 'dark'; return t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); }
+function applyTheme(){ const t = ST.prefs?.theme || 'dark'; const root = document.documentElement; if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+  /* guarda a escolha para o script do <head> pintar o tema certo antes do primeiro desenho (sem piscar) */
+  try { localStorage.setItem('forja.theme', t); } catch (e) {} Platform.themeColor(isDark(), LBG_TOP[ST.prefs?.lightbg] || LBG_TOP.nitido); applyLbg(); }
 /* v4.26: fundo do tema claro. v4.35: só o Branco (os fundos Brasa, gradiente e tinta saíram). A cor do treino do dia entra como --day. */
 const LBG = ['nitido']; const LBG_TOP = {nitido: '#F2F3F5'};
 function applyLbg(){
@@ -25,7 +30,7 @@ function applyLbg(){
   if (!document.getElementById('lbg') && document.body){ const d = document.createElement('div'); d.id = 'lbg'; d.setAttribute('aria-hidden', 'true'); document.body.prepend(d); }
   const val = 'var(--ember)'; /* v4.37.1: o fundo do tema claro fica sempre laranja; as cores dos treinos continuam nas anilhas */ if (root.style.getPropertyValue('--day') !== val) root.style.setProperty('--day', val);
 }
-try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if ((ST.prefs?.theme || 'system') === 'system') applyTheme(); }); } catch (e) {}
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (ST.prefs?.theme === 'system') applyTheme(); }); } catch (e) {}
 function normSession(s){
   if (s.routine === undefined) s.routine = 'r-hip5';
   if (!s.workout && s.day) s.workout = s.day;
@@ -209,9 +214,11 @@ function ring(v, max, size = 96, stroke = 10, color = 'var(--ember)'){
 }
 
 // ================= navegação =================
-const TABS = ['inicio', 'rotinas', 'metas', 'progresso', 'corpo'];
-/* endereços antigos: #exercicios agora é a Biblioteca dentro de Exercícios */
-const tabFromHash = h => h === 'exercicios' ? (UI.rtab = 'biblioteca', 'rotinas') : TABS.includes(h) ? h : null;
+/* v4.43: Progresso virou sub-aba de Treinos e a Nutrição ganhou aba própria (saiu de Corpo). */
+const TABS = ['inicio', 'rotinas', 'nutricao', 'metas', 'corpo'];
+/* endereços antigos e atalhos: cada um aponta para a aba e a sub-aba onde o conteúdo mora hoje */
+const HASH_ALIAS = {exercicios: ['rotinas', {rtab: 'biblioteca'}], progresso: ['rotinas', {rtab: 'progresso'}], treinos: ['rotinas', {}], treinar: ['inicio', {}]};
+const routeFromHash = h => HASH_ALIAS[h] || (TABS.includes(h) ? [h, {}] : null);
 /* v4.37: histórico de navegação. Antes de trocar de tela, aba ou sub-aba, o app guarda onde a pessoa estava
    (aba, páginas abertas, sub-abas, filtros e a rolagem). O voltar devolve exatamente para o último lugar,
    em vez de cair no Início. Lugares que deixaram de existir (rotina apagada, treino já encerrado) são pulados. */
@@ -245,6 +252,10 @@ function navBack(){
 function push(page){ closeKP(); navMark(); UI.scroll[UI.stack.length] = window.scrollY; UI.stack.push(page); closeSheet(); render(); window.scrollTo({top: 0}); }
 function pop(){ if (navBack()) return; closeKP(); UI.stack.pop(); closeSheet(); render(); navScroll(UI.scroll[UI.stack.length] || 0); }
 function goTab(t){ closeKP(); if (t !== UI.tab || UI.stack.length) navMark(); UI.tab = t; UI.stack = []; closeSheet(); setHash(t); render(); window.scrollTo({top: 0}); }
+/* abre uma aba já numa sub-aba (ex.: Treinos > Progresso > Músculos). Guarda o lugar atual ANTES de mudar,
+   para o voltar devolver exatamente para onde a pessoa estava. */
+function goTabSub(t, sub = {}){ closeKP(); navMark(); Object.assign(UI, sub); UI.tab = t; UI.stack = []; closeSheet(); setHash(t); render(); window.scrollTo({top: 0}); }
+const goProgress = pt => goTabSub('rotinas', pt ? {rtab: 'progresso', progTab: pt} : {rtab: 'progresso'});
 const curPage = () => UI.stack[UI.stack.length - 1];
 /* foto do perfil (sincronizada) ou as iniciais */
 const hasPic = () => !!(ST.avatar && typeof ST.avatar.img === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ST.avatar.img));
@@ -274,7 +285,8 @@ function render(){
   document.querySelectorAll('nav.tabs a').forEach(x => x.setAttribute('aria-current', !p && x.dataset.tab === UI.tab ? 'page' : 'false'));
   /* v4.39: o botão Treinar (antigo Início) ganhou destaque; com treino em andamento ele pulsa */
   { const tm = document.querySelector('nav.tabs .tab-main'); if (tm) tm.classList.toggle('live', !!openSession()); }
-  { const pg = document.querySelector('nav.tabs a[data-tab="progresso"]'); if (pg) try { pg.classList.toggle('has-new', typeof rpUnseen === 'function' && rpUnseen().length > 0); } catch (e) {} }
+  /* relatório novo: ponto na aba Treinos (o Progresso mora lá) */
+  { const tb = document.querySelector('nav.tabs a[data-tab="rotinas"]'); if (tb) try { tb.classList.toggle('has-new', typeof rpUnseen === 'function' && rpUnseen().length > 0); } catch (e) {} }
   liveBar(p);
   const syncLbl = {cloud: 'Salvo na nuvem', pending: 'Sincronizando', local: 'Salvo só neste aparelho'}[syncClass()] || 'Conectando';
   const sync = `<span class="sync ${syncClass()}" title="${syncLbl}" role="img" aria-label="${syncLbl}"></span>`;
@@ -283,7 +295,7 @@ function render(){
   else if (p && p.type === 'onb'){ head = ''; body = vOnb(p); }
   else if (!p){
     head = `<span class="brand">${I.brand}Forja</span><span class="sp"></span>${sync}<button class="avatar${hasPic() ? ' pic' : ''}" data-act="profile" aria-label="Perfil e ajustes">${avatarIn()}</button>`;
-    body = UI.tab === 'rotinas' ? vRoutines() : UI.tab === 'metas' ? vMetas() : UI.tab === 'progresso' ? vProgress() : UI.tab === 'corpo' ? vBody() : vHome();
+    body = UI.tab === 'rotinas' ? vRoutines() : UI.tab === 'nutricao' ? vNutri() : UI.tab === 'metas' ? vMetas() : UI.tab === 'corpo' ? vBody() : vHome();
   } else if (inSess){
     const s = curSess(); const live = s && s.status === 'open';
     head = live ? `<button class="hbtn" data-act="minimize" aria-label="Minimizar treino">${I.down}</button><span class="ttl"><span class="clockpill" id="clock">${fmtClock(sessElapsed(s) / 1000)}</span></span>${R.tick ? '<span class="restmini num" id="restmini"></span>' : ''}<button class="btn primary sm" data-act="finish">Finalizar</button>`
@@ -452,9 +464,9 @@ function vHome(){
     if (sched) h += `<div class="sched-row"><button class="link" data-act="days" data-rid="${r.id}">${I.cal || ''}Redistribuir dias</button></div>`;
     if (!sched) h += `<button class="sched-hint" data-act="days" data-rid="${r.id}">${I.cal || ''}<span>Defina os dias da semana de cada treino e o app mostra o certo para hoje.</span>${I.chev}</button>`;
   }
-  /* Nutrição: antes do plano, o convite fica no Início; depois, o cartão mora só em Corpo › Nutrição.
+  /* Nutrição: antes do plano, o convite fica no Início; depois, o cartão mora só na aba Nutrição.
      A única exceção é o check-in semanal pronto, que aparece como um lembrete curto. */
-  /* v4.42.1: aviso de relatório novo, discreto, sempre abaixo do treino do dia */
+  /* v4.43.0: aviso de relatório novo, discreto, sempre abaixo do treino do dia */
   if (!open && typeof rpArrival === 'function') h += rpArrival();
   if (r){ const pl = ST.prefs.plan;
     if (!pl){ const pc = planSummaryRow('home'); if (pc) h += `<section>${pc}</section>`; }
@@ -474,13 +486,23 @@ function vHome(){
     const prs = sessionPRs(last); const m = sessMins(last);
     h += `<section><button class="lastrow" style="${pcs(last.cor)}" data-act="open-past" data-sid="${last.id}"><span class="bar"></span><div class="grow"><div class="eyebrow">Último treino</div><b>${esc(last.wname)} <em>· ${relDay(last.date)}${m ? `, ${m} min` : ''}</em></b></div>${prs.length ? `<span class="pill good">${I.trophy}${prs.length} ${prs.length === 1 ? 'PR' : 'PRs'}</span>` : ''}${I.chev}</button></section>`;
   }
-  h += `<section class="card"><div class="sec-head"><span class="eyebrow">Músculos da semana</span><button class="link" data-act="tab" data-tab="progresso">Detalhes</button></div>${weekSess.length ? heatBlock(regionLevels(weekSess)) : `<div style="opacity:.55">${heatBlock({})}</div><p class="small muted" style="text-align:center;margin:8px 0 0">O mapa acende conforme você treina.</p>`}</section>`;
+  h += `<section class="card"><div class="sec-head"><span class="eyebrow">Músculos da semana</span><button class="link" data-act="go-progress" data-t="mus">Detalhes</button></div>${weekSess.length ? heatBlock(regionLevels(weekSess)) : `<div style="opacity:.55">${heatBlock({})}</div><p class="small muted" style="text-align:center;margin:8px 0 0">O mapa acende conforme você treina.</p>`}</section>`;
   const prs = []; D.slice(0, 12).forEach(s => sessionPRs(s).forEach(p => prs.push({...p, date: s.date})));
   if (prs.length) h += `<section><div class="sec-head"><span class="eyebrow">Recordes recentes</span></div><div class="list">${prs.slice(0, 4).map(p => `<button class="li" data-act="open-ex" data-ex="${p.ex}">${thumb(p.ex)}<div class="grow"><b>${esc(exName(p.ex))}</b><span class="sub mono">${fmtN(p.kg)} kg × ${p.reps} · ${fmtD(p.date)}</span></div><span class="pill warn">PR</span></button>`).join('')}</div></section>`;
-  h += `<section><div class="sec-head"><span class="eyebrow">Histórico</span>${D.length ? '<button class="link" data-act="tab" data-tab="progresso">Calendário</button>' : ''}</div>${D.length ? histList(D.slice(0, 5)) : '<div class="empty"><b>Nenhum treino ainda</b>Seus treinos concluídos aparecem aqui.</div>'}</section>`;
+  h += progressCta(D);
   return h;
 }
-function histList(list){ return `<div class="list">${list.map(s => { const st = stats(s); return `<button class="li noimg" data-act="open-past" data-sid="${s.id}"><span class="plate" style="${pcs(s.cor)}">${esc((s.wname || '?').slice(0, 1))}</span><div class="grow"><b>${esc(s.wname)}</b><span class="sub num">${fmtD(s.date)} · ${s.quick ? 'marcado sem séries' : `${st.sets} séries · ${fmtVol(st.vol)}`}</span></div>${I.chev}</button>`; }).join('')}</div>`; }
+/* v4.43: atalho claro para o progresso, no fim do Início (onde ficava o Histórico; a lista completa
+   e o calendário continuam em Treinos > Progresso). Mostra um resumo que muda com o uso. */
+function progressCta(D){
+  let sub = 'Cargas, recordes e relatórios aparecem aqui conforme você treina', dot = false;
+  if (D.length){
+    const G = typeof game === 'function' ? game() : null; const lim = isoDate(addDays(new Date(), -29)); const n30 = D.filter(s => s.date >= lim).length;
+    sub = [G ? `Nível ${G.level} · ${G.title}` : '', G && G.seq >= 2 ? `${G.seq} semanas seguidas` : '', `${n30} ${n30 === 1 ? 'treino' : 'treinos'} em 30 dias`].filter(Boolean).join(' · ');
+    dot = typeof rpUnseen === 'function' && rpUnseen().length > 0;
+  }
+  return `<section><button class="pg-cta" data-act="go-progress"><span class="pg-cta-ic">${svg('M4 19.5h16M6.5 16V11M11 16V6.5M15.5 16v-6M20 16V8.5')}${dot ? '<i aria-label="relatório novo"></i>' : ''}</span><span class="grow"><b>Ver meu progresso</b><small>${sub}</small></span>${I.chev}</button></section>`;
+}
 
 // ================= Rotinas =================
 function workoutRows(r, opts = {}){
@@ -491,10 +513,12 @@ function workoutRows(r, opts = {}){
     <button class="icon sm" data-act="edit-workout" data-rid="${r.id}" data-wid="${w.id}" aria-label="Editar ${esc(w.nome)}">${I.edit}</button></div>`).join('')}</div>`;
 }
 function vRoutines(){
-  const rt = ['minhas', 'explorar', 'biblioteca'].includes(UI.rtab) ? UI.rtab : 'minhas';
-  const tabs = `<section class="seg" role="tablist" style="margin-top:14px">${[['minhas', 'Rotinas'], ['explorar', 'Explorar'], ['biblioteca', 'Biblioteca']].map(([k, l]) => `<button role="tab" data-act="rtab" data-t="${k}" aria-pressed="${rt === k}">${l}</button>`).join('')}</section>`;
-  const plus = rt === 'biblioteca' ? `<button class="icon" data-act="new-ex" aria-label="Criar exercício" title="Criar exercício">${I.plus}</button>` : `<button class="icon" data-act="new-routine" aria-label="Nova rotina" title="Nova rotina">${I.plus}</button>`;
-  const head = `<section class="row between" style="margin-top:20px"><h1 class="display h1">Exercícios</h1>${plus}</section>${tabs}`;
+  const rt = ['minhas', 'progresso', 'explorar', 'biblioteca'].includes(UI.rtab) ? UI.rtab : 'minhas';
+  const nNew = typeof rpUnseen === 'function' ? rpUnseen().length : 0;
+  const tabs = `<section class="seg" role="tablist" style="margin-top:14px">${[['minhas', 'Rotinas'], ['progresso', 'Progresso'], ['explorar', 'Explorar'], ['biblioteca', 'Biblioteca']].map(([k, l]) => `<button role="tab" data-act="rtab" data-t="${k}" aria-pressed="${rt === k}">${l}${k === 'progresso' && nNew ? '<i class="seg-dot" aria-label="relatório novo"></i>' : ''}</button>`).join('')}</section>`;
+  const plus = rt === 'biblioteca' ? `<button class="icon" data-act="new-ex" aria-label="Criar exercício" title="Criar exercício">${I.plus}</button>` : rt === 'progresso' ? '' : `<button class="icon" data-act="new-routine" aria-label="Nova rotina" title="Nova rotina">${I.plus}</button>`;
+  const head = `<section class="row between" style="margin-top:20px"><h1 class="display h1">Treinos</h1>${plus}</section>${tabs}`;
+  if (rt === 'progresso') return head + vProgress();
   if (rt === 'explorar') return head + vExplore();
   if (rt === 'biblioteca') return head + vLibrary(true);
   const r = activeRoutine(); const others = ST.routines.filter(x => x !== r);
@@ -802,7 +826,7 @@ function saveDraft(s){
 }
 function commitDraft(s){
   const dur = s.dur || 60; const start = new Date(`${s.date}T18:00:00`); s.startedAt = start.toISOString(); s.finishedAt = new Date(start.getTime() + dur * 60000).toISOString();
-  s.status = 'done'; saveSession(s); closeKP(); UI.stack = [{type: 'past', sid: s.id}]; UI.tab = 'progresso'; render(); window.scrollTo({top: 0}); toast(`Treino de ${fmtD(s.date)} salvo`);
+  s.status = 'done'; saveSession(s); closeKP(); UI.stack = [{type: 'past', sid: s.id}]; UI.tab = 'rotinas'; UI.rtab = 'progresso'; render(); window.scrollTo({top: 0}); toast(`Treino de ${fmtD(s.date)} salvo`);
 }
 function quickMark(rid, wid, date){
   const w = findWorkout(rid, wid); if (!w) return;
@@ -1515,7 +1539,8 @@ A['day-n'] = el => { const s = UI.sheet; s.pick = null; s.map = recDays(routineB
 A['day-rec'] = () => { const s = UI.sheet; s.pick = null; s.map = recDays(routineById(s.rid), WEEK.filter(d => s.map[d])); openDaysSheet(s.rid, s.fresh); Platform.haptic('light'); };
 A['days-save'] = () => { const s = UI.sheet; const r = routineById(s.rid); if (!r) return; const ord = WEEK.filter(d => s.map[d]); if (ord.length){ r.dias = {}; ord.forEach(d => { r.dias[d] = r.workouts.some(w => w.id === s.map[d]) ? s.map[d] : r.workouts[0].id; }); } else delete r.dias; saveState(); closeSheet(); UI.homeSel = null; render(); toast(hasSchedule(r) ? 'Dias salvos. O Início mostra o treino de cada dia.' : 'Sem dias fixos: o app segue a sequência.'); };
 A['days-clear'] = () => { const r = routineById(UI.sheet.rid); if (!r) return; delete r.dias; saveState(); closeSheet(); render(); toast('Sem dias fixos: o app segue a sequência.'); };
-A['go-explore'] = () => { UI.rtab = 'explorar'; goTab('rotinas'); };
+A['go-explore'] = () => goTabSub('rotinas', {rtab: 'explorar'});
+A['go-progress'] = el => goProgress(el && el.dataset.t);
 A['home-sel'] = el => { UI.homeSel = el.getAttribute('aria-pressed') === 'true' && UI.homeSel === el.dataset.wid ? null : el.dataset.wid; render(); };
 A['open-past'] = el => push({type: 'past', sid: el.dataset.sid});
 A['toggle-edit'] = () => { const p = curPage(); p.edit = !p.edit; render(); };
@@ -1721,9 +1746,9 @@ document.addEventListener('keydown', ev => {
   const map = {Backspace: 'bk', Enter: 'next', Tab: 'next', ',': ',', '.': ',', '+': 'plus', '-': 'minus'};
   const k = /^[0-9]$/.test(ev.key) ? ev.key : map[ev.key]; if (!k) return; ev.preventDefault(); kpKey(k);
 });
-window.addEventListener('hashchange', () => { const t = tabFromHash(location.hash.slice(1)); if (t) goTab(t); });
+window.addEventListener('hashchange', () => { const r = routeFromHash(location.hash.slice(1)); if (!r) return; if (Object.keys(r[1]).length) goTabSub(r[0], r[1]); else goTab(r[0]); });
 setInterval(() => { const s = curSess(); const c = $('#clock'); if (c && s) c.textContent = fmtClock(sessElapsed(s) / 1000); }, 1000);
-{ const t = tabFromHash(location.hash.slice(1)); if (t) UI.tab = t; }
+{ const r = routeFromHash(location.hash.slice(1)); if (r){ UI.tab = r[0]; Object.assign(UI, r[1]); } }
 A['w-rest'] = el => { const w = findWorkout(el.dataset.rid, el.dataset.wid); if (!w) return; const v = +el.dataset.v; const before = w.items.map(x => x.rest);
   w.items.forEach(x => { x.rest = v; }); saveState(); render(); Platform.haptic('light');
   toast(`Descanso de ${fmtRest(v)} em todas as séries`, () => { w.items.forEach((x, i) => { x.rest = before[i]; }); saveState(); render(); }); };

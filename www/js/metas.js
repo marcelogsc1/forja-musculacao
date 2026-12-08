@@ -1,7 +1,8 @@
 // ================= Aba Metas e hábitos (v4.39) =================
 /* No lugar do antigo botão Treinar (o treino do dia fica na aba Treinar, que é o antigo Início).
-   Reúne nível, sequência, o dia de hoje (treino, água, hábitos), metas da semana, hábitos marcáveis,
-   alertas e o relatório de progressão. Hábitos em ST.prefs.habits = {list: [{id, t, sub}], log: {data: [ids]}}. */
+   Reúne o dia de hoje (treino, água, hábitos), metas da semana, hábitos marcáveis, alertas e o relatório.
+   v4.43: nível e sequência foram para Treinos > Progresso, junto do resto da evolução nos treinos.
+   Hábitos em ST.prefs.habits = {list: [{id, t, sub}], log: {data: [ids]}}. */
 const HB_SUGG = () => { const R = typeof planRes === 'function' ? planRes() : null; return [
   {id: 'hb-creat', t: 'Creatina', sub: '3 a 5 g, qualquer hora do dia'},
   {id: 'hb-prot', t: 'Bater a proteína', sub: R && R.p ? `${Math.round(R.p)} g no dia, pelo seu plano` : 'a meta do seu plano de calorias'},
@@ -12,8 +13,6 @@ const HB_SUGG = () => { const R = typeof planRes === 'function' ? planRes() : nu
 const hbCfg = () => ST.prefs.habits || {list: [], log: {}};
 const hbDone = (d = today()) => (hbCfg().log || {})[d] || [];
 function hbSave(c){ const lim = isoDate(addDays(new Date(), -70)); Object.keys(c.log || {}).forEach(k => { if (k < lim) delete c.log[k]; }); ST.prefs.habits = c; saveState(); }
-function ringM(v, max, col, lab, val, sub){ const pct = max ? Math.min(1, v / max) : 0;
-  return `<div class="mt-ring"><div class="mt-r">${ring(Math.min(v, max || 1), max || 1, 84, 8, col)}<b class="num">${val}</b></div><span>${lab}</span>${sub ? `<small>${sub}</small>` : ''}</div>`; }
 function vMetas(){
   const G = game(); const r = activeRoutine(); const td = today(); const plan = todayPlan(r);
   const trained = done().some(s => s.date === td); const open = openSession();
@@ -38,9 +37,6 @@ function vMetas(){
   const goalRow = (t, sub, pct, col, right) => `<div class="mt-goal"><div class="row between"><b>${t}</b><span class="num">${right}</span></div><div class="mt-bar"><i style="width:${Math.round(Math.min(1, pct) * 100)}%;background:${col}"></i></div><small>${sub}</small></div>`;
   const left = Math.max(0, G.goal - G.curDays);
   return `<section class="mt-head"><h2>Metas e hábitos</h2><p class="small muted">${DIAS[new Date().getDay()]}, ${fmtD(td)}</p></section>
-    <section class="mt-pick" aria-label="Visual em teste"><span class="eyebrow">Visual em teste</span><div class="mt-seg"><span>Nível</span>${['a', 'c'].map(v => `<button data-act="mt-style" data-k="lvStyle" data-v="${v}" aria-pressed="${lvStyle() === v}">${v === 'a' ? 'Brasão' : 'Anilha'}</button>`).join('')}</div><div class="mt-seg"><span>Sequência</span>${['a', 'c'].map(v => `<button data-act="mt-style" data-k="skStyle" data-v="${v}" aria-pressed="${skStyle() === v}">${v === 'a' ? 'Chamas' : 'Barra'}</button>`).join('')}</div></section>
-    ${levelCard('mini')}
-    ${streakCard()}
     <section class="card"><div class="eyebrow">Hoje</div><div class="mt-tiles">${tTile}${wTile}${hTile}</div></section>
     <section class="card"><div class="eyebrow">Metas da semana</div>
       ${goalRow('Treinos', G.curMet ? 'Meta batida. A sequência continua.' : `${left === 1 ? 'Falta 1 treino' : `Faltam ${left} treinos`} para fechar a semana`, G.curDays / G.goal, 'var(--ember)', `${Math.min(G.curDays, 7)}/${G.goal}`)}
@@ -66,7 +62,6 @@ function hbSheet(){
     <div class="eyebrow" style="margin:18px 0 8px">Criar o seu</div><div class="row" style="gap:8px"><input class="field grow" id="hb-new" maxlength="40" placeholder="Ex.: Tomar sol 15 min"><button class="btn primary" data-act="hb-new">Adicionar</button></div>
     ${S.length ? `<div class="eyebrow" style="margin:18px 0 8px">Ideias para começar</div><div class="chips">${S.map(x => `<button class="chip" data-act="hb-add" data-id="${x.id}">${I.plus}${esc(x.t)}</button>`).join('')}</div>` : ''}`);
 }
-A['mt-style'] = el => { ST.prefs[el.dataset.k] = el.dataset.v; saveState(); render(); Platform.haptic('light'); };
 A['hb-tog'] = el => { const c = hbCfg(); c.log = c.log || {}; const td = today(); const L = new Set(c.log[td] || []); const id = el.dataset.id; L.has(id) ? L.delete(id) : L.add(id); c.log[td] = [...L]; hbSave(c); render(); Platform.haptic(L.has(id) ? 'success' : 'light'); };
 A['hb-edit'] = () => hbSheet();
 A['hb-add'] = el => { const c = hbCfg(); const x = HB_SUGG().find(y => y.id === el.dataset.id); if (x && !c.list.some(y => y.id === x.id)) c.list.push(x); hbSave(c); hbSheet(); render(); };

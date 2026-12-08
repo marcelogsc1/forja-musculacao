@@ -1,4 +1,5 @@
-/* Aba Corpo (v4.17): título e explicação, fotos de evolução e três partes: Peso, Medidas e Nutrição.
+/* Aba Corpo (v4.17): título e explicação, fotos de evolução e duas partes: Peso e Medidas.
+   (v4.43: a Nutrição saiu daqui e ganhou aba própria no menu.)
    Fotos de evolução: registros "photo" do Store (imagem JPEG reduzida + miniatura). Com conta, sincronizam
    como o resto; sem conta, ficam neste aparelho. Não entram no backup em arquivo. */
 
@@ -180,11 +181,11 @@ function openGoalSheet(){
 }
 
 /* ---------- tela ---------- */
-const BODY_TABS = [['peso', 'Peso'], ['medidas', 'Medidas'], ['nutricao', 'Nutrição']];
+const BODY_TABS = [['peso', 'Peso'], ['medidas', 'Medidas']];
 function vBody(){
   const t = BODY_TABS.some(x => x[0] === UI.bodyTab) ? UI.bodyTab : 'peso';
-  const body = t === 'medidas' ? progBody(true) : t === 'nutricao' ? nutritionTab() : weightTab();
-  return `<section style="margin-top:20px"><h1 class="display h1">Corpo</h1><p class="ink2 body-lead">Seu peso, suas medidas e fotos para ver a evolução, e quanto comer para chegar no objetivo.</p></section>
+  const body = t === 'medidas' ? progBody(true) : weightTab();
+  return `<section style="margin-top:20px"><h1 class="display h1">Corpo</h1><p class="ink2 body-lead">Seu peso, suas medidas e fotos para ver a evolução no espelho e nos números.</p></section>
   ${photoCard()}
   <section class="seg" role="tablist" style="margin-top:16px">${BODY_TABS.map(([k, l]) => `<button role="tab" data-act="body-tab" data-t="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</section>${body}`;
 }

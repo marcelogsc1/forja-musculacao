@@ -71,7 +71,8 @@ const perChips = (act, cur, list = PG_PER) => { const cu = act === 'pg-per' && U
 
 function vProgress(){
   const t = ['resumo', 'ex', 'mus', 'rel'].includes(UI.progTab) ? UI.progTab : 'resumo'; const nNew = typeof rpUnseen === 'function' ? rpUnseen().length : 0;
-  return `<section style="margin-top:20px"><h1 class="display h1">Progresso</h1></section><section class="seg" role="tablist">${[['resumo', 'Resumo'], ['ex', 'Exercícios'], ['mus', 'Músculos'], ['rel', 'Relatórios']].map(([k, l]) => `<button role="tab" data-act="progtab" data-t="${k}" aria-pressed="${t === k}">${l}${k === 'rel' && nNew ? '<i class="seg-dot"></i>' : ''}</button>`).join('')}</section>${t === 'ex' ? progExTab() : t === 'mus' ? progMusTab() : t === 'rel' ? rpArchive() : progResumo()}`;
+  /* v4.43: o Progresso vive dentro de Treinos; as sub-abas dele usam o estilo menor para marcar a hierarquia */
+  return `<section class="seg sub" role="tablist" aria-label="Seções do progresso">${[['resumo', 'Resumo'], ['ex', 'Exercícios'], ['mus', 'Músculos'], ['rel', 'Relatórios']].map(([k, l]) => `<button role="tab" data-act="progtab" data-t="${k}" aria-pressed="${t === k}">${l}${k === 'rel' && nNew ? '<i class="seg-dot"></i>' : ''}</button>`).join('')}</section>${t === 'ex' ? progExTab() : t === 'mus' ? progMusTab() : t === 'rel' ? rpArchive() : progResumo()}`;
 }
 
 // ---------- Resumo ----------
@@ -89,12 +90,12 @@ function progResumo(){
   const mins = L => sum(L, s => sessMins(s)); const sets = L => sum(L, s => stats(s).sets); const prs = L => new Set(L.flatMap(s => sessionPRs(s).map(x => x.ex))).size;
   const k = (lbl, val, cmp, cls = '') => `<div class="pg-kpi ${cls}"><span class="pg-kl">${lbl}</span><b class="num">${val}</b>${cmp}</div>`;
   const nC = cur.length, mC = mins(cur), sC = sets(cur), pC = prs(cur);
-  let h = `<section>${perChips('pg-per', per)}</section><section class="pg-kpis">
+  let h = `${typeof journeyBlock === 'function' ? journeyBlock() : ''}<section>${perChips('pg-per', per)}</section><section class="pg-kpis">
     ${k('Treinos', nC, cmpTxt(nC, prev.length, R))}
     ${k('Tempo treinando', mC ? fmtDur(mC) : '0 min', cmpTxt(mC, mins(prev), R, 'min'))}
     ${k('Séries feitas', fmtInt(sC), cmpTxt(sC, sets(prev), R))}
     ${k('Recordes', pC, pC ? `<span class="pg-cmp">${pC === 1 ? 'exercício superou' : 'exercícios superaram'} sua melhor marca</span>` : '<span class="pg-cmp">nenhuma marca nova no período</span>', pC ? 'hot' : '')}</section>`;
-  /* v4.42: o relatório saiu daqui; chega no Treinar e fica em Progresso > Relatórios */
+  /* v4.42: o relatório saiu daqui; chega no Treinar e fica em Progresso > Relatórios. v4.43: nível e sequência abrem o Resumo. */
   h += aiCard('prog');
   // destaques: exercícios que mais subiram de carga no período
   const exs = [...new Set(cur.flatMap(s => (s.items || []).map(e => e.ex)))];
@@ -105,11 +106,12 @@ function progResumo(){
   // treinos por semana
   const now = new Date(); const mon = mondayOf(now); const r = activeRoutine();
   const weeks = [...Array(8)].map((_, i) => { const a = addDays(mon, -7 * (7 - i)); return {a, n: D.filter(s => s.date >= isoDate(a) && s.date <= isoDate(addDays(a, 6))).length}; });
-  const goal = r ? r.workouts.length : 0; const maxN = Math.max(goal + 1, 4, ...weeks.map(w => w.n)); const avg = weeks.slice(0, 7).reduce((a, w) => a + w.n, 0) / 7;
+  /* meta semanal de verdade (a mesma da sequência e do nível), não o número de treinos da rotina */
+  const goal = typeof weeklyGoal === 'function' ? weeklyGoal() : (r ? r.workouts.length : 0); const maxN = Math.max(goal + 1, 4, ...weeks.map(w => w.n)); const avg = weeks.slice(0, 7).reduce((a, w) => a + w.n, 0) / 7;
   const yb = v => 116 - v / maxN * 92;
   h += `<section class="card pg-card"><div class="sec-head"><span class="eyebrow">Treinos por semana</span><span class="tiny muted">média ${fmtN(r1(avg))} por semana</span></div>
     <svg class="chart" viewBox="0 0 360 150" role="img" aria-label="Treinos por semana nas últimas 8 semanas">${goal ? `<line x1="4" x2="356" y1="${yb(goal)}" y2="${yb(goal)}" stroke="var(--good)" stroke-width="1.4" stroke-dasharray="4 5"/><text x="356" y="${yb(goal) - 6}" text-anchor="end" font-size="10.5" font-weight="700" fill="var(--good)">meta ${goal}</text>` : ''}${weeks.map((w, i) => { const x = 10 + i * 43; const hh = w.n / maxN * 92; const hit = goal && w.n >= goal; return `<rect x="${x}" y="${116 - hh}" width="32" height="${Math.max(hh, 3)}" rx="8" fill="${i === 7 ? 'var(--ember)' : hit ? 'var(--good)' : 'var(--s3)'}"><title>${w.n} treinos</title></rect><text x="${x + 16}" y="${110 - hh}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">${w.n || ''}</text><text x="${x + 16}" y="136" text-anchor="middle" font-size="10" fill="var(--muted)">${i === 7 ? 'atual' : fmtD(isoDate(w.a))}</text>`; }).join('')}</svg>
-    ${goal ? `<p class="tiny muted" style="margin:2px 0 0">Verde: semanas em que você cumpriu os ${goal} treinos do ${esc(r.nome)}.</p>` : ''}</section>`;
+    ${goal ? `<p class="tiny muted" style="margin:2px 0 0">Verde: semanas em que você bateu a meta de ${goal} ${goal === 1 ? 'treino' : 'treinos'}.</p>` : ''}</section>`;
   return h + progCalendar();
 }
 
