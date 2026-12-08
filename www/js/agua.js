@@ -43,22 +43,28 @@ function wtAdd(ml){
   const lim = isoDate(addDays(new Date(), -45)); Object.keys(log).forEach(k => { if (k < lim) delete log[k]; });
   saveState(); Platform.haptic('light');
 }
-/* cartão do Início (compacto) e da aba Nutrição (completo) */
-function waterCard(where){
+/* v4.44: na aba Nutrição o cartão é compacto (uma linha, abaixo dos cardápios): quanto já foi, a barra e o botão de
+   um copo. O resto (outras quantidades, de onde vem a meta, teste do suor, lembrete e ajuste) fica na folha de detalhes. */
+function waterCard(){
   const c = wtCfg(); const R = wtCalc();
-  if (where === 'home' && !(c.on && R.ok)) return '';
   if (!c.on || !R.ok) return `<section><button class="wt-cta" data-act="wt-setup">${I_DROP}<span class="grow"><b>Quanta água você precisa?</b><span class="sub">Calculada pelo seu peso, treino e rotina, com lembretes se quiser</span></span>${I.chev}</button></section>`;
   const got = wtDrunk(), cup = c.cup || 250, pct = Math.min(1, got / R.target); const done_ = got >= R.target;
-  if (where === 'home') return `<section class="wt-mini${done_ ? ' full' : ''}"><button class="wt-mini-b" data-act="wt-go" aria-label="Água de hoje: ${fmtL(got)} de ${fmtL(R.target)}">${I_DROP}<span class="grow"><b class="num">${fmtL(got)} <small>de ${fmtL(R.target)}</small></b><span class="wt-bar"><i style="width:${Math.round(pct * 100)}%"></i></span></span></button><button class="wt-plus" data-act="wt-add" data-ml="${cup}" aria-label="Adicionar ${cup} ml">+${cup}</button></section>`;
+  const sub = done_ ? 'meta batida' : `faltam ${fmtL(R.target - got)}`;
+  return `<section class="wt-mini wt-c${done_ ? ' full' : ''}"><button class="wt-mini-b" data-act="wt-more" aria-label="Água de hoje: ${fmtL(got)} de ${fmtL(R.target)}. Ver detalhes">${I_DROP}<span class="grow"><span class="wt-ck">Água de hoje · ${sub}</span><b class="num">${fmtL(got)} <small>de ${fmtL(R.target)}</small></b><span class="wt-bar"><i style="width:${Math.round(pct * 100)}%"></i></span></span></button><button class="wt-plus" data-act="wt-add" data-ml="${cup}" aria-label="Adicionar ${cup} ml">+${cup}</button></section>`;
+}
+function wtDetails(){
+  const c = wtCfg(); const R = wtCalc(); if (!c.on || !R.ok) return wtSetup();
+  const got = wtDrunk(), cup = c.cup || 250; const done_ = got >= R.target;
   const tl = R.tr ? (R.tr.kind === 'done' ? 'treino de hoje' : R.tr.kind === 'open' ? 'treino em andamento' : `treino da agenda (${esc(R.tr.w.nome)})`) : '';
-  return `<section class="card wt"><div class="sec-head"><span class="eyebrow">Água de hoje</span><button class="link" data-act="wt-setup">Ajustar</button></div>
+  UI.sheet = {kind: 'wtday'};
+  openSheet(`${sheetHead('Água', 'Água de hoje')}
     <div class="wt-main"><div class="wt-ring">${ring(Math.min(got, R.target), R.target, 112, 10, done_ ? 'var(--good)' : '#3D9BE9')}<div class="wt-in"><b class="num">${fmtL(got)}</b><span>de ${fmtL(R.target)}</span></div></div>
       <div class="wt-side"><div class="wt-left">${done_ ? '<b>Meta do dia batida.</b>' : `<b>Faltam ${fmtL(R.target - got)}</b><span>uns ${Math.ceil((R.target - got) / cup)} copos de ${cup} ml</span>`}</div>
         <div class="wt-btns"><button class="btn primary sm" data-act="wt-add" data-ml="${cup}">+ ${cup} ml</button><button class="btn sm" data-act="wt-add" data-ml="500">+ 500 ml</button>${got ? `<button class="btn ghost sm" data-act="wt-add" data-ml="-${cup}" aria-label="Tirar ${cup} ml">−</button>` : ''}</div></div></div>
     <div class="wt-parts"><span>Base <b class="num">${fmtL(R.base)}</b></span>${R.train ? `<span>Treino <b class="num">+${fmtL(R.train)}</b></span>` : '<span class="muted">Sem treino hoje</span>'}<button class="link" data-act="wt-how">Como calculamos</button></div>
     ${R.tr && R.tr.kind === 'plan' ? `<p class="wt-tip">${I_DROP}<span>Dia de ${tl}: beba de ${R.pre[0]} a ${R.pre[1]} ml umas 4 horas antes de treinar.</span></p>` : ''}
     ${!R.measured ? '<button class="wt-tip as-btn" data-act="wt-sweat"><span>A parte do treino é estimada. Faça o teste do suor para usar a sua taxa real.</span>' + I.chev + '</button>' : ''}
-    <button class="link wt-alert" data-act="alerts-open" data-k="agua">${SI.bell || ''}Lembrar de beber água</button></section>`;
+    <div class="row between wt-foot"><button class="link wt-alert" data-act="alerts-open" data-k="agua">${SI.bell || ''}Lembrar de beber água</button><button class="link" data-act="wt-setup">Ajustar a meta</button></div>`);
 }
 /* ajuste */
 function wtSetup(){
@@ -104,6 +110,7 @@ function wtSweat(){
 A['wt-setup'] = () => wtSetup();
 A['wt-go'] = () => goTab('nutricao');
 A['wt-how'] = () => wtHow();
+A['wt-more'] = () => wtDetails();
 A['wt-sweat'] = () => wtSweat();
 A['wt-opt'] = el => { const S = UI.sheet; const kg = $('#wt-kg'); if (kg && !kg.readOnly) S.kg = parseNum(kg.value) || S.kg; S[el.dataset.k] = el.dataset.k === 'cup' ? +el.dataset.v : el.dataset.v; if (el.dataset.k === 'sex' && S.sex !== 'F') S.preg = ''; wtSetup(); };
 A['wt-save'] = () => {
@@ -115,7 +122,7 @@ A['wt-save'] = () => {
   saveState(); closeSheet(); render(); Platform.haptic('success'); const R = wtCalc(); if (R.ok) toast(`Meta de hoje: ${fmtL(R.target)}`);
 };
 A['wt-off'] = () => { const c = ST.prefs.water; if (c){ c.on = false; saveState(); } closeSheet(); render(); toast('Acompanhamento de água desligado'); };
-A['wt-add'] = el => { wtAdd(+el.dataset.ml); render(); const R = wtCalc(); if (R.ok && +el.dataset.ml > 0 && wtDrunk() >= R.target && wtDrunk() - +el.dataset.ml < R.target){ toast('Meta de água do dia batida'); Platform.haptic('success'); } };
+A['wt-add'] = el => { wtAdd(+el.dataset.ml); render(); if (UI.sheet && UI.sheet.kind === 'wtday') wtDetails(); const R = wtCalc(); if (R.ok && +el.dataset.ml > 0 && wtDrunk() >= R.target && wtDrunk() - +el.dataset.ml < R.target){ toast('Meta de água do dia batida'); Platform.haptic('success'); } };
 A['ws-calc'] = () => {
   const a = parseNum($('#ws-a').value), b = parseNum($('#ws-b').value), m = parseNum($('#ws-m').value), d = parseNum($('#ws-d').value) || 0;
   const box = $('#ws-res');

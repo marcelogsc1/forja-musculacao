@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.43.0';
+const APP_VERSION = '4.44.0';
 const DEFAULT_PREFS = {theme: 'dark', themeV: 1, inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -479,7 +479,6 @@ function vHome(){
   const hot = goal > 0 && weekSess.length >= goal;
   h += `<section class="card wk${hot ? ' hot' : ''}"><div class="wk-top"><div><div class="eyebrow">Meta da semana</div>${hot ? `<div class="wk-fire">${flameBig()}<div><div class="wk-n"><b>${weekSess.length}</b><span>/${goal}</span></div><div class="wk-fl">semana em chamas</div></div></div>` : `<div class="wk-n"><b>${weekSess.length}</b><span>/${goal}</span></div>`}</div><p class="wk-hint">${hint}</p></div>
     <div class="wk-bars">${days.map(d => { const k = isoDate(d); const l = byDate[k] || []; const pw = !l.length && k >= td ? scheduledOn(r, d) : null; const cls = [k === td ? 'today' : '', l.length ? 'on' : '', l.length > 1 ? 'two' : '', k > td ? 'fut' : '', pw ? 'plan' : ''].join(' '); return `<div class="wb ${cls}" style="--pc:${l.length ? col(l[0].cor) : pw ? col(pw.cor) : 'transparent'};--pc2:${l[1] ? col(l[1].cor) : 'transparent'}" title="${l.length ? l.map(s => esc(s.wname)).join(', ') : pw ? 'Planejado: ' + esc(pw.nome) : ''}"><i></i>${'STQQSSD'[(d.getDay() + 6) % 7]}</div>`; }).join('')}</div></section>
-  ${typeof waterCard === 'function' ? waterCard('home') : ''}
   <section class="strip"><div class="ac"><b>${streak}</b><span>${streak === 1 ? 'semana seguida' : 'semanas seguidas'}</span></div><div><b>${monthCount}</b><span>${monthCount === 1 ? 'treino' : 'treinos'} em ${MESL[now.getMonth()].toLowerCase()}</span></div><div><b>${weekVol >= 10000 ? fmtN(Math.round(weekVol / 100) / 10) : fmtInt(weekVol)}<small>${weekVol >= 10000 ? 't' : 'kg'}</small></b><span>volume na semana</span></div></section>`;
   const last = D[0];
   if (last){

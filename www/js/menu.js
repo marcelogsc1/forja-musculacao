@@ -5,12 +5,12 @@
    Sugestões educativas; não substituem nutricionista. */
 
 const MEALS = {
-  cafe: {t: 'Café da manhã', kc: .24, pw: 1},
-  lm: {t: 'Lanche da manhã', kc: .10, pw: .7},
-  alm: {t: 'Almoço', kc: .30, pw: 1.2},
-  lt: {t: 'Lanche da tarde', kc: .13, pw: .8},
-  jan: {t: 'Jantar', kc: .25, pw: 1.2},
-  ceia: {t: 'Ceia', kc: .08, pw: .8}
+  cafe: {t: 'Café da manhã', sh: 'Café', kc: .24, pw: 1},
+  lm: {t: 'Lanche da manhã', sh: 'Lanche manhã', kc: .10, pw: .7},
+  alm: {t: 'Almoço', sh: 'Almoço', kc: .30, pw: 1.2},
+  lt: {t: 'Lanche da tarde', sh: 'Lanche tarde', kc: .13, pw: .8},
+  jan: {t: 'Jantar', sh: 'Jantar', kc: .25, pw: 1.2},
+  ceia: {t: 'Ceia', sh: 'Ceia', kc: .08, pw: .8}
 };
 const MN_STYLES = [['trad', 'Tradicional', 'Arroz e feijão no almoço e no jantar'], ['prat', 'Prático', 'Pouco preparo, fácil de levar em marmita'], ['var', 'Variado', 'Mais alimentos diferentes ao longo da semana']];
 const MN_DIETS = [['oni', 'Como de tudo'], ['semver', 'Sem carne vermelha'], ['pesc', 'Pescetariana'], ['veg', 'Vegetariana'], ['vegan', 'Vegana']];
@@ -22,6 +22,7 @@ const MAIN = ['alm', 'jan'];
 const MN_GROUPS = [['Proteínas', ['prot', 'bprot']], ['Carboidratos', ['base', 'bcarb']], ['Feijões', ['leg']], ['Frutas', ['fruit']], ['Saladas e legumes', ['salad', 'cooked']], ['Gorduras, castanhas e outros', ['fat', 'sweet', 'drink']]];
 const MN_RANGE = [['basic', 'Básicos', 'O que tem em qualquer mercado'], ['mid', 'Equilibrado', 'Básicos e alguns diferentes'], ['wide', 'Bem variado', 'Inclui os menos comuns']];
 /* o básico do mercado brasileiro: fácil de achar e de preparar */
+const VEG_BASIC = new Set(['tofu', 'sojapo', 'lentilha']);
 const MN_COMMON = new Set(['arroz', 'batata', 'batdoce', 'mandioca', 'macarrao', 'cuscuz', 'fcarioca', 'fpreto', 'frango', 'coxa', 'patinho', 'moida', 'musculo', 'ovo', 'atum', 'sardinha', 'paof', 'paoi', 'aveia', 'tapioca', 'torrada', 'iogurte', 'minas', 'mussarela', 'requeijao', 'presunto', 'leitepo', 'banana', 'maca', 'mamao', 'laranja', 'melancia', 'goiaba', 'tangerina', 'abacaxi', 'alface', 'tomate', 'pepino', 'cenoura', 'repolho', 'abobrinha', 'abobora', 'chuchu', 'beterraba', 'couve', 'cenourac', 'brocolis', 'azeite', 'amendoim', 'manteiga', 'mel', 'cafe']);
 
 /* Modelos de refeição (v4.29): cada um é um prato ou lanche conhecido, com nome. Os alimentos de cada vaga combinam
@@ -67,7 +68,33 @@ function wheyMeals(keys, ts, w){ const d = w && w.doses ? 1 : 0; if (!d) return 
   const first = ts.pos && keys.includes(ts.pos) ? ts.pos : keys.includes('lt') ? 'lt' : keys.includes('lm') ? 'lm' : keys[keys.length - 1];
   if (d < 2) return [first]; const second = ['lm', 'lt', 'cafe', 'ceia'].find(k => keys.includes(k) && k !== first) || keys.find(k => k !== first); return second ? [first, second] : [first]; }
 /* nome do prato de uma refeição já montada */
-function dishName(m){ const t = TPL.find(x => x.id === m.t); if (!t || !t.nm) return ''; try { return t.nm(m.it) || ''; } catch (e) { return ''; } }
+function dishName(m){ const t = TPL.find(x => x.id === m.t); if (!t || !t.nm) return genericDish(m.it); try { return t.nm(m.it) || ''; } catch (e) { return ''; } }
+/* v4.44: depois de trocar um item, o prato pode virar outro (tapioca com queijo → pão com queijo). Quando nenhum modelo
+   descreve a combinação, o nome sai dos próprios itens. */
+function genericDish(it){
+  const f = rs => itF(it.filter(i => i.r !== 'supl'), rs); const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+  const p = f(['prot']), b = f(['base']), l = f(['leg']), bc = f(['bcarb']), bp = it.find(i => i.r === 'bprot' && i.nt !== 'no café'), fr = f(['fruit']);
+  let n = p && b ? `${kw0(p)} com ${kw0(b)}${l ? ` e ${kw0(l)}` : ''}` : bc && bp ? `${kw0(bc)} com ${kw0(bp.f)}` : bp && fr ? `${kw0(bp.f)} com ${kw0(fr)}` : bc && fr ? `${kw0(bc)} com ${kw0(fr)}` : '';
+  return n ? withCafe(cap(n), it) : '';
+}
+/* qual modelo de prato descreve estes itens (o atual primeiro). Cada item precisa caber numa vaga (respeitando from e n),
+   e as vagas centrais do modelo (carboidrato, proteína, feijão, fruta) precisam estar preenchidas.
+   Itens que o montador acrescenta por fora (whey, o ovo de reforço no prato principal) não contam. */
+const CORE_R = ['base', 'bcarb', 'prot', 'bprot', 'leg', 'fruit'];
+function tplMatch(mk, items, cur){
+  const fits = t => {
+    if (!t.at.includes(mk)) return null;
+    const sl = t.s.filter(x => !x.only || x.only.includes(mk)); const cap = sl.map(x => x.n || 1); const pos = [];
+    const pr = items.filter(z => z.r === 'prot'); const last = pr[pr.length - 1]; /* o reforço é sempre a última proteína */
+    const boost = t.main && pr.length > 1 && BOOST.main.includes(last.f) ? last : null;
+    const its = items.filter(i => i.r !== 'supl' && i !== boost);
+    const go = j => { if (j === its.length) return sl.every((x, q) => cap[q] < (x.n || 1) || x.opt || x.cut || x.vegOnly || x.fix || !CORE_R.includes(x.r));
+      for (let q = 0; q < sl.length; q++){ const x = sl[q]; if (!cap[q] || x.r !== its[j].r || (x.from && !x.from.includes(its[j].f))) continue; cap[q]--; pos[j] = x; if (go(j + 1)) return true; cap[q]++; } return false; };
+    return go(0) ? {t, slot: new Map(its.map((i, j) => [i, pos[j]]))} : null;
+  };
+  const c = cur && TPL.find(x => x.id === cur); const a = c && fits(c); if (a) return a;
+  for (const t of TPL){ if (t === c) continue; const r = fits(t); if (r) return r; } return null;
+}
 const ROLE_D = {base: 140, leg: 140, prot: 120, bcarb: 50, bprot: 70, fruit: 120, salad: 40, cooked: 90, fat: 8, sweet: 10, drink: 200};
 const LEVER = {base: 'c', bcarb: 'c', fruit: 'k', sweet: 'c', leg: 'k', prot: 'p', bprot: 'p', fat: 'f', salad: 'd', cooked: 'd', drink: 'd'};
 
@@ -265,13 +292,22 @@ function menuCtx(cfg, o, res){
   const fp = cfg.fp || {}; (fp.like || []).forEach(k => FOODS[k] && o.like.add(k)); (fp.no || []).forEach(k => FOODS[k] && o.no.add(k)); const range = cfg.range || 'mid';
   const ex = new Set([...(DIET_EX[o.diet || cfg.diet] || []), ...o.ex]);
   const vg = ['veg', 'vegan'].includes(o.diet || cfg.diet);
-  const ok = k => { const F = FOODS[k]; if (o.no.has(k)) return false; if (range === 'basic' && !MN_COMMON.has(k) && !o.like.has(k)) return false; if (o.noFruit && F.r.includes('fruit')) return false; if (o.noCooked && F.r.includes('cooked')) return false; if (!vg && k === 'tofu' && !o.like.has(k)) return false; if (!vg && k === 'sojapo' && !o.like.has(k) && !ex.has('lac')) return false; if (F.tg.some(t => ex.has(t))) return false; if (ex.has('glu') && k === 'aveia') return false; if (ex.has('cafe') && k === 'cafe') return false; return true; };
+  /* no vegetariano e no vegano, tofu, proteína de soja e lentilha são o básico: sem eles, a faixa "Básicos" deixava
+     café, almoço e jantar sem nenhuma proteína possível (refeições vazias) */
+  const basicExtra = vg ? VEG_BASIC : null;
+  const ok = k => { const F = FOODS[k]; if (o.no.has(k)) return false; if (range === 'basic' && !MN_COMMON.has(k) && !o.like.has(k) && !(basicExtra && basicExtra.has(k))) return false; if (o.noFruit && F.r.includes('fruit')) return false; if (o.noCooked && F.r.includes('cooked')) return false; if (!vg && k === 'tofu' && !o.like.has(k)) return false; if (!vg && k === 'sojapo' && !o.like.has(k) && !ex.has('lac')) return false; if (F.tg.some(t => ex.has(t))) return false; if (ex.has('glu') && k === 'aveia') return false; if (ex.has('cafe') && k === 'cafe') return false; return true; };
   const diet = o.diet || cfg.diet; const goal = (ST.prefs.plan || {}).goal || 'maint';
-  return {cfg, o, res, ex, ok, diet, goal, range, style: o.prat ? 'prat' : o.style || cfg.style, din: o.din || cfg.din || 'prato', veg: diet === 'veg' || diet === 'vegan'};
+  /* papéis com preferência marcada: nesses, o que a pessoa escolheu tem prioridade sobre o resto (v4.44) */
+  const likeR = new Set(); o.like.forEach(k => FOODS[k] && ok(k) && FOODS[k].r.forEach(r => likeR.add(r)));
+  return {cfg, o, res, ex, ok, diet, goal, range, likeR, style: o.prat ? 'prat' : o.style || cfg.style, din: o.din || cfg.din || 'prato', veg: diet === 'veg' || diet === 'vegan'};
 }
+/* v4.44: preferência pesa de verdade. O preferido vale 10 vezes mais e, no papel em que há preferência
+   (proteína do almoço, carboidrato do lanche...), o que não foi marcado vale metade. A repetição também pesa
+   menos para o preferido: ele pode voltar em vários dias, que é o que a pessoa pediu ao marcar. */
+const LIKE_W = 10, LIKE_OTHERS = .3;
 function weightOf(k, r, cx, used, mealUsed, dayU){
-  const F = FOODS[k]; let w = 1;
-  if (cx.o.like.has(k)) w *= 3.5;
+  const F = FOODS[k]; let w = 1; const liked = cx.o.like.has(k);
+  if (liked) w *= LIKE_W; else if (cx.likeR && cx.likeR.has(r)) w *= LIKE_OTHERS;
   if (cx.goal === 'cut'){ if (F.tg.includes('magro')) w *= 1.8; if (r === 'prot' && F.p > 15 && F.f / F.p > .35) w *= .45; /* carnes gordas deixam pouco espaço para proteína no déficit */ if (F.tg.includes('denso')) w *= .6; if (r === 'fruit' && F.k < 50) w *= 1.5; }
   if (cx.goal === 'gain'){ if (F.tg.includes('denso')) w *= 1.8; if (F.tg.includes('magro')) w *= .8; }
   if (cx.style === 'prat' && F.tg.includes('pratico')) w *= 2;
@@ -282,9 +318,11 @@ function weightOf(k, r, cx, used, mealUsed, dayU){
   if (k === 'arroz' && cx.style === 'trad') w *= 1.6;
   if ((k === 'tofu' || k === 'sojapo') && !cx.veg && !cx.o.like.has(k)) w *= .12;
   if (k === 'clara' && cx.goal !== 'cut') w *= .4;
-  const u = used[k] || 0; w *= Math.pow(['salad', 'cooked', 'drink', 'fat'].includes(r) ? .6 : ['base', 'leg'].includes(r) && cx.style === 'trad' ? .8 : .4, u);
+  const u = used[k] || 0; w *= Math.pow(liked ? .85 : ['salad', 'cooked', 'drink', 'fat'].includes(r) ? .6 : ['base', 'leg'].includes(r) && cx.style === 'trad' ? .8 : .4, u);
   if (mealUsed.has(k)) w *= .01;
-  if (dayU && (r === 'prot' || r === 'bprot' || r === 'fruit')) w *= Math.pow(r === 'fruit' ? .2 : .06, dayU.get(k) || 0);
+  const du = dayU ? dayU.get(k) || 0 : 0;
+  if (du && (r === 'prot' || r === 'bprot' || r === 'fruit')) w *= Math.pow(liked ? (r === 'fruit' ? .5 : .12) : r === 'fruit' ? .2 : .06, du) * (liked && du > 1 && r !== 'fruit' ? .05 : 1); /* preferido: até duas vezes no dia; a terceira, só se não houver outro jeito */
+  if (du && r === 'bcarb') w *= Math.pow(liked ? .3 : .5, du); /* o mesmo pão ou a mesma tapioca duas vezes no dia, só às vezes */
   return w;
 }
 function pickW(cands, R){ const tot = cands.reduce((a, b) => a + b[1], 0); if (!tot) return null; let x = R() * tot; for (const [k, w] of cands){ x -= w; if (x <= 0) return k; } return cands[cands.length - 1][0]; }
@@ -299,7 +337,7 @@ function tplCap(t, mk, cx){
   }
   return k;
 }
-function tplFor(mk, cx, R, used, ts, avoid, tk){
+function tplFor(mk, cx, R, used, ts, avoid, tk, dayU){
   let L = TPL.filter(t => t.at.includes(mk));
   if (mk === 'jan'){ if (cx.din === 'lanche') L = L.filter(t => t.dn); else if (cx.din !== 'misto') L = L.filter(t => !t.dn); }
   if (MAIN.includes(mk) && !(mk === 'jan' && cx.din === 'lanche')){
@@ -313,10 +351,21 @@ function tplFor(mk, cx, R, used, ts, avoid, tk){
     if (MAIN.includes(mk)){ if (cx.style === 'trad') w = t.id === 'pf' ? (mk === 'alm' ? 1 : 3) : 1; if (cx.style === 'var') w = t.id === 'pf' ? 1.6 : 1; if (mk === 'jan' && (cx.o.light || cx.goal === 'cut') && t.id === 'leve') w *= 2.5; if (t.dn) w = cx.din === 'misto' ? 2.2 : 1; if (t.id === 'sand' && cx.din === 'lanche') w *= 1.5; }
     else { if (mk === 'cafe' && ['paoovo', 'paoqj', 'tap', 'cuscuz'].includes(t.id)) w = 1.8; if (mk === 'ceia' && ['iog', 'ricota', 'mingau'].includes(t.id)) w = 1.6; if (ts.pre === mk) w *= t.pre ? 2 : .35; if (cx.style === 'prat' && ['cuscuz', 'tap', 'panq', 'mingau'].includes(t.id)) w *= .5; }
     if (cx.o.likeDish.has(t.id)) w *= 6;
+    /* v4.44: prato que leva um alimento preferido numa vaga própria (tapioca na tapioca, cuscuz no cuscuz) ganha chance;
+       vagas abertas (qualquer proteína) não contam, porque o preferido entra nelas pelo peso do alimento */
+    const [lk, miss] = likedSlots(t, mk, cx, dayU); if (lk) w *= Math.min(24, Math.pow(6, lk)); if (miss) w *= Math.pow(.5, miss);
     if (tk){ const cap = tplCap(t, mk, cx); if (cap < tk) w *= Math.pow(Math.max(.05, cap / tk), 4); }
-    w *= Math.pow(cx.o.likeDish.has(t.id) ? .85 : .5, used['tpl:' + t.id] || 0); if (avoid && t.id === avoid) w *= .05; return [t, w]; });
+    w *= Math.pow(cx.o.likeDish.has(t.id) || lk ? .8 : .5, used['tpl:' + t.id] || 0); if (avoid && t.id === avoid) w *= .05; return [t, w]; });
   return pickW(ws, R);
 }
+/* vagas restritas do prato com algum alimento preferido (lk) e vagas restritas de um papel com preferência,
+   mas sem nenhum preferido entre as opções (miss) */
+function likedSlots(t, mk, cx, dayU){ let lk = 0, miss = 0; if (!cx.o.like.size) return [0, 0];
+  for (const sl of t.s){ if (!sl.from || sl.opt || sl.fix || (sl.only && !sl.only.includes(mk))) continue;
+    const L = sl.from.filter(k => cx.o.like.has(k) && cx.ok(k));
+    if (L.some(k => !dayU || !dayU.get(k))) lk++; /* preferido ainda não usado hoje */
+    else if (!L.length && cx.likeR.has(sl.r)) miss++; } /* preferidos já usados hoje: vaga neutra */
+  return [lk, miss]; }
 function slotPool(sl, cx){ return (sl.from || Object.keys(FOODS).filter(k => FOODS[k].r.includes(sl.r))).filter(k => FOODS[k] && cx.ok(k)); }
 function tplOk(t, mk, cx){ return t.s.every(sl => sl.opt || (sl.only && !sl.only.includes(mk)) || (sl.vegOnly && !cx.veg) || (sl.r === 'salad' && cx.o.noSalad) || (sl.r === 'cooked' && cx.o.noCooked) || slotPool(sl, cx).length); }
 /* v4.29: reforço de proteína só onde faz sentido no prato (um ovo no prato feito, tofu no vegetariano). Nos lanches, nada de item avulso:
@@ -325,7 +374,7 @@ const BOOST = {main: ['ovo', 'tofu']};
 function buildMeal(mk, cx, R, used, ts, tgt, avoid, dayU = new Map()){
   const wh = (cx.wm || []).includes(mk); if (wh){ const W = macOf([{f: 'whey', g: 30}]); tgt = {p: Math.max(0, tgt.p - W.p), c: Math.max(0, tgt.c - W.c), f: tgt.f, k: Math.max(0, tgt.k - W.k)}; }
   const done = m => { if (wh) m.it.push({f: 'whey', g: 30, d: 30, r: 'supl', x: 1, hi: 30, lo: 30, nt: 'com água ou no leite'}); return m; };
-  const tpl = tplFor(mk, cx, R, used, ts, avoid, tgt.k); if (!tpl) return done({k: mk, t: null, it: []});
+  const tpl = tplFor(mk, cx, R, used, ts, avoid, tgt.k, dayU); if (!tpl) return done({k: mk, t: null, it: []});
   used['tpl:' + tpl.id] = (used['tpl:' + tpl.id] || 0) + 1;
   const items = []; const mu = new Set(); const pre = ts.pre === mk;
   for (const sl of tpl.s){
@@ -363,7 +412,9 @@ function genMenu(cfg, res, seed, nDays = MN_DAYS){
   const keys = mealKeys(o.meals || cfg.n, o.skipBf); const ts = trainSlots(keys, o.train || cfg.train, o.fastTrain); cx.wm = wheyMeals(keys, ts, cfg.whey);
   const T = menuTargets(res, o); const MT = mealTargets(keys, T, ts, o); MN_SCALE = Math.min(1.7, Math.max(1, T.k / 2000)); MN_GAIN = cx.goal === 'gain';
   const R = rng(seed); const used = {}; const days = [];
-  for (let d = 0; d < nDays; d++){
+  /* um dia de cardápio; como os sorteios às vezes juntam alimentos de pouca proteína (o tofu preferido de quem come
+     de tudo, por exemplo), o dia é sorteado até 3 vezes e fica o que chega mais perto das metas (v4.44) */
+  const makeDay = () => {
     const meals = []; let lunchProt = null; const dayU = new Map();
     for (const mk of keys){
       let m = buildMeal(mk, cx, R, used, ts, MT[mk], null, dayU);
@@ -373,7 +424,17 @@ function genMenu(cfg, res, seed, nDays = MN_DAYS){
       if (mk === 'alm'){ const p = m.it.find(i => i.r === 'prot'); lunchProt = p && m.t !== 'massa' ? p.f : null; } // molho do macarrão não vira a proteína da marmita
       meals.push(m);
     }
-    solveDay(meals, T, MT); days.push({meals: meals.map(slim)});
+    solveDay(meals, T, MT); return meals;
+  };
+  const reset = src => { for (const k in used) delete used[k]; Object.assign(used, src); };
+  for (let d = 0; d < nDays; d++){
+    const u0 = {...used}; let best = null;
+    for (let a = 0; a < 3 && !(best && best.ok); a++){
+      reset(u0); const meals = makeDay(); const s = macOf(meals.flatMap(m => m.it));
+      const pGap = Math.max(0, T.p - s.p) / T.p, kErr = Math.abs(s.k - T.k) / T.k;
+      const sc = pGap + kErr / 2; if (!best || sc < best.sc) best = {meals, sc, ok: pGap < .08 && kErr < .08, used: {...used}};
+    }
+    reset(best.used); days.push({meals: best.meals.map(slim)});
   }
   return {days, keys, ts, T: {p: Math.round(T.p), c: Math.round(T.c), f: Math.round(T.f), k: Math.round(T.k)}};
 }
@@ -427,12 +488,13 @@ function menuView(){
   const cfgTxt = [`${M.keys.length} refeições`, (MN_STYLES.find(x => x[0] === (o.prat ? 'prat' : o.style || M.style)) || [])[1], (o.din || M.din) === 'lanche' ? 'jantar tipo lanche' : (o.din || M.din) === 'misto' ? 'jantar alterna' : null, (MN_DIETS.find(x => x[0] === (o.diet || M.diet)) || [])[1], M.train && M.train !== 'none' ? `treino ${({manha: 'de manhã', tarde: 'à tarde', noite: 'à noite'})[o.train || M.train]}` : null, M.whey && M.whey.doses ? 'com whey' : null].filter(Boolean).join(' · ');
   const shortP = s.p < M.T.p * .9;
   const upd = changed ? `<button class="mn-upd" data-act="mn-resolve">${I.info}<span><b>Seu plano mudou.</b> Ajustar as porções para ${fmtK(T.k)} kcal</span>${I.chev}</button>` : '';
-  if (!UI.mnOpen){ /* minimizado: um resumo, e o toque abre tudo */
-    const names = day.meals.map(m => MEALS[m.k].t.replace(' da manhã', '').replace(' da tarde', '').replace('Lanche', 'Lanche'));
-    return `<section class="mn-card mn-mini"><button class="mn-mini-b" data-act="mn-toggle" aria-expanded="false"><div class="row between"><span class="eyebrow">Cardápios sugeridos</span>${I.down}</div>
-      <h3>${M.days.length} cardápios prontos</h3><p>${esc(cfgTxt)}</p>
-      <div class="mn-mini-m">${names.map(n => `<span>${esc(n)}</span>`).join('')}</div>
-      <div class="mn-mini-f"><span class="mono">~${fmtK(M.T.k)} kcal · ${M.T.p} g de proteína por dia</span><b>Ver cardápios</b></div></button>${upd}</section>`;
+  if (!UI.mnOpen){ /* minimizado (v4.44): cartão de destaque, com os pratos do cardápio do dia; o toque abre tudo */
+    const dishes = day.meals.map(m => [MEALS[m.k].sh, dishName(m)]).filter(x => x[1]);
+    return `<section class="mn-card mn-mini mn-hero"><button class="mn-mini-b" data-act="mn-toggle" aria-expanded="false"><i class="glow" aria-hidden="true"></i><div class="row between"><span class="eyebrow">Cardápios sugeridos</span>${I.down}</div>
+      <h3>${M.days.length} cardápios prontos para você</h3>
+      <ul class="mn-mini-d">${dishes.map(([t, n]) => `<li><span>${esc(t)}</span><b>${esc(n)}</b></li>`).join('')}</ul>
+      <div class="mn-mini-f"><span class="mono">Cardápio ${di + 1} de ${M.days.length} · ~${fmtK(M.T.k)} kcal · ${M.T.p} g de proteína</span></div>
+      <span class="btn primary block mn-mini-go">Ver cardápios</span></button>${upd}</section>`;
   }
   let h = `<section class="mn-card"><div class="row between"><button class="mn-min" data-act="mn-toggle" aria-expanded="true"><span class="eyebrow">Cardápios sugeridos</span>${I.down}</button><div class="seg mini mn-unit" role="group" aria-label="Unidade das porções"><button data-act="mn-unit" data-v="cas" aria-pressed="${unit === 'cas'}">Medidas</button><button data-act="mn-unit" data-v="g" aria-pressed="${unit === 'g'}">Gramas</button></div></div>
     <button class="mn-cfg" data-act="mn-setup"><span class="grow">${esc(cfgTxt)}${o.log.length ? `<em>${o.log.length} ${o.log.length === 1 ? 'preferência' : 'preferências'}</em>` : ''}</span>${I.edit}</button>
@@ -483,15 +545,16 @@ function tipsView(){
    Tudo de comer e beber num lugar só, com aba própria no menu (antes ficava dentro de Corpo):
    o plano do dia (calorias e macros), a água, os cardápios e as dicas com base científica.
    Com plano: o cartão do dia abre a aba, porque é a referência para o resto. Sem plano: o assistente
-   vem primeiro, já que cardápio e proteína dependem dele. */
+   vem primeiro, já que cardápio e proteína dependem dele. Depois vêm os cardápios, a água e as dicas. */
 function vNutri(){
   const res = planRes(); const pl = ST.prefs.plan; const now = new Date();
   /* o objetivo já aparece no cartão do plano; no topo fica a data, como em Metas */
   const head = `<section class="nt-head"><span class="eyebrow">${DIAS[now.getDay()]}, ${fmtD(today())}</span><h1 class="display h1">Nutrição</h1>
     <p class="ink2 body-lead">Quanto comer, o que comer e quanta água beber, ajustados ao seu treino e ao seu peso.</p></section>`;
   const plan = `<section class="nt-sec">${planSummaryRow(res ? 'profile' : pl ? 'body' : 'tab')}</section>`;
-  const water = typeof waterCard === 'function' ? `<div class="nt-sec">${waterCard('body')}</div>` : '';
-  return `${head}${plan}${water}<section class="nt-sec">${menuView()}</section>${tipsView()}`;
+  /* v4.44: a água vem depois dos cardápios e em versão compacta; plano e cardápios são o centro da aba */
+  const water = typeof waterCard === 'function' ? `<div class="nt-sec">${waterCard()}</div>` : '';
+  return `${head}${plan}<section class="nt-sec">${menuView()}</section>${water}${tipsView()}`;
 }
 
 /* ---------- folha de configuração ---------- */
@@ -585,22 +648,28 @@ function swapGrams(from, to, g, r){
 A['mn-swap'] = el => {
   const M = ST.prefs.menu; const res = planRes(); if (!M) return; const di = M.day || 0; const mi = +el.dataset.m, ii = +el.dataset.i; const meal = M.days[di].meals[mi]; const it = meal.it[ii];
   const o = parseMenuObs(M.obs); const cx = menuCtx(M, o, res || {}); const unit = M.unit || 'cas'; const lv = LEVER[it.r] || 'k';
-  const inMeal = new Set(meal.it.map(x => x.f));
-  /* v4.29: a troca fica dentro do prato (no pão com queijo, outro queijo; no prato feito, outra mistura) */
-  const tp = TPL.find(t => t.id === meal.t); const sl = tp && tp.s.find(x => x.r === it.r && (!x.from || x.from.includes(it.f)));
-  const allowed = sl && sl.from && !tp.main ? new Set(sl.from) : null;
-  const cands = Object.keys(FOODS).filter(k => k !== it.f && !inMeal.has(k) && FOODS[k].r.includes(it.r) && cx.ok(k) && (!allowed || allowed.has(k))).map(k => { const g = swapGrams(it.f, k, it.g, it.r); const m = macOf([{f: k, g}]); return {k, g, m}; });
-  const cur = macOf([it]); cands.sort((x, y) => (cx.o.like.has(y.k) - cx.o.like.has(x.k)) || Math.abs(x.m.k - cur.k) - Math.abs(y.m.k - cur.k)); const what = {p: 'a mesma proteína', c: 'o mesmo carboidrato', f: 'a mesma gordura', k: 'as mesmas calorias', d: 'uma porção equivalente'}[lv];
+  const inMeal = new Set(meal.it.map(x => x.f)); const nm0 = dishName(meal);
+  /* v4.44: troca de um item por qualquer alimento do mesmo papel (antes só valiam os do próprio prato, e muitos pratos
+     ficavam sem opção). Primeiro vêm as trocas que mantêm o prato; depois as que mudam o prato, com o nome novo. */
+  const cands = Object.keys(FOODS).filter(k => k !== it.f && !inMeal.has(k) && FOODS[k].r.includes(it.r) && cx.ok(k)).map(k => {
+    const g = swapGrams(it.f, k, it.g, it.r); const m = macOf([{f: k, g}]); const its = meal.it.map((x, j) => j === ii ? {...x, f: k, g} : x);
+    const mt = tplMatch(meal.k, its, meal.t); const nm = dishName({t: mt ? mt.t.id : null, it: its});
+    return {k, g, m, same: !!mt && mt.t.id === meal.t, nm}; });
+  const cur = macOf([it]); const ord = (x, y) => (cx.o.like.has(y.k) - cx.o.like.has(x.k)) || Math.abs(x.m.k - cur.k) - Math.abs(y.m.k - cur.k);
+  const same = cands.filter(c => c.same).sort(ord), other = cands.filter(c => !c.same).sort(ord);
+  const what = {p: 'a mesma proteína', c: 'o mesmo carboidrato', f: 'a mesma gordura', k: 'as mesmas calorias', d: 'uma porção equivalente'}[lv];
   UI.sheet = {kind: 'mnswap', di, mi, ii};
   const a0 = amountTxt(it.f, it.g, unit);
-  UI.sheet.cands = cands.slice(0, 1).map(c => c.k);
-  /* v4.29: também dá para trocar o prato inteiro, escolhendo entre outros pratos que cabem na refeição */
   const alts = res ? mealAlts(M, di, mi, 3) : []; UI.sheet.alts = alts;
+  const row = c => { const a = amountTxt(c.k, c.g, unit); const dk = Math.round(c.m.k - cur.k);
+    return `<button class="mn-swi" data-act="mn-swap-do" data-f="${c.k}" data-g="${c.g}"><span class="grow"><b>${esc(FOODS[c.k].n)}${cx.o.like.has(c.k) ? ' <i class="mn-lk">preferido</i>' : ''}</b><span>${esc(a.q)}${a.sub ? ` · ${esc(a.sub)}` : ''}</span>${!c.same && c.nm && c.nm !== nm0 ? `<span class="mn-vira">vira ${esc(c.nm.charAt(0).toLowerCase() + c.nm.slice(1))}</span>` : ''}</span><em class="mono ${Math.abs(dk) < 25 ? '' : dk > 0 ? 'up' : 'dn'}">${dk === 0 ? '=' : (dk > 0 ? '+' : '−') + Math.abs(dk)} kcal</em></button>`; };
+  const list = (L, n) => L.slice(0, n).map(row).join('') + (L.length > n ? `<details class="mn-more"><summary>Mais ${L.length - n} ${L.length - n === 1 ? 'opção' : 'opções'}</summary><div class="mn-swl">${L.slice(n).map(row).join('')}</div></details>` : '');
   openSheet(`${sheetHead(MEALS[meal.k].t, 'Trocar ' + FOODS[it.f].n.toLowerCase())}
     <p class="small ink2" style="margin:8px 0 0">Agora: <b>${esc(a0.q)}</b>${a0.sub ? ` (${esc(a0.sub)})` : ''}, ${fmtK(cur.k)} kcal.</p>
-    ${cands.length ? `<div class="eyebrow" style="margin-top:16px">Trocar só este item</div><p class="tiny muted" style="margin:2px 0 0">Com ${what}.</p>` : ''}
-    <div class="mn-swl">${cands.length ? cands.map((c, ci) => { const more = ci === 5 ? `<details class="mn-more"><summary>Mais ${cands.length - 5} opções</summary><div class="mn-swl">` : ''; const a = amountTxt(c.k, c.g, unit); const dk = Math.round(c.m.k - cur.k); return `<button class="mn-swi" data-act="mn-swap-do" data-f="${c.k}" data-g="${c.g}"><span class="grow"><b>${esc(FOODS[c.k].n)}</b><span>${esc(a.q)}${a.sub ? ` · ${esc(a.sub)}` : ''}</span></span><em class="mono ${Math.abs(dk) < 25 ? '' : dk > 0 ? 'up' : 'dn'}">${dk === 0 ? '=' : (dk > 0 ? '+' : '−') + Math.abs(dk)} kcal</em></button>`.replace(/^/, more); }).join('') + (cands.length > 5 ? '</div></details>' : '') : ''}</div>
-    ${alts.length ? `<div class="eyebrow" style="margin-top:18px">${cands.length ? 'Ou trocar o prato' : 'Trocar o prato'}</div><div class="mn-swl">${alts.map((m, x) => { const q = macOf(m.it); return `<button class="mn-swi" data-act="mn-dish-do" data-x="${x}"><span class="grow"><b>${esc(dishName(m) || MEALS[m.k].t)}</b><span>${esc(m.it.map(i => kw0(i.f)).slice(0, 4).join(', '))}</span></span><em class="mono">${fmtK(q.k)} kcal</em></button>`; }).join('')}</div>` : ''}
+    ${cands.length ? `<div class="eyebrow" style="margin-top:16px">Trocar só este item</div><p class="tiny muted" style="margin:2px 0 0">A porção muda para manter ${what}; o resto da refeição fica igual.</p>` : ''}
+    ${same.length ? `<div class="mn-swg">${nm0 ? `No mesmo prato` : 'Opções'}</div><div class="mn-swl">${list(same, 4)}</div>` : ''}
+    ${other.length ? `<div class="mn-swg">${same.length ? 'Outras opções' : 'Opções'}</div><div class="mn-swl">${list(other, same.length ? 3 : 5)}</div>` : ''}
+    ${alts.length ? `<div class="eyebrow" style="margin-top:18px">${cands.length ? 'Ou trocar o prato inteiro' : 'Trocar o prato'}</div><div class="mn-swl">${alts.map((m, x) => { const q = macOf(m.it); return `<button class="mn-swi" data-act="mn-dish-do" data-x="${x}"><span class="grow"><b>${esc(dishName(m) || MEALS[m.k].t)}</b><span>${esc(m.it.map(i => kw0(i.f)).slice(0, 4).join(', '))}</span></span><em class="mono">${fmtK(q.k)} kcal</em></button>`; }).join('')}</div>` : ''}
     <button class="btn ghost block mn-dis" data-act="mn-dislike">${I.swap}Não gosto, trocar por outro</button>
     <p class="tiny muted" style="margin:6px 2px 0;text-align:center">O app escolhe a troca e não sugere mais ${esc(FOODS[it.f].n.toLowerCase())}.</p>`);
 };
@@ -630,8 +699,11 @@ A['mn-dislike'] = () => {
   saveState(); closeSheet(); render(); Platform.haptic('success'); toast(`${FOODS[k].n} trocado em ${n} ${n === 1 ? 'refeição' : 'refeições'}. Não aparece mais.`);
 };
 A['mn-swap-do'] = el => {
-  const s = UI.sheet; const M = ST.prefs.menu; if (!s || s.kind !== 'mnswap' || !M) return;
-  const it = M.days[s.di].meals[s.mi].it[s.ii]; it.f = el.dataset.f; it.g = +el.dataset.g;
+  const s = UI.sheet; const M = ST.prefs.menu; if (!s || s.kind !== 'mnswap' || !M) return; const f = el.dataset.f, g = +el.dataset.g; if (!FOODS[f] || !(g > 0)) return;
+  const meal = M.days[s.di].meals[s.mi]; const it = meal.it[s.ii]; it.f = f; it.g = g;
+  /* o prato pode ter mudado: assume o modelo que descreve a nova combinação, e a observação do item segue a vaga dele */
+  const mt = tplMatch(meal.k, meal.it, meal.t); meal.t = mt ? mt.t.id : null;
+  const sl = mt && mt.slot.get(it); if (sl && sl.nt) it.nt = sl.nt; else delete it.nt;
   saveState(); closeSheet(); render(); Platform.haptic('light');
 };
 document.addEventListener('input', ev => { const t = ev.target; if (t && t.id === 'mn-obs'){ if (UI.mnc) UI.mnc.obs = t.value; const p = $('#mn-obs-prev'); if (p) p.innerHTML = obsPreview(t.value); } });
