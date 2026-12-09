@@ -195,7 +195,7 @@ function planSummaryRow(where){
   const ck = planCheck(pl, res); const due = ck.state === 'adjust' && ck.due;
   if (where === 'body') return energyPanel(pl, res, 'body');
   const kP = res.p * 4, kF = res.f * 9, kC = res.c * 4, kT = kP + kF + kC || 1;
-  return `<button class="plan-card" data-act="plan-open"><div class="row between"><span class="eyebrow">Nutrição de hoje · ${OBJ[pl.goal].t}</span>${due ? '<span class="pill warn">Check-in pronto</span>' : ck.state === 'early' ? '' : '<span class="pill good">No ritmo</span>'}</div>
+  return `<button class="plan-card" data-act="plan-open"><div class="row between"><span class="eyebrow">Seu cálculo de calorias · ${OBJ[pl.goal].t}</span>${due ? '<span class="pill warn">Check-in pronto</span>' : ck.state === 'early' ? '' : '<span class="pill good">No ritmo</span>'}</div>
     <div class="pc-k"><b class="mono">${fmtK(res.kcal)}</b><span>kcal</span></div>
     <div class="macro-bar"><i style="--w:${kP / kT * 100}%;--mc:var(--c1)"></i><i style="--w:${kC / kT * 100}%;--mc:var(--c2)"></i><i style="--w:${kF / kT * 100}%;--mc:var(--c0)"></i></div>
     <div class="pc-m"><span style="--mc:var(--c1)"><b class="mono">${res.p}g</b> proteína</span><span style="--mc:var(--c2)"><b class="mono">${res.c}g</b> carbo</span><span style="--mc:var(--c0)"><b class="mono">${res.f}g</b> gordura</span></div></button>`;

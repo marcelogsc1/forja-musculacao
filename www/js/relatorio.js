@@ -138,14 +138,28 @@ function rpCalc(ed){ const C = rpCache(); return C.m[ed.id] || (C.m[ed.id] = rpC
 
 /* ---------- estado: visto, aplicado (prefs.rp, sincroniza) ---------- */
 function rpSt(){ const p = ST.prefs; if (!p.rp || typeof p.rp !== 'object') p.rp = {}; p.rp.seen = p.rp.seen || {}; p.rp.applied = p.rp.applied || {}; return p.rp; }
+/* v4.46: o que vai para a conta não cresce sem fim. As edições não ficam guardadas (são calculadas no aparelho a partir dos
+   treinos); só fica a marca de "visto" e de "aplicado" de cada uma. Passando de 60 marcas, as mais antigas viram uma data de
+   corte (cut): tudo o que começa antes dela conta como período passado. */
+const RP_KEEP = 40, RP_MAXK = 60;
+const rpIdSt = id => id.length === 8 ? id.slice(1) + '-01' : id.slice(1); /* 'm2026-11' → '2026-11-01'; 'w2026-11-01' → '2026-11-01' */
+const rpSeenV = (s, ed) => s.seen[ed.id] || (s.cut && ed.st < s.cut ? 'old' : '');
+function rpPrune(s){
+  const ks = Object.keys(s.seen); if (ks.length <= RP_MAXK) return;
+  const sorted = ks.sort((a, b) => rpIdSt(b).localeCompare(rpIdSt(a))); const cut = rpIdSt(sorted[RP_KEEP - 1]);
+  s.cut = s.cut && s.cut > cut ? s.cut : cut;
+  sorted.forEach(k => { if (rpIdSt(k) < s.cut) delete s.seen[k]; }); Object.keys(s.applied).forEach(k => { if (rpIdSt(k) < s.cut) delete s.applied[k]; });
+}
 /* primeira vez: chegam o último semanal e o último mensal; os mais antigos entram como período passado */
 function rpInit(){
   const s = rpSt(); if (s.init) return; if (Store.mode === 'api' && !Store.lastOk) return;
   const E = rpEds(); if (!E.length) return; const kw = rpLatest('w'), km = rpLatest('m');
-  E.forEach(e => { if (e !== kw && e !== km) s.seen[e.id] = 'old'; }); s.init = 1; saveState();
+  /* v4.46: as edições antigas viram período passado por uma data de corte, sem gravar uma marca para cada uma */
+  const keep = [kw, km].filter(Boolean); s.cut = keep.reduce((a, e) => !a || e.st < a ? e.st : a, '');
+  E.forEach(e => { if (!keep.includes(e) && e.st >= s.cut) s.seen[e.id] = 'old'; }); s.init = 1; saveState();
 }
-const rpUnseen = () => { if (!ST.prefs.rp || !ST.prefs.rp.init) return []; const s = rpSt(); return rpEds().filter(e => !s.seen[e.id]); };
-function rpSeenTxt(ed){ const v = rpSt().seen[ed.id]; return !v ? '' : v === 'old' ? 'Período passado' : `Visto em ${fmtD(v)}`; }
+const rpUnseen = () => { if (!ST.prefs.rp || !ST.prefs.rp.init) return []; const s = rpSt(); return rpEds().filter(e => !rpSeenV(s, e)); };
+function rpSeenTxt(ed){ const v = rpSeenV(rpSt(), ed); return !v ? '' : v === 'old' ? 'Período passado' : `Visto em ${fmtD(v)}`; }
 
 /* ---------- motor: diagnóstico e recomendações ---------- */
 const listJoin = L => L.length <= 1 ? (L[0] || '') : L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1];
@@ -359,8 +373,8 @@ function rpSpark(pts){ const mx = Math.max(...pts), mn = Math.min(...pts); const
 PAGES.report = {title: p => { const ed = p.id ? rpEd(p.id) : rpLatest('w'); return ed && ed.k === 'm' ? 'Relatório do mês' : 'Relatório da semana'; }, view: p => {
   const ed = (p.id && rpEd(p.id)) || rpLatest('w') || rpLatest('m');
   if (!ed) return `<section class="empty" style="margin-top:24px"><b>Seu primeiro relatório ainda vai chegar</b>O relatório da semana sai todo domingo às 8h, com pelo menos 2 treinos anotados na semana anterior.</section>`;
-  const S = rpSt(); const fresh = !S.seen[ed.id] || UI.rpReveal === ed.id;
-  if (!S.seen[ed.id]){ S.seen[ed.id] = today(); UI.rpReveal = ed.id; saveState(); setTimeout(() => { if (UI.rpReveal === ed.id) UI.rpReveal = null; }, 3000); }
+  const S = rpSt(); const fresh = !rpSeenV(S, ed) || UI.rpReveal === ed.id;
+  if (!rpSeenV(S, ed)){ S.seen[ed.id] = today(); rpPrune(S); UI.rpReveal = ed.id; saveState(); setTimeout(() => { if (UI.rpReveal === ed.id) UI.rpReveal = null; }, 3000); }
   const B = rpBuild(ed); const R = B.R; const monthly = ed.k === 'm';
   if (R.score == null) return `<section class="empty" style="margin-top:24px"><b>Poucos treinos neste período</b>O relatório precisa de pelo menos 2 treinos com séries anotadas.</section>`;
   const latest = rpLatest(ed.k) === ed; const [band, col] = RP_BAND(R.score);
@@ -430,20 +444,30 @@ function rpArrival(){
 function rpArchive(){
   rpInit(); const E = rpEds(); const S = rpSt();
   if (!E.length) return `<section class="empty" style="margin-top:18px"><b>Seu primeiro relatório ainda vai chegar</b>O relatório da semana sai todo domingo às 8h, e o do mês no dia 1º, quando houver pelo menos 2 treinos anotados no período.</section>`;
-  const item = ed => { const B = rpCalc(ed); const seen = !!S.seen[ed.id]; const sc = B.score; const [band, col] = sc != null ? RP_BAND(sc) : ['', 'var(--muted)'];
+  const item = ed => { const B = rpCalc(ed); const seen = !!rpSeenV(S, ed); const sc = B.score; const [band, col] = sc != null ? RP_BAND(sc) : ['', 'var(--muted)'];
     return `<button class="rp2-it" data-act="rp-open" data-id="${ed.id}"><span class="rp2-ir">${ring(seen ? sc || 0 : 0, 100, 46, 4, col)}<b class="num">${seen ? sc : '?'}</b></span><span class="grow"><b>${rpName(ed)}</b><small>${seen ? `${B.L.length} treinos · ${rpSeenTxt(ed)}` : `chegou ${DIAS[new Date(ed.iss).getDay()]}, ${fmtD(isoDate(new Date(ed.iss)))}`}</small></span>${seen ? `<span class="rp2-b" style="color:${col}">${band}</span>` : '<span class="rp2-new">Novo</span>'}</button>`; };
   const M = E.filter(e => e.k === 'm'), W = E.filter(e => e.k === 'w');
   const nm = new Date(); const nextM = new Date(nm.getFullYear(), nm.getMonth() + 1, 1); const nextW = addDays(weekStartOf(nm), 7);
   let h = `<section class="rp2-nx">${svg('M12 7v5l3 2M21 12a9 9 0 1 1-9-9')}<span>Próximo semanal: ${DIAS[0]}, ${fmtD(isoDate(nextW))}, às 8h. Próximo mensal: 1º de ${MESL[nextM.getMonth()].toLowerCase()}.</span></section>`;
   if (M.length) h += `<section class="card"><div class="eyebrow">Mensais</div><div class="rp2-list">${M.map(item).join('')}</div></section>`;
   if (W.length) h += `<section class="card"><div class="eyebrow">Semanais</div><div class="rp2-list">${W.slice(0, UI.rpMore ? 200 : 8).map(item).join('')}</div>${W.length > 8 && !UI.rpMore ? `<button class="btn ghost sm" style="margin-top:10px" data-act="rp-more">Ver mais ${W.length - 8}</button>` : ''}</section>`;
-  const WS = W.slice(0, 12).filter(e => S.seen[e.id] && rpCalc(e).score != null).reverse(); const ws = WS.map(e => rpCalc(e).score);
+  const WS = W.slice(0, 12).filter(e => rpSeenV(S, e) && rpCalc(e).score != null).reverse(); const ws = WS.map(e => rpCalc(e).score);
   if (ws.length >= 3) h += `<section class="card"><div class="eyebrow">Sua nota semana a semana</div>${rpSpark(ws)}<div class="row between tiny muted num" style="margin-top:4px"><span>${fmtD(WS[0].st)}</span><span>${fmtD(WS[WS.length - 1].st)}</span></div></section>`;
   if (Platform.isNative) h += `<section><button class="s-row toggle" data-act="rp-notif" role="switch" aria-checked="${S.notif !== false}"><span class="s-ic">${svg('M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0')}</span><span class="grow"><b>Avisar quando chegar</b><span class="sub">Domingo às 8h e dia 1º às 8h</span></span><span class="sw"></span></button></section>`;
   return h;
 }
 A['rp-more'] = () => { UI.rpMore = true; render(); };
 A['rp-notif'] = () => { const s = rpSt(); s.notif = s.notif === false; saveState(); render(); try { alSync(); } catch (e) {} };
-/* notificações no app instalado: semanal todo domingo e o mensal no próximo dia 1º */
-function rpNotifItems(){ const s = ST.prefs.rp || {}; if (s.notif === false || !done().length) return []; const n = new Date(); const m1 = new Date(n.getFullYear(), n.getMonth() + 1, 1, RP_ISSUE_H);
-  return [{id: 8960, title: 'Seu relatório da semana chegou', body: 'Veja o que evoluiu, o que travou e o que mudar no próximo treino.', on: {weekday: 1, hour: RP_ISSUE_H, minute: 0}}, {id: 8961, title: `Seu relatório de ${MESL[n.getMonth()].toLowerCase()} chegou`, body: 'A nota do mês, a curva de força e o plano para o próximo mês.', at: m1}]; }
+/* notificações no app instalado. v4.46: só avisa quando o relatório vai existir de fato (2 treinos ou mais na semana ou no
+   mês); quem parou de treinar não recebe aviso de relatório vazio. Os avisos são de uma vez só e são remarcados a cada
+   abertura do app e a cada treino concluído (alSync), então o aviso da semana aparece assim que o segundo treino entra. */
+function rpNotifItems(D = done()){
+  const s = ST.prefs.rp || {}; if (s.notif === false || !D.length) return [];
+  const now = new Date(); const cnt = (a, b) => { let n = 0; for (const x of D) if (x.date >= a && x.date <= b) n++; return n; }; const out = [];
+  const ws = weekStartOf(now);
+  [[addDays(ws, -7), 8962], [ws, 8960]].forEach(([st, id]) => { const at = addDays(st, 7); at.setHours(RP_ISSUE_H, 0, 0, 0);
+    if (at > now && cnt(isoDate(st), isoDate(addDays(st, 6))) >= 2) out.push({id, title: 'Seu relatório da semana chegou', body: 'Veja o que evoluiu, o que travou e o que mudar no próximo treino.', at}); });
+  [[now.getMonth() - 1, 8963], [now.getMonth(), 8961]].forEach(([mo, id]) => { const a = new Date(now.getFullYear(), mo, 1, 12), b = new Date(now.getFullYear(), mo + 1, 0, 12); const at = new Date(now.getFullYear(), mo + 1, 1, RP_ISSUE_H);
+    if (at > now && cnt(isoDate(a), isoDate(b)) >= 2) out.push({id, title: `Seu relatório de ${MESL[a.getMonth()].toLowerCase()} chegou`, body: 'A nota do mês, a curva de força e o plano para o próximo mês.', at}); });
+  return out;
+}

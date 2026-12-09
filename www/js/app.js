@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.45.0';
+const APP_VERSION = '4.46.0';
 const DEFAULT_PREFS = {theme: 'dark', themeV: 1, inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -1308,7 +1308,8 @@ function vSettings(){
 </div></section>
   <section class="s-group"><div class="eyebrow">Sobre</div><div class="list">
     ${!Platform.isArtifact ? `<a class="s-row" href="privacidade.html" target="_blank" rel="noopener"><span class="s-ic">${SI.doc}</span><span class="grow"><b>Política de privacidade</b></span>${I.chev}</a>` : ''}
-    <div class="s-row"><span class="s-ic">${I.info}</span><span class="grow"><b>Versão</b><span class="sub">Ilustração anatômica: react-native-body-highlighter (MIT) · fotos: Free Exercise DB · fotos da entrada e das capas: Unsplash</span></span><em>${APP_VERSION}</em></div></div></section>`;
+    <div class="s-row"><span class="s-ic">${I.info}</span><span class="grow"><b>Versão</b></span><em>${APP_VERSION}</em></div></div></section>
+  <p class="credit">Ilustrações: Open Exercise Illustrations (CC0) · Fotos: Free Exercise DB (domínio público) · Capas: Unsplash · Anatomia: react-native-body-highlighter (MIT)</p>`; /* v4.46: os créditos ficam só aqui, no fim das Configurações */
 }
 PAGES.settings = {title: () => 'Configurações', view: () => vSettings()};
 /* v4.35: tela de troca (ou criação) de senha, aberta em "Sua conta" */
