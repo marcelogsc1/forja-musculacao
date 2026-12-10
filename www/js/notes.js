@@ -25,7 +25,19 @@ const OB_JOINT = [
   [/\b(punhos?|pulsos?)\b/, 'punho', e => (e.e === 'barra' && ['biceps', 'triceps-over', 'triceps-push'].includes(e.p)) || /flexao/.test(norm(e.n))],
   [/\bcotovelos?\b/, 'cotovelo', e => ['triceps-over', 'triceps-push'].includes(e.p) && e.e === 'barra'],
 ];
-const OB_NEG = /\b(ocupad\w*|quebrad\w*|manutencao|lotad\w*|fila|sem|nao (quero|gosto|tenho|curto|consigo|uso|usar|fazer|faco|curti)|evit\w*|tir\w*|remov\w*|odeio|nada de|chega de|detesto|troc\w* (o|a|os|as)?)\b/;
+const OB_NEG = /\b(ocupad\w*|quebrad\w*|manutencao|lotad\w*|fila|sem|nao (quero|gosto|tenho|curto|consigo|uso|usar|fazer|faco|faz|curti|suporto|aguento|posso|tolero|gostei|me (dou bem|adapto|sinto bem))|evit\w*|tir\w*|retir\w*|remov\w*|exclu\w*|cort\w*|elimin\w*|odeio|odiei|detesto|nada de|chega de|dispenso|pul(a|ar|e|em|o)|troc\w* (o|a|os|as)?)\b/;
+/* v4.47: gostar ou querer um exercício ("adoro stiff", "prefiro leg press", "quero fazer búlgaro") */
+const OB_LIKE = /\b(gosto|gostaria|adoro|amo|curto|prefiro|quero|queria|coloc\w*|inclu\w*|adicion\w*|acrescent\w*|bot\w*|faz(er)? tambem|mais)\b/;
+/* apelidos e plurais que viram o nome do catálogo */
+const OB_SYN = [[/\b(avancos?|passadas?|lunges?)\b/g, 'afundo'], [/\bhip ?thrusts?\b/g, 'elevacao pelvica'], [/\b(terra romeno|rdl)\b/g, 'stiff'], [/\bpeck ?deck\b/g, 'voador'],
+  [/\b(leg ?press|legpress)\b/g, 'leg press'], [/\bleg\b(?! press)/g, 'leg press'], [/\b(pull ?ups?|chin ?ups?)\b/g, 'barra fixa'], [/\bgood ?mornings?\b/g, 'bom dia'], [/\bflex(ao|oes) de bracos?\b/g, 'flexao'],
+  [/\bflexoes\b/g, 'flexao'], [/\babdominais\b/g, 'abdominal'], [/\bdeadlifts?\b/g, 'levantamento terra'], [/\bsquats?\b/g, 'agachamento'], [/\bagachamentos\b/g, 'agachamento'],
+  [/\babdutora\b/g, 'abducao'], [/\badutora\b/g, 'aducao'], [/\bcadeira (abducao|aducao)\b/g, '$1'], [/\bburpees\b/g, 'burpee'], [/\bpolichinelos\b/g, 'polichinelo'], [/\bkick ?backs?\b/g, 'coice']];
+/* apelidos extras por exercício ("livre" no frontal: agachamento livre é o com barra, nas costas ou na frente) */
+const OB_ALIAS = {'agachamento-frontal': 'livre barra', abducao: 'abducao', adutora: 'aducao', 'leg-press': 'leg press', 'elevacao-pelvica': 'hip thrust'};
+const OB_DIS_W = new Set(['gosto', 'gostei', 'gostaria', 'curto', 'curti', 'odeio', 'odiei', 'detesto', 'adoro', 'prefiro', 'evito', 'evite', 'evitar', 'faco', 'fazer', 'consigo', 'suporto', 'aguento', 'posso', 'tolero', 'dispenso', 'pular', 'pula', 'cortar', 'corta', 'excluir', 'exclui', 'eliminar', 'elimina', 'retirar', 'retira', 'tire', 'tirem', 'tiro', 'troque', 'trocaria', 'nada', 'chega', 'fora', 'treinar', 'treino', 'treinos', 'exercicio', 'exercicios', 'muito', 'pouco', 'gente', 'tambem', 'mesmo', 'nunca', 'jamais', 'programa', 'favor', 'quero', 'queria', 'amo', 'bota', 'botar', 'coloca', 'colocar', 'inclui', 'incluir', 'adiciona', 'adicionar', 'acrescenta', 'acrescentar', 'sinto', 'bem', 'adapto', 'dou', 'ocupado', 'ocupada', 'quebrado', 'quebrada', 'lotado', 'lotada', 'tenho', 'minha', 'meu', 'academia', 'foco', 'focar', 'enfase', 'prioridade', 'priorizar', 'volume', 'serie', 'series', 'repeticoes', 'carga', 'peso', 'pesado', 'pesada', 'leve', 'forte']);
+/* palavras do catálogo com acento, para o resumo mostrar "elevação pélvica" e não "elevacao pelvica" */
+let OB_ACC = null; const obAcc = w => (OB_ACC || (OB_ACC = (() => { const m = {}; Object.values(CAT).forEach(e => String(e.n).toLowerCase().split(/[^a-zà-ú0-9]+/).forEach(x => { const k = norm(x); if (k && !m[k]) m[k] = x; })); return m; })()))[w] || w;
 const OB_STOP = new Set(['com', 'sem', 'para', 'pra', 'mais', 'menos', 'quero', 'gosto', 'fazer', 'treino', 'exercicio', 'exercicios', 'nao', 'tirar', 'trocar', 'evitar', 'tenho', 'odeio', 'muito', 'pouco', 'favor']);
 let OB_VOCAB = null;
 const obVocab = () => OB_VOCAB || (OB_VOCAB = new Set(Object.values(CAT).flatMap(e => norm(e.n).split(/[^a-z0-9]+/)).filter(w => w.length >= 4 && !OB_STOP.has(w))));
@@ -42,9 +54,9 @@ function obAllowedEq(items, ban){
   return [...new Set([...base, ...OB_CTX.plus])].filter(e => !ban.has(e));
 }
 /* melhor substituto: mesmo padrão de movimento, equipamento permitido, ainda não está no treino */
-function obAlt(ex, items, ban, prefer){
-  const e = getEx(ex); if (!e) return null; const inW = new Set(items.map(x => x.ex)); const allow = new Set(obAllowedEq(items, ban));
-  const rank = k => { const c = CAT[k]; return (prefer && c.e === prefer ? 0 : 10) + (allow.has(c.e) ? 0 : 100) + EQ_PREF.indexOf(c.e); };
+function obAlt(ex, items, ban, prefer, excl){
+  const e = getEx(ex); if (!e) return null; const inW = new Set(items.map(x => x.ex)); const allow = new Set(obAllowedEq(items, ban)); if (excl) excl.forEach(k => inW.add(k));
+  const rank = k => { const c = CAT[k]; return (prefer && c.e === prefer ? 0 : 10) + (allow.has(c.e) ? 0 : 100) + EQ_PREF.indexOf(c.e) + ((c.pri || [])[0] === (e.pri || [])[0] ? 0 : 20); };
   const ok = k => k !== ex && !inW.has(k) && !ban.has(CAT[k].e) && (allow.has(CAT[k].e) || (prefer && CAT[k].e === prefer)) && obNeedsOk(k);
   const same = Object.keys(CAT).filter(k => ok(k) && !CAT[k].hid && CAT[k].p === e.p);
   const near = Object.keys(CAT).filter(k => ok(k) && !CAT[k].hid && CAT[k].p !== e.p && CAT[k].m === e.m && (CAT[k].pri || [])[0] === (e.pri || [])[0] && CAT[k].m !== 'cardio');
@@ -54,13 +66,13 @@ function obAlt(ex, items, ban, prefer){
 }
 function obAddFor(m, items, ban){
   const inW = new Set(items.map(x => x.ex)); const allow = new Set(obAllowedEq(items, ban));
-  for (const sl of OB_ADD[m] || []){ const k = (SLOTS[sl] ? SLOTS[sl].c : []).find(k => CAT[k] && !inW.has(k) && allow.has(CAT[k].e) && !ban.has(CAT[k].e)); if (k) return k; }
+  for (const sl of OB_ADD[m] || []){ const k = (SLOTS[sl] ? SLOTS[sl].c : []).find(k => CAT[k] && !inW.has(k) && allow.has(CAT[k].e) && !ban.has(CAT[k].e) && obNeedsOk(k)); if (k) return k; }
   return null;
 }
 /* v4.25: contexto da leitura (equipamentos liberados por "só halteres") e foco em ângulos/porções do músculo */
 const OB_CTX = {plus: new Set(), pref: {}, home: false};
 /* em casa, nada que precise de barra fixa, paralelas ou outro aparelho */
-const obNeedsOk = k => (!OB_CTX.home || !(typeof NEEDS_X !== 'undefined' && NEEDS_X[k] || []).some(n => !CASA.includes(n))) && (!OB_CTX.inv || gymOk(k, OB_CTX.inv));
+const obNeedsOk = k => !(OB_CTX.exBan && OB_CTX.exBan.has(k)) && (!OB_CTX.home || !(typeof NEEDS_X !== 'undefined' && NEEDS_X[k] || []).some(n => !CASA.includes(n))) && (!OB_CTX.inv || gymOk(k, OB_CTX.inv));
 /* v4.28: em treino de academia, só o que a academia da pessoa tem */
 function obGymInv(items){ const g = ST.profile && ST.profile.gym; if (!g || !g.inv) return null; const used = new Set(items.map(x => (getEx(x.ex) || {}).e)); return ['maquina', 'cabo', 'smith', 'barra'].some(e => used.has(e)) ? new Set(g.inv) : null; }
 const OB_FOCUS = /\b(mais|foco|focar|priori\w*|enfase|enfatizar|reforc\w*|caprich\w*|fraco|atrasad\w*|desenvolver|crescer|atencao|incluir|adicion\w*|acrescent\w*|trabalhar|pegar|quero)\b/;
@@ -118,6 +130,55 @@ function obFindEx(phrase, items = [], ban = new Set()){
     if (hc >= Math.min(2, core.length) && sc > bs){ bs = sc; best = k; } });
   return best;
 }
+/* v4.47: exercícios citados numa frase, em família. Todas as palavras de exercício da frase precisam aparecer no nome
+   (ou num apelido): "agachamento livre" pega o livre com barra, o frontal e o livre sem peso; "agachamento" sozinho pega
+   toda a família; "supino reto" só os retos. Devolve {ids, label} ou ids vazio. */
+let OB_TOKS = null;
+const obToks = () => OB_TOKS || (OB_TOKS = Object.keys(CAT).filter(k => !CAT[k].hid).map(k => [k, norm(`${CAT[k].n} ${(typeof EX_ALIAS !== 'undefined' && EX_ALIAS[k]) || ''} ${OB_ALIAS[k] || ''}`).split(/[^a-z0-9]+/).filter(Boolean)]));
+const obSyn = t => OB_SYN.reduce((a, [re, v]) => a.replace(re, v), t);
+function obExSet(phrase){
+  const t = obSyn(norm(phrase)); const vocab = obVocab();
+  const ws = t.split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !OB_W_STOP.has(w) && !OB_DIS_W.has(w) && !OB_MUS.some(([re]) => re.test(w)) && (vocab.has(w) || ['leg', 'press', 'hack', 'stiff', 'voador', 'abducao', 'aducao', 'livre', 'terra', 'swing', 'remo', 'bike', 'step'].includes(w)));
+  /* só equipamento ("sem polia") não é exercício */
+  if (!ws.length || ws.every(w => OB_EQ.some(([re]) => re.test(w)))) return {ids: new Set(), label: ''};
+  const hits = obToks().filter(([, toks]) => ws.every(w => obTokHit(toks, w))).map(([k]) => k);
+  return {ids: new Set(hits), label: ws.map(obAcc).join(' ')};
+}
+/* frases do texto, na mesma divisão usada pela leitura dos ajustes */
+function obClauses(text){
+  const FILL = /\b(por favor|pfv|pf|obrigad[oa]|valeu|ok|blz|beleza)\b/g;
+  return obTimeNorm(norm(text)).replace(/\s+e\s+(?=(nao|sem|mais|quero|prefiro|tenho|tir\w*|retir\w*|troc\w*|substitu\w*|coloc\w*|inclu\w*|adicion\w*|remov\w*|exclu\w*|foco|focar|priorizar|descanso|intervalo|pausa|estou|odeio|detesto|evit\w*|gosto|adoro|amo|curto|nada de|chega de)\b|(\d+(:\d\d)?|um|uma|dois|duas|tres)\s*(s|seg\w*|min\w*|m)?\s+(de\s+)?(descanso|intervalo|pausa|entre|n[oa]s?)\b)/g, ';').split(/[\n.;!?]+|,|\bmas\b/).map(c => c.replace(FILL, '').trim()).filter(c => c.length > 2);
+}
+const OB_SWAP = /\b(?:troc\w*|substitu\w*|mud\w*)\s+(?:o |a |os |as )?(.+?)\s+(?:por|pelo|pela|pra|para)\s+(?:o |a |um |uma )?(.+)$/;
+const OB_PAIN = /\b(dor|doi|doendo|lesao|lesion\w*|machuc\w*|incomod\w*|tendinite|bursite)\b/;
+/* do grupo citado, só o movimento principal ("leg press" não puxa a panturrilha no leg press) */
+const obMainOf = ids => { const L = [...ids].filter(k => CAT[k]); if (!L.length) return ids; const q = k => (typeof qualOf === 'function' ? qualOf(k) : 3); const top = L.sort((a, b) => q(b) - q(a))[0]; return new Set(L.filter(k => CAT[k].p === CAT[top].p)); };
+/* v4.47: no assistente, exercícios recusados e preferidos entram na montagem (o recusado nem chega a ser escolhido).
+   Devolve os grupos para o resumo e as frases já usadas, que a leitura dos ajustes pula. */
+function obPrefs(text, o = {}){
+  const out = {ban: new Set(), swap: [], like: [], groups: [], used: new Set()};
+  obClauses(String(text || '').slice(0, 400)).forEach(c => {
+    if (obIsRest(c) || OB_PAIN.test(c) || /\b(so|apenas|somente|unicamente)\b|\b(em casa|no hotel|em viagem)\b/.test(c)) return;
+    const sw = c.match(OB_SWAP);
+    if (sw){ const a = obExSet(sw[1]), b = obExSet(sw[2]);
+      if (a.ids.size && b.ids.size){ const to = obMainOf(b.ids); out.swap.push({from: [...a.ids], to: [...to]}); out.groups.push({kind: 'swap', ids: a.ids, to, label: a.label, label2: b.label}); out.used.add(c); }
+      else if (a.ids.size && !OB_EQ.some(([re]) => re.test(sw[2]))){ a.ids.forEach(k => out.ban.add(k)); out.groups.push({kind: 'ban', ids: a.ids, label: a.label}); out.used.add(c); }
+      return; }
+    if (OB_NEG.test(c)){ const a = obExSet(c);
+      if (a.ids.size){ a.ids.forEach(k => out.ban.add(k)); out.groups.push({kind: 'ban', ids: a.ids, label: a.label}); out.used.add(c); return; }
+      /* só equipamento ("sem polia", "não tenho smith"): sai na montagem, com o melhor substituto de cada vaga */
+      const eqs = OB_EQ.filter(([re]) => re.test(c)).map(([, e]) => e);
+      if (eqs.length && !OB_MUS.some(([re]) => re.test(c))){ eqs.forEach(e => { const ids = new Set(Object.keys(CAT).filter(k => CAT[k].e === e)); ids.forEach(k => out.ban.add(k)); out.groups.push({kind: 'ban', ids, label: EQUIP[e].toLowerCase(), eq: e}); }); out.used.add(c); }
+      return; }
+    if (OB_LIKE.test(c)){ const a = obExSet(c); if (a.ids.size){ const ids = obMainOf(a.ids); out.like.push([...ids]); out.groups.push({kind: 'like', ids, label: a.label}); out.used.add(c); return; }
+      /* "prefiro máquinas", "gosto mais de pesos livres": vira a preferência da academia, que já pesa na escolha de cada vaga */
+      const eqs = OB_EQ.filter(([re]) => re.test(c)).map(([, e]) => e); const livre = /\b(pesos? livres?|livres?)\b/.test(c);
+      if (o.gym && (eqs.length || livre) && !OB_MUS.some(([re]) => re.test(c)) && !out.eqPref){ const mq = eqs.some(e => ['maquina', 'cabo', 'smith'].includes(e)), lv = livre || eqs.some(e => ['halter', 'barra', 'kettlebell'].includes(e));
+        if (mq !== lv){ out.eqPref = mq ? 'maq' : 'livre'; out.groups.push({kind: 'pref', label: mq ? 'máquinas' : 'pesos livres'}); out.used.add(c); } } }
+  });
+  out.like = out.like.map(g => g.filter(k => !out.ban.has(k))).filter(g => g.length);
+  return out;
+}
 /* onde entra um exercício novo: composto depois do último composto, isolado antes do abdômen */
 function obInsertAt(items, k){
   const iso = ISO_P.includes(CAT[k].p); if (!iso){ const lc = items.map(x => ISO_P.includes((getEx(x.ex) || {}).p)).lastIndexOf(false); return lc + 1; }
@@ -141,8 +202,7 @@ function obFitTime(items, mins){
 function obInterpret(text, w0, off = new Set(), opts = {}){
   let items = w0.items.map(x => ({...x})); const rules = [], flags = [], notes = [];
   const ban = new Set(); let fitTo = null; let wset = {}; OB_CTX.plus = new Set(); OB_CTX.inv = opts.inv !== undefined ? (opts.inv ? new Set(opts.inv) : null) : obGymInv(w0.items || []); let prevRest = false; const restDone = new Set(); const S = !!opts.session; const lockd = x => S && x._done > 0; const tot = x => (x._done || 0) + x.sets; const used = new Set();
-  const FILL = /\b(por favor|pfv|pf|obrigad[oa]|valeu|ok|blz|beleza)\b/g;
-  const clauses = obTimeNorm(norm(text)).replace(/\s+e\s+(?=(nao|sem|mais|quero|prefiro|tenho|tirar|trocar|foco|focar|priorizar|descanso|intervalo|pausa|estou|odeio|evitar)\b|(\d+(:\d\d)?|um|uma|dois|duas|tres)\s*(s|seg\w*|min\w*|m)?\s+(de\s+)?(descanso|intervalo|pausa|entre|n[oa]s?)\b)/g, ';').split(/[\n.;!?]+|,|\bmas\b/).map(c => c.replace(FILL, '').trim()).filter(c => c.length > 2);
+  const clauses = obClauses(text).filter(c => !(opts.skip && opts.skip.has(c))); OB_CTX.exBan = opts.exBan || null;
   const push = (title, fn) => { const i = rules.length; const before = items.map(x => ({...x})); const bw = {...wset}; const log = fn(); if (!log || !log.length){ items = before; wset = bw; return false; } if (off.has(i)){ items = before; wset = bw; } rules.push({title, log, on: !off.has(i)}); return true; };
   // 0) "só halteres", "apenas peso do corpo", "em casa": libera só esses equipamentos
   let wl = null; let wlHome = false; OB_CTX.home = false;
@@ -200,19 +260,26 @@ function obInterpret(text, w0, off = new Set(), opts = {}){
         if (n.rmin !== x.rmin || n.rmax !== x.rmax || n.rest !== x.rest){ log.push(`${exName(x.ex)}: ${x.rmin}–${x.rmax} → ${n.rmin}–${n.rmax} reps, descanso ${fmtRest(n.rest)}`); items[j] = n; } }); return log; }) || hit; }
     if (hit && used.has(ci)) return;
     // v4.25: "trocar X por Y" (Y = equipamento, outro exercício ou um ângulo)
-    const sw = c.match(/\b(?:troc\w*|substitu\w*|mud\w*)\s+(?:o |a |os |as )?(.+?)\s+(?:por|pelo|pela|pra|para)\s+(?:o |a |um |uma )?(.+)$/);
-    if (sw){ const tg = obMatchItems(sw[1], items); const rhs = sw[2];
-      if (tg.length){ const eq = (OB_EQ.find(([re]) => re.test(rhs)) || [])[1]; const ang = OB_ANG.find(a => a.re.test(rhs)); const named = obFindEx(rhs, items, ban);
+    const sw = c.match(OB_SWAP);
+    /* v4.47: o exercício citado vale com a família ("agachamento livre" também acha o frontal) */
+    const swf = sw ? obExSet(sw[1]) : null;
+    if (sw){ const tg = swf.ids.size ? items.filter(x => swf.ids.has(x.ex)) : obMatchItems(sw[1], items); const rhs = sw[2];
+      if (tg.length){ const eq = (OB_EQ.find(([re]) => re.test(rhs)) || [])[1]; const ang = OB_ANG.find(a => a.re.test(rhs));
+        /* v4.47: o destino também vale em família, pelo movimento principal ("leg press" não vira panturrilha no leg press) */
+        const rf = obExSet(rhs); const allowE = new Set(obAllowedEq(items, ban)); const q = k => (typeof qualOf === 'function' ? qualOf(k) : 3);
+        const named = rf.ids.size ? ([...obMainOf(rf.ids)].filter(k => !items.some(x => x.ex === k) && !swf.ids.has(k) && obNeedsOk(k) && allowE.has(CAT[k].e) && !ban.has(CAT[k].e)).sort((x, y) => (OB_HARD.has(x) - OB_HARD.has(y)) || (q(y) - q(x)))[0] || null) : obFindEx(rhs, items, ban);
+        if (rf.ids.size && !named && items.some(x => obMainOf(rf.ids).has(x.ex))) flags.push({title: 'Já está no treino', text: `Este treino já tem ${rf.label}. Troquei por outro exercício do mesmo movimento.`});
         hit = push(`Trocar ${exName(tg[0].ex).toLowerCase()}`, () => { const log = []; tg.forEach(t => { const j = items.findIndex(x => x.uid === t.uid && x.ex === t.ex); if (j < 0) return;
           if (lockd(t)){ log.push(`${exName(t.ex)}: já começou, ficou como está`); return; }
           let alt = null; const e = getEx(t.ex);
-          if (named && named !== t.ex && !items.some(x => x.ex === named)) alt = named;
+          if (named && named !== t.ex && !items.some(x => x.ex === named) && !swf.ids.has(named)) alt = named;
           else if (ang) alt = obPick(obAngCands(ang), items, ban, {pri: ang.ex, eq: e.e, iso: ISO_P.includes(e.p)});
-          else if (eq){ const a = obAlt(t.ex, items, ban, eq); alt = a && CAT[a].e === eq ? a : null; }
-          else alt = obAlt(t.ex, items, ban);
+          else if (eq){ const a = obAlt(t.ex, items, ban, eq, swf.ids); alt = a && CAT[a].e === eq ? a : null; }
+          else alt = obAlt(t.ex, items, ban, null, swf.ids);
           if (alt){ items[j] = {...t, ex: alt}; log.push(`${exName(t.ex)} → ${exName(alt)}`); }
           else flags.push({title: `Sem troca para ${exName(t.ex)}`, text: eq ? `Não achei no catálogo uma versão com ${EQUIP[eq].toLowerCase()} deste movimento.` : 'Não achei um exercício equivalente com o equipamento disponível.'}); }); return log; }) || hit;
         if (hit || flags.length) return; }
+      else if (swf.ids.size){ if (!opts.program) flags.push({title: 'Não está neste treino', text: `Este treino não tem ${swf.label}, então não há o que trocar.`}); return; }
       else { flags.push({title: 'Não achei esse exercício', text: `Não encontrei “${sw[1]}” neste treino. Confira o nome como aparece na lista.`}); return; } }
     // v4.25: foco num ângulo ou porção do músculo ("peito superior", "deltoide lateral", "glúteo médio")
     const angs = neg ? [] : OB_ANG.filter(a => a.re.test(c) && (!a.verb || OB_FOCUS.test(c)));
@@ -251,18 +318,31 @@ function obInterpret(text, w0, off = new Set(), opts = {}){
     // v4.25: incluir um exercício pelo nome ("adicionar elevação pélvica")
     if (!neg && /\b(adicion\w*|inclu\w*|acrescent\w*|coloc\w*|quero fazer|fazer tambem|botar)\b/.test(c)){ const k = obFindEx(c, items, ban);
       if (k && !items.some(x => x.ex === k)){ hit = push(`Incluir ${exName(k).toLowerCase()}`, () => { const it = {...newItem(k), sets: 3, _f: 1, _new: 1}; items.splice(obInsertAt(items, k), 0, it); return [`Entra ${exName(k)} (3 × ${it.rmin}–${it.rmax})`]; }) || hit; if (hit) return; } }
+    /* v4.47: "gosto de stiff", "prefiro leg press": se não estiver no treino, entra no lugar do exercício do mesmo movimento */
+    if (!neg && /\b(gosto|adoro|amo|curto|prefiro|gostaria)\b/.test(c)){ const lf = obExSet(c);
+      if (lf.ids.size){ if (items.some(x => lf.ids.has(x.ex))){ if (!opts.program) flags.push({title: 'Já está no treino', text: `Este treino já tem ${lf.label}.`}); return; }
+        const cand = [...lf.ids].filter(k => !ban.has(CAT[k].e) && obNeedsOk(k) && new Set(obAllowedEq(items, ban)).has(CAT[k].e)).sort((a, b) => (OB_HARD.has(a) - OB_HARD.has(b)) || ((typeof qualOf === 'function' ? qualOf(b) - qualOf(a) : 0)));
+        const k = cand[0]; const j = k ? items.findIndex(x => !lockd(x) && (getEx(x.ex) || {}).p === CAT[k].p) : -1;
+        if (k && (j >= 0 || !opts.program)){ hit = push(`Preferência: ${exName(k).toLowerCase()}`, () => { if (j >= 0){ const o0 = items[j].ex; items[j] = {...items[j], ex: k}; return [`${exName(o0)} → ${exName(k)}`]; } const it = {...newItem(k), sets: 3, _f: 1, _new: 1}; items.splice(obInsertAt(items, k), 0, it); return [`Entra ${exName(k)} (3 × ${it.rmin}–${it.rmax})`]; }) || hit; }
+        if (hit || opts.program) return; } }
     // tirar ou trocar um exercício específico
     const words = c.split(/[^a-z0-9]+/).filter(w => obVocab().has(w) && !OB_MUS.some(([re]) => re.test(w)));
-    if (neg && words.length && words.some(w => !OB_EQ.some(([re]) => re.test(w)))){
-      const tg = items.filter(x => { const n = norm(exName(x.ex)); return words.every(w => n.includes(w)); });
-      if (tg.length){ const remove = /\b(tir\w*|remov\w*)\b/.test(c);
+    const fam = neg ? obExSet(c) : null;
+    if (neg && (fam.ids.size || (words.length && words.some(w => !OB_EQ.some(([re]) => re.test(w)))))){
+      const tg = fam.ids.size ? items.filter(x => fam.ids.has(x.ex)) : items.filter(x => { const n = norm(exName(x.ex)); return words.every(w => n.includes(w)); });
+      /* reconheceu o exercício, mas ele não está neste treino: avisa em vez de virar lembrete */
+      if (!tg.length && fam.ids.size){ if (!opts.program) flags.push({title: 'Não está neste treino', text: `Este treino não tem ${fam.label}. Nada a mudar.`}); return; }
+      if (tg.length){ const remove = /\b(tir\w*|retir\w*|remov\w*|exclu\w*|cort\w*|elimin\w*)\b/.test(c);
         hit = push(remove ? `Tirar ${exName(tg[0].ex).toLowerCase()}` : `Trocar ${exName(tg[0].ex).toLowerCase()}`, () => { const log = []; tg.forEach(t => { const j = items.findIndex(x => x.uid === t.uid && x.ex === t.ex); if (j < 0) return;
           if (lockd(t)){ log.push(`${exName(t.ex)}: já começou, ficou como está`); return; }
           if (remove){ items.splice(j, 1); log.push(`Sai ${exName(t.ex)}`); return; }
-          const alt = obAlt(t.ex, items, ban, ban.has(getEx(t.ex).e) ? null : getEx(t.ex).e); if (alt){ items[j] = {...items[j], ex: alt}; log.push(`${exName(t.ex)} → ${exName(alt)}`); } }); return log; }) || hit; }
+          /* "livre" recusado: a troca vai para máquina; nunca para outro da mesma família */
+          const pf = /\blivre\b/.test(c) && obAllowedEq(items, ban).includes('maquina') ? 'maquina' : ban.has(getEx(t.ex).e) ? null : getEx(t.ex).e;
+          const alt = obAlt(t.ex, items, ban, pf, fam.ids.size ? fam.ids : null); if (alt){ items[j] = {...items[j], ex: alt}; log.push(`${exName(t.ex)} → ${exName(alt)}`); } else log.push(`${exName(t.ex)}: sem outro exercício do mesmo movimento com o seu equipamento, ficou como está`); }); return log; }) || hit; }
     } else if (eqs.length && !neg && /\b(prefir\w*|mais|usar|quero|gosto|priorizar)\b/.test(c)){
       // preferir um equipamento: troca até 2 exercícios que têm versão com ele
-      const pref = eqs[0]; hit = push(`Mais exercícios com ${EQUIP[pref].toLowerCase()}`, () => { const log = []; for (let j = 0; j < items.length && log.length < 2; j++){ const e = getEx(items[j].ex); if (!e || e.e === pref) continue; const alt = Object.keys(CAT).find(k => CAT[k].p === e.p && CAT[k].e === pref && !items.some(x => x.ex === k)); if (alt){ log.push(`${exName(items[j].ex)} → ${exName(alt)}`); items[j] = {...items[j], ex: alt}; } } return log; }) || hit;
+      const pref = eqs[0]; hit = push(`Mais exercícios com ${EQUIP[pref].toLowerCase()}`, () => { const log = []; for (let j = 0; j < items.length && log.length < 2; j++){ const e = getEx(items[j].ex); if (!e || e.e === pref || (opts.keep && opts.keep.has(items[j].ex))) continue;
+        const alt = Object.keys(CAT).find(k => CAT[k].p === e.p && CAT[k].e === pref && !CAT[k].hid && !items.some(x => x.ex === k) && obNeedsOk(k) && !(typeof UNI === 'function' && UNI(k) && items.some((x, i) => i !== j && UNI(x.ex)))); if (alt){ log.push(`${exName(items[j].ex)} → ${exName(alt)}`); items[j] = {...items[j], ex: alt}; } } return log; }) || hit;
     }
     // foco em músculo: uma série a mais nos exercícios dele; se pedir exercício a mais, ou se o treino não tiver nenhum, inclui um
     if (mus.length && !neg && /\b(mais|foco|focar|priori\w*|enfase|enfatizar|reforc\w*|caprich\w*|fraco|atrasad\w*|desenvolver|crescer|atencao|incluir|adicion\w*|acrescent\w*)\b/.test(c)){
@@ -415,7 +495,7 @@ function openAdjust(o){
 }
 function drawAdjPrev(){
   const sh = UI.sheet; const box = $('#adj-prev'); const cx = adjCtx(); if (!box || !cx) return; const S = sh.mode === 'session';
-  if (!sh.text.trim()){ sh.res = null; box.innerHTML = `<div class="adj-help"><span class="eyebrow">O que dá para pedir</span><ul><li><b>Tempo</b> “tenho 40 minutos”, “treino mais curto”</li><li><b>Equipamento</b> “só halteres”, “sem polia”, “leg press ocupado”</li><li><b>Troca</b> “trocar supino reto por halteres”, “trocar extensora por agachamento búlgaro”</li><li><b>Foco</b> “mais peito superior”, “mais glúteo médio”, “mais cabeça longa do tríceps”</li><li><b>Volume</b> “uma série a menos em tudo”, “3 séries em tudo”, “10 a 12 repetições”</li><li><b>Dia</b> “estou cansado hoje”, “descanso de 90 s”</li></ul></div>`; return; }
+  if (!sh.text.trim()){ sh.res = null; box.innerHTML = `<div class="adj-help"><span class="eyebrow">O que dá para pedir</span><ul><li><b>Tempo</b> “tenho 40 minutos”, “treino mais curto”</li><li><b>Equipamento</b> “só halteres”, “sem polia”, “leg press ocupado”</li><li><b>Troca</b> “trocar supino reto por halteres”, “não gosto de agachamento livre”, “adoro leg press”</li><li><b>Foco</b> “mais peito superior”, “mais glúteo médio”, “mais cabeça longa do tríceps”</li><li><b>Volume</b> “uma série a menos em tudo”, “3 séries em tudo”, “10 a 12 repetições”</li><li><b>Dia</b> “estou cansado hoje”, “descanso de 90 s”</li></ul></div>`; return; }
   const res = obInterpret(sh.text, cx.w0, sh.off, {session: S}); sh.res = res; const on = res.rules.filter(x => x.on).length;
   const mins = S ? null : wMins({items: res.items, restEx: res.wset && 'restEx' in res.wset ? res.wset.restEx : cx.w0.restEx});
   box.innerHTML = `${res.rules.length ? `<div class="eyebrow" style="margin-top:18px">O que vou mudar</div><div class="ob-list" style="margin-top:10px">${res.rules.map((x, i) => `<button class="ob-rule" data-act="adj-tog" data-i="${i}" aria-pressed="${x.on}"><i class="tick">${I.check}</i><span class="grow"><b>${esc(x.title)}</b>${x.log.map(l => `<span>${esc(l)}</span>`).join('')}</span></button>`).join('')}</div>` : ''}

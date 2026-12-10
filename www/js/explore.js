@@ -141,17 +141,24 @@ const FOCO_MAX = 3;
 const focosTxt = fs => { const n = fs.map(k => FOCOS[k].n.toLowerCase()); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
 function bldKeys(b){
   if (b.goal === 'condicionamento') return ['CI', 'CI2', 'CI3', 'CI', 'CI2', 'CI3'].slice(0, b.dias);
-  if ((b.focos || []).includes('gluteos') && (b.div || 'auto') === 'auto' && (b.dias === 3 || b.dias === 4)) return SPLITS['glute' + b.dias];
   if (b.dias === 3 && b.div === 'ppl') return SPLITS.ppl3;
   if (b.dias === 4 && b.div === 'fb') return ['FA', 'FB', 'FC', 'FA'];
-  return SPLITS[b.dias];
+  /* v4.47: o foco e o perfil decidem quantos dias vão para inferiores e superiores */
+  return splitFor(b.dias, b.focos || [], isFem(), b.div || 'auto');
 }
+/* dias de cada tipo numa divisão: inferiores, superiores e corpo inteiro */
+const keyKind = k => (DAYS[k] || {}).k === 'L' ? 'L' : (DAYS[k] || {}).k === 'F' ? 'F' : 'U';
+const splitCount = keys => keys.reduce((a, k) => { a[keyKind(k)]++; return a; }, {L: 0, U: 0, F: 0});
 function builderTpl(){
   const b = UI.bld || (UI.bld = {...BLD0}); if (b.local === 'academia' && !b.gym) b.gym = gymDefault(); const o = {...b, keys: bldKeys(b), focos: b.focos || [], foco: undefined, gym: b.local === 'academia' ? b.gym : null};
   const nm = `${{hipertrofia: 'Hipertrofia', forca: 'Força', definicao: 'Definição', condicionamento: 'Condicionamento', saude: 'Saúde'}[b.goal]} sob medida ${b.dias}x`;
   o.nivel = bldNivel(b.nivel); o.novato = b.nivel === 'Começando'; const pf = ST.profile || {}; o.age = ageFrom(pf.birth) || 0; o.cardio = bldCardio(b); o.seed = `${pf.name || ''}|${pf.birth || ''}|${b.v || 0}`;
-  const gp = genProgram(o); const why = gp.why || [], clear = !!gp.clear;
-  const ob = bldObs(gp, b.obs, b.local === 'academia' && b.gym ? b.gym.inv : null);
+  /* v4.47: exercícios recusados e preferidos nas observações entram na montagem; a versão sem eles serve para mostrar o que mudou */
+  const op = obPrefs(b.obs, {gym: b.local === 'academia'}); if (op.eqPref) o.gym = {...o.gym, pref: op.eqPref}; const pre = op.groups.length > 0; const inv = b.local === 'academia' && b.gym ? b.gym.inv : null;
+  const gp = genProgram(pre ? {...o, xban: [...op.ban], xswap: op.swap, xlike: op.like} : o); const base = pre ? genProgram({...o, gym: b.local === 'academia' ? b.gym : null}) : null; const why = gp.why || [], clear = !!gp.clear;
+  if (pre) bldPlaceLikes(gp, op, b);
+  if (isFem() && (b.div || 'auto') === 'auto' && b.goal !== 'condicionamento' && !b.focos.length) why.unshift({t: 'Divisão', d: 'Pelo seu perfil, glúteos e pernas ganham mais treinos e os superiores focam costas e ombros. Prefere dividir por igual? Toque em Ver outras opções.'});
+  const ob = bldObs(gp, b.obs, inv, op, base);
   return {id: '_bld', nome: nm, desc: `${GOALS[b.goal]}, ${b.dias} dias por semana, ${b.local === 'academia' && b.gym && b.gym.tipo !== 'nsei' ? GYM_TIPOS[b.gym.tipo].n.toLowerCase() : LOCAIS[b.local].n.toLowerCase()}, cerca de ${b.dur} minutos${b.focos.length ? ', prioridade para ' + focosTxt(b.focos) : ''}. Montado pelo assistente do Forja.${ob.text ? ` Suas observações: “${ob.text}”.` : ''}`,
     goal: [b.goal], local: [b.local], nivel: bldNivel(b.nivel), freq: b.dias, dur: b.dur, foco: b.focos.slice(), tag: ['MEU', 'PROGRAMA'], art: LOCAIS[b.local].art, workouts: ob.workouts, obsRes: ob, why, clear};
 }
@@ -159,10 +166,44 @@ function builderTpl(){
 function builderCta(){ return `<button class="builder-cta spin-b" data-act="open-builder"><span class="grow"><span class="eyebrow" style="color:var(--ember)">Sob medida</span><b class="display h3" style="display:block;margin-top:6px">Montar meu programa</b><span class="small ink2" style="display:block;margin-top:6px">Algumas perguntas rápidas e o Forja monta os treinos para a sua rotina.</span></span><span class="bc-chips"><i>${BSTEPS.filter(x => x !== 'gym' || (UI.bld || BLD0).local === 'academia').length} passos</i><i class="hot">1 minuto</i></span></button>`; }
 /* Observações do assistente: as mesmas regras do campo do treino, aplicadas a cada treino do programa.
    Devolve os treinos ajustados e um resumo agrupado (o que mudou, em quais treinos, alertas e lembretes). */
-function bldObs(workouts, text, inv){
+/* exercício preferido que nenhuma vaga da divisão pegou: entra no fim de até 2 treinos que já trabalham o músculo dele */
+function bldPlaceLikes(ws, pf, b){
+  const inv = b.local === 'academia' && b.gym && b.gym.inv ? new Set(b.gym.inv) : null; const beg = b.nivel === 'Começando' || b.nivel === 'Iniciante';
+  pf.groups.filter(g => g.kind === 'like' && !ws.some(w => w.items.some(x => g.ids.has(x.ex)))).forEach(g => {
+    const k = [...g.ids].filter(x => CAT[x] && !CAT[x].hid && !pf.ban.has(x) && exOk(x, b.local) && (!inv || gymOk(x, inv)) && !(beg && HARD.includes(x))).sort((x, y) => qualOf(y) - qualOf(x))[0]; if (!k) return;
+    const m = CAT[k].m; let n = 0;
+    ws.forEach(w => { if (n >= 2 || !w.items.some(x => (CAT[x.ex] || {}).m === m)) return; const it = {...newItem(k), sets: 3}; w.items.splice(obInsertAt(w.items, k), 0, it); n++; });
+  });
+}
+/* resumo das preferências aplicadas na montagem: o que saiu e o que entrou em cada treino */
+function bldPrefRules(pf, base, out){
+  return pf.groups.map(g => { const log = [];
+    if (g.kind === 'ban'){
+      out.forEach((w, i) => { const b0 = base[i] ? base[i].items : []; b0.forEach((x, j) => { if (!g.ids.has(x.ex)) return; const y = w.items[j]; log.push(`${w.nome}: ${exName(x.ex)} → ${y && !g.ids.has(y.ex) && y.ex !== x.ex ? exName(y.ex) : 'sai do treino'}`); }); });
+      if (!log.length) log.push('Não estava no programa e fica de fora nas próximas versões.');
+      return {title: `Sem ${g.label}`, log, ws: []};
+    }
+    if (g.kind === 'pref'){
+      const mq = e => ['maquina', 'cabo', 'smith'].includes(e); const want = g.label === 'máquinas' ? mq : e => !mq(e);
+      out.forEach((w, i) => { const b0 = base[i] ? base[i].items : []; w.items.forEach((y, j) => { const x = b0[j]; if (x && x.ex !== y.ex && CAT[x.ex] && CAT[y.ex] && CAT[x.ex].m === CAT[y.ex].m && want(CAT[y.ex].e) && !want(CAT[x.ex].e)) log.push(`${w.nome}: ${exName(x.ex)} → ${exName(y.ex)}`); }); });
+      if (!log.length) log.push('O programa já estava assim.');
+      return {title: `Preferência por ${g.label}`, log, ws: []};
+    }
+    if (g.kind === 'swap'){
+      out.forEach((w, i) => { const b0 = base[i] ? base[i].items : []; b0.forEach((x, j) => { if (!g.ids.has(x.ex)) return; const y = w.items[j]; log.push(`${w.nome}: ${exName(x.ex)} → ${y && !g.ids.has(y.ex) ? exName(y.ex) : 'sai do treino'}`); }); });
+      if (!log.length) log.push(`O programa não tinha ${g.label}. Fica de fora nas próximas versões.`);
+      return {title: `Trocar ${g.label} por ${g.label2}`, log, ws: []};
+    }
+    out.forEach((w, i) => { const b0 = base[i] ? base[i].items : []; w.items.forEach((y, j) => { if (!g.ids.has(y.ex) || b0.some(x => x.ex === y.ex)) return; const x = b0[j]; log.push(`${w.nome}: ${x && x.ex !== y.ex && !b0.some(z => z.ex === y.ex) && CAT[x.ex] && CAT[x.ex].p === CAT[y.ex].p ? `${exName(x.ex)} → ${exName(y.ex)}` : `entra ${exName(y.ex)}`}`); }); });
+    if (!log.length) log.push(out.some(w => w.items.some(x => g.ids.has(x.ex))) ? 'Já estava no programa.' : 'Não coube nesta divisão com o seu equipamento.');
+    return {title: `Preferência: ${g.label}`, log, ws: []};
+  });
+}
+function bldObs(workouts, text, inv, pf, base){
   text = String(text || '').trim().slice(0, 400); if (!text) return {workouts, text: '', rules: [], flags: [], notes: []};
   const rules = new Map(), flags = new Map(); const notes = [];
-  const out = workouts.map(w => { const res = obInterpret(text, w, new Set(), {program: true, inv: inv || null});
+  const skip = pf && pf.used.size ? pf.used : null; const exBan = pf && pf.ban.size ? pf.ban : null; const keep = pf ? new Set(pf.like.flat()) : null;
+  const out = workouts.map(w => { const res = obInterpret(text, w, new Set(), {program: true, inv: inv || null, skip, exBan, keep});
     res.rules.forEach(x => { const g = rules.get(x.title) || {title: x.title, ws: [], log: []}; g.ws.push(w.nome); g.log.push(...x.log.map(l => `${w.nome}: ${l}`)); rules.set(x.title, g); });
     res.flags.forEach(f => { const g = flags.get(f.title) || {...f, all: []}; if (f.list) g.all.push(...f.list); flags.set(f.title, g); }); notes.push(res.notes);
     return {...w, items: res.items.map(({_f, uid, ...x}) => x), ...(res.wset && 'restEx' in res.wset ? {restEx: res.wset.restEx} : {})}; });
@@ -171,7 +212,8 @@ function bldObs(workouts, text, inv){
   if (left.length) out.forEach(w => { w.obs = left.join('. '); });
   /* alerta de dor: junta os exercícios de todos os treinos do programa */
   const fl = [...flags.values()].map(f => !f.joint ? f : {title: f.title, text: f.all.length ? `Os exercícios do programa que costumam exigir mais do ${f.joint}: ${[...new Set(f.all)].join(', ')}. Com dor, o ajuste certo depende de avaliação: fale com um fisioterapeuta ou médico antes de mudar a carga. Depois de salvar, você pode trocar cada um em Editar.` : `Nenhum exercício do programa costuma exigir muito do ${f.joint}, mas com dor vale falar com um fisioterapeuta ou médico.`});
-  return {workouts: out, text, rules: [...rules.values()], flags: fl, notes: left};
+  const pr = pf && pf.groups.length ? bldPrefRules(pf, base || workouts, out) : [];
+  return {workouts: out, text, rules: [...pr, ...rules.values()], flags: fl, notes: left};
 }
 const OBS_EX = ['Sem polia', 'Não gosto de agachamento livre', 'Mais foco em glúteo', 'Treinos de 45 minutos', 'Prefiro halteres', 'Mais força'];
 function bldObsField(b, where){
@@ -200,7 +242,7 @@ const bldCardio = b => b.cardio || (b.goal === 'definicao' ? 'leve' : b.goal ===
 const BLD_NIVEIS = [['Começando', 'Começando agora', 'Nunca treinou ou fez só algumas semanas.'], ['Iniciante', 'Iniciante', 'Menos de 6 meses treinando, ou voltando de uma pausa longa.'], ['Intermediário', 'Intermediário', 'De 6 meses a 2 anos treinando, sem parar.'], ['Avançado', 'Avançado', 'Mais de 2 anos treinando, com cargas altas.']];
 const NIVEL_SUB = Object.fromEntries(BLD_NIVEIS.map(([k, , d]) => [k, d]));
 const bldNivel = n => n === 'Começando' ? 'Iniciante' : n;
-function splitLabel(keys){ const ks = keys.join(); return /CI/.test(ks) ? 'Circuitos' : /GA/.test(ks) ? 'Glúteos em foco' : /^PU,PL,LG,PU2/.test(ks) ? 'Push Pull Legs 2x' : /^PU,PL,LG$/.test(ks) ? 'Push Pull Legs' : /^UA,LA,PU/.test(ks) ? 'Upper Lower + Push Pull Legs' : /^UA,LA/.test(ks) ? 'Superiores e inferiores' : 'Corpo inteiro'; }
+function splitLabel(keys){ const ks = keys.join(); const c = splitCount(keys); return /CI/.test(ks) ? 'Circuitos' : /FGA/.test(ks) ? 'Corpo inteiro com glúteos em foco' : /GA/.test(ks) ? (c.U ? 'Inferiores em foco' : 'Glúteos em foco') : /UFA,LA/.test(ks) ? 'Superiores e inferiores' : /^PU,PL,LG,PU2/.test(ks) ? 'Push Pull Legs 2x' : /^PU,PL,LG$/.test(ks) ? 'Push Pull Legs' : /^UA,LA,PU/.test(ks) ? 'Upper Lower + Push Pull Legs' : /^UA,LA/.test(ks) ? 'Superiores e inferiores' : 'Corpo inteiro'; }
 function splitWhy(keys, dias){ const l = splitLabel(keys);
   return l === 'Push Pull Legs' ? 'Cada treino foca um movimento: empurrar, puxar e pernas. Cada músculo é treinado 1 vez por semana, com mais volume por treino.'
     : l === 'Corpo inteiro' ? `O corpo todo em cada treino, então cada músculo é trabalhado ${dias >= 3 ? 'de 2 a 3' : '2'} vezes por semana com poucos dias de academia.`
@@ -208,12 +250,14 @@ function splitWhy(keys, dias){ const l = splitLabel(keys);
     : l === 'Upper Lower + Push Pull Legs' ? 'Dois dias de superiores e inferiores e três de empurrar, puxar e pernas: cada músculo cerca de 2 vezes por semana.'
     : l === 'Push Pull Legs 2x' ? 'Empurrar, puxar e pernas duas vezes na semana. Cada músculo 2 vezes, com bastante volume.'
     : l === 'Glúteos em foco' ? 'Dias de inferiores com glúteos em primeiro lugar, intercalados com treinos de superiores.'
+    : l === 'Inferiores em foco' ? (c => `Glúteos e pernas em ${c.L} dos ${keys.length} treinos${c.F ? ' e também no treino de corpo inteiro' : ''}. Os superiores ficam em ${c.U + c.F} ${c.U + c.F === 1 ? 'treino' : 'treinos'}${keys.includes('UFA') ? ', com mais costas e ombros' : ''}.`)(splitCount(keys))
+    : l === 'Corpo inteiro com glúteos em foco' ? `O corpo todo em cada treino, sempre começando por glúteos ou pernas. Cada músculo trabalha ${dias >= 3 ? '3' : '2'} vezes por semana, com mais séries para os inferiores.`
     : 'Exercícios em sequência com descanso só no fim da volta, para manter o coração acelerado.'; }
 const bldDiasSub = (b, n) => b.goal === 'condicionamento' ? `${n} circuitos` : splitLabel(bldKeys({...b, dias: n, div: 'auto'}));
 function bldAlts(b){
   // outras divisões possíveis para os mesmos dias
   const divs = []; const cur = bldKeys(b).join();
-  const tries = b.dias === 3 ? ['auto', 'ppl', 'std'] : b.dias === 4 ? ['auto', 'fb', 'std'] : []; const seen = new Set([cur]);
+  const tries = b.dias === 3 ? ['auto', 'ppl', 'std', 'lower'] : b.dias === 4 ? ['auto', 'fb', 'std', 'lower'] : ['auto', 'std', 'lower']; const seen = new Set([cur]);
   if (b.goal !== 'condicionamento') tries.forEach(d => { const k = bldKeys({...b, div: d}); if (!seen.has(k.join())){ seen.add(k.join()); divs.push({div: d, label: splitLabel(k)}); } });
   // programas da biblioteca compatíveis com as respostas
   const sc = t => (t.freq === b.dias ? 4 : Math.abs(t.freq - b.dias) === 1 ? 1 : -9) + (t.nivel === bldNivel(b.nivel) ? 2 : 0) + 3 * b.focos.filter(f => (t.foco || []).includes(f)).length + (t.dur <= b.dur ? 1 : 0);
@@ -261,7 +305,7 @@ function vBuilderStep(b, step){
       <div class="og" style="margin-top:22px"><span class="eyebrow">Cardio no treino</span><div class="seg">${BLD_CARDIO.map(([k, n]) => `<button data-act="bld-set" data-k="cardio" data-v="${k}" aria-pressed="${cur === k}">${n}</button>`).join('')}</div></div>
       <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="estilo">Continuar</button></div>`; }
   else if (step === 'foco'){ q = 'Quer dar prioridade a algum músculo?'; const fs = b.focos;
-    body = `<p class="ink2" style="margin:-6px 0 16px">Opcional. Escolha até ${FOCO_MAX}: eles ganham volume extra e entram mais cedo nos treinos, sem deixar o resto de lado.</p><div class="list">
+    body = `<p class="ink2" style="margin:-6px 0 16px">Opcional. Escolha até ${FOCO_MAX}: eles ganham mais dias e séries e entram mais cedo nos treinos, sem deixar o resto de lado.</p><div class="list">
       <button class="li frow bq-foco" data-act="bld-foco" data-v="" aria-pressed="${!fs.length}"><span class="fthumb">${bodyThumb(true, 0)}</span><div class="grow"><b>Não, quero equilíbrio</b><span class="sub">Todos os grupos com o mesmo peso</span></div><i class="tick">${I.check}</i></button>
       ${Object.entries(FOCOS).map(([k, f]) => { const on = fs.includes(k); const full = !on && fs.length >= FOCO_MAX; return `<button class="li frow bq-foco multi" data-act="bld-foco" data-v="${k}" aria-pressed="${on}" ${full ? 'data-full="1"' : ''}><span class="fthumb">${bodyThumb(f.reg, FOCO_BACK[k])}</span><div class="grow"><b>${esc(f.n)}</b>${on ? `<span class="sub">${fs.indexOf(k) === 0 && fs.length > 1 ? 'Prioridade principal' : 'Prioridade'}</span>` : ''}</div><i class="tick">${on && fs.length > 1 ? `<span class="mono">${fs.indexOf(k) + 1}</span>` : I.check}</i></button>`; }).join('')}</div>
       <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="foco">${fs.length ? `Continuar · ${fs.length} ${fs.length === 1 ? 'prioridade' : 'prioridades'}` : 'Continuar'}</button></div>`; }
@@ -289,7 +333,7 @@ function vBuilderResult(b){
   ${al ? `<section><div class="sec-head"><span class="eyebrow">Outras opções para você</span><button class="link" data-act="bld-alt">Ocultar</button></div>
     ${al.divs.length ? `<div class="stack" style="gap:10px;margin-bottom:12px">${al.divs.map(d => `<button class="choice" data-act="bld-div" data-v="${d.div}" ><span class="grow"><b>${esc(d.label)}</b><span>Mesmos ${b.dias} dias, outra divisão. ${splitWhy(bldKeys({...b, div: d.div}), b.dias)}</span></span>${I.chev}</button>`).join('')}</div>` : ''}
     ${al.lib.length ? `<div class="stack">${al.lib.map(pcard).join('')}</div>` : (al.divs.length ? '' : '<div class="empty"><b>Sem outras opções</b>Mude uma das respostas acima para ver mais programas.</div>')}</section>` : ''}
-  <p class="tiny muted" style="margin:16px 4px 0">O assistente segue as recomendações usadas no seu plano: 10 a 20 séries semanais por músculo, cada um treinado cerca de 2x por semana, e escolhe o melhor exercício disponível para o seu equipamento.</p>`;
+  <p class="tiny muted" style="margin:16px 4px 0">O assistente segue as recomendações usadas no seu plano: 10 a 20 séries semanais por músculo, cada um treinado cerca de 2x por semana${b.focos.length ? ', com mais dias e séries para as prioridades que você escolheu' : ''}, e escolhe o melhor exercício disponível para o seu equipamento.</p>`;
 }
 PAGES.builder = {title: () => 'Montar meu programa', view: p => {
   const b = UI.bld || (UI.bld = {...BLD0, nivel: NIVEIS.includes(ST.profile.level) ? ST.profile.level : BLD0.nivel});

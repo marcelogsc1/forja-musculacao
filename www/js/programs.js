@@ -126,14 +126,21 @@ const SLOTS = {
   tri: {r: 'iso', c: ['triceps-corda', 'triceps-v', 'triceps-frances-halter', 'triceps-elastico', 'trx-triceps', 'flexao-diamante', 'mergulho-banco', 'mergulho-cadeiras']},
   tri2: {r: 'iso', c: ['triceps-frances-cabo', 'triceps-halter-deitado', 'triceps-coice', 'triceps-coice-cabo', 'triceps-unilateral-cabo', 'triceps-unilateral-halter', 'mergulho-banco', 'flexao-diamante']},
   tri3: {r: 'iso', c: ['triceps-testa', 'triceps-barra', 'triceps-v', 'triceps-frances-pe', 'paralelas']},
-  squat: {r: 'main', c: ['agachamento', 'hack', 'goblet', 'agachamento-halter', 'agachamento-sumo-halter', 'agachamento-elastico', 'trx-agachamento', 'agachamento-livre', 'agachamento-cadeira']},
+  squat: {r: 'main', c: ['agachamento', 'hack', 'agachamento-smith', 'leg-press', 'goblet', 'agachamento-halter', 'agachamento-sumo-halter', 'agachamento-elastico', 'trx-agachamento', 'agachamento-livre', 'agachamento-cadeira']},
   squat2: {r: 'comp', c: ['leg-press', 'leg-press-horizontal', 'hack', 'agachamento-pendulo', 'agachamento-smith', 'afundo-smith', 'leg-press-unilateral', 'bulgaro', 'bulgaro-cadeira', 'goblet', 'kb-afundo', 'agachamento-elastico', 'trx-agachamento', 'trx-agachamento-unilateral', 'subida-degrau', 'agachamento-cossaco', 'agachamento-unilateral']},
   lunge: {r: 'comp', c: ['bulgaro', 'afundo', 'afundo-smith', 'afundo-reverso-halter', 'afundo-lateral-halter', 'afundo-cruzado-halter', 'step-up', 'kb-afundo', 'afundo-reverso', 'subida-caixa', 'afundo-caminhando', 'afundo-lateral', 'afundo-cruzado', 'descida-degrau']},
-  hinge: {r: 'comp', c: ['stiff-barra', 'stiff-halter', 'stiff-smith', 'kb-stiff', 'kettlebell-swing', 'stiff-elastico', 'ponte-unilateral', 'bom-dia-solo']},
+  hinge: {r: 'comp', c: ['stiff-barra', 'stiff-halter', 'stiff-smith', 'kb-stiff', 'hiperextensao', 'terra-halter', 'pull-through', 'kettlebell-swing', 'stiff-elastico', 'ponte-unilateral', 'bom-dia-solo']},
   dead: {r: 'main', c: ['levantamento-terra', 'terra-hexagonal', 'terra-halter', 'kb-terra', 'kb-sumo', 'kettlebell-swing', 'stiff-elastico', 'ponte-unilateral', 'bom-dia-solo']},
   legcurl: {r: 'iso', c: ['cadeira-flexora', 'mesa-flexora', 'flexora-em-pe', 'flexora-unilateral', 'flexora-halter', 'stiff-unilateral', 'trx-flexora', 'flexora-elastico', 'flexora-toalha', 'flexora-nordica', 'ponte-unilateral']},
   legext: {r: 'iso', c: ['extensora', 'extensora-unilateral', 'extensora-elastico', 'sissy', 'cadeirinha']},
   glute: {r: 'comp', c: ['elevacao-pelvica', 'hip-thrust-maquina', 'elevacao-pelvica-smith', 'hip-thrust-halter', 'ponte-halter', 'kettlebell-swing', 'ponte', 'gluteo-maquina', 'pull-through', 'ponte-elastico', 'coice-elastico', 'elevacao-pelvica-sofa', 'ponte-unilateral', 'ponte-solo', 'coice-quatro']},
+  /* v4.47: variações para o segundo e o terceiro dia de inferiores (sem repetir o principal de cada padrão) */
+  glute2: {r: 'comp', c: ['hip-thrust-maquina', 'elevacao-pelvica-smith', 'hip-thrust-halter', 'gluteo-maquina', 'coice-cabo', 'pull-through', 'hiperext-reversa', 'ponte-halter', 'kettlebell-swing', 'elevacao-pelvica-sofa', 'ponte-unilateral', 'ponte-elastico', 'coice-elastico', 'ponte-marcha', 'ponte-solo']},
+  squat3: {r: 'comp', c: ['leg-press', 'hack', 'agachamento-pendulo', 'agachamento-smith', 'leg-press-unilateral', 'leg-press-horizontal', 'goblet', 'agachamento-halter', 'agachamento-sumo-halter', 'agachamento-elastico', 'agachamento-livre', 'agachamento-cadeira']},
+  hinge2: {r: 'comp', c: ['stiff-halter', 'stiff-smith', 'hiperextensao', 'stiff-unilateral', 'kb-stiff', 'pull-through', 'stiff-elastico', 'ponte-unilateral', 'bom-dia-solo']},
+  lunge2: {r: 'comp', c: ['afundo-smith', 'afundo-reverso-halter', 'afundo-cruzado-halter', 'step-up', 'afundo-caminhando', 'kb-afundo', 'afundo-lateral-halter', 'bulgaro-cadeira', 'afundo-reverso', 'subida-caixa', 'afundo-cruzado', 'descida-degrau']},
+  /* glúteo curto no fim dos treinos de superiores, para quem prioriza glúteos (Contreras sugere esse complemento em divisões de superiores e inferiores) */
+  gluteU: {r: 'small', c: ['abducao', 'abducao-cabo', 'coice-cabo', 'gluteo-maquina', 'abducao-elastico', 'monster-walk', 'ponte-elastico', 'coice-elastico', 'abducao-deitada', 'ponte-solo']},
   abduct: {r: 'small', c: ['abducao', 'abducao-cabo', 'abducao-elastico', 'monster-walk', 'abducao-deitada', 'hidrante', 'ostra']},
   adduct: {r: 'small', c: ['adutora', 'aducao-cabo', 'adutor-deitado']},
   calf: {r: 'small', c: ['pant-pe', 'pant-smith', 'pant-legpress', 'pant-hack', 'pant-sentado', 'pant-halter', 'pant-degrau']},
@@ -168,15 +175,58 @@ const DAYS = {
   LG2: {n: 'Legs B', k: 'L', s: ['dead', 'squat2', 'lunge', 'legcurl', 'glute', 'calf', 'core2']},
   GA: {n: 'Glúteos e posteriores', k: 'L', s: ['glute', 'hinge', 'lunge', 'abduct', 'legcurl', 'core']},
   GB: {n: 'Glúteos e quadríceps', k: 'L', s: ['squat', 'glute', 'squat2', 'abduct', 'legext', 'calf']},
+  /* v4.47: ênfase em inferiores. Terceiro dia de pernas com variações, superiores com mais costas e ombros e um empurrar
+     só (para quem não escolheu peito), corpo inteiro com glúteo primeiro (Bret Contreras prefere, para quem quer
+     glúteos, corpo inteiro 3 vezes por semana ou inferiores e superiores alternados de segunda a sexta). */
+  GC: {n: 'Pernas e glúteos', k: 'L', s: ['squat3', 'glute2', 'lunge2', 'hinge2', 'legcurl', 'adduct', 'calf']},
+  UFA: {n: 'Superiores A', k: 'U', s: ['pullV', 'pressI', 'rowH', 'lat', 'tri', 'rear', 'bi', 'ohp']},
+  UFB: {n: 'Superiores B', k: 'U', s: ['rowH2', 'pullV2', 'lat', 'pressH2', 'bi2', 'rear', 'tri2']},
+  FG: {n: 'Corpo inteiro', k: 'F', s: ['glute2', 'squat3', 'rowH2', 'pullV2', 'pressH2', 'lunge2', 'lat', 'abduct']},
+  FGA: {n: 'Corpo inteiro A', k: 'F', s: ['glute', 'squat', 'pullV', 'hinge', 'pressI', 'abduct', 'rowH2', 'lat', 'core']},
+  FGB: {n: 'Corpo inteiro B', k: 'F', s: ['squat3', 'glute2', 'rowH', 'lunge', 'lat', 'legcurl', 'pressH2', 'bi', 'core2']},
+  FGC: {n: 'Corpo inteiro C', k: 'F', s: ['hinge2', 'lunge2', 'pullV2', 'glute', 'ohp', 'abduct', 'tri', 'calf']},
+  LG3: {n: 'Legs', k: 'L', s: ['dead', 'squat2', 'lunge', 'legcurl', 'glute', 'calf', 'core2']},
   CI: {n: 'Circuito A', k: 'F', s: ['squat', 'pressH', 'rowH', 'hiit', 'lunge', 'ohp', 'hiit2', 'core']},
   CI2: {n: 'Circuito B', k: 'F', s: ['hinge', 'pullV', 'pressI', 'hiit2', 'squat2', 'lat', 'hiit', 'core2']},
   CI3: {n: 'Circuito C', k: 'F', s: ['lunge', 'pressH2', 'rowH2', 'hiit', 'glute', 'rear', 'hiit2', 'core']},
 };
 const SPLITS = {
-  2: ['FA', 'FB'], 3: ['FA', 'FB', 'FC'], 4: ['UA', 'LA', 'UB', 'LB'], 5: ['UA', 'LA', 'PU', 'PL', 'LG'], 6: ['PU', 'PL', 'LG', 'PU2', 'PL2', 'LG2'],
+  2: ['FA', 'FB'], 3: ['FA', 'FB', 'FC'], 4: ['UA', 'LA', 'UB', 'LB'], 5: ['UA', 'LA', 'PU', 'PL', 'LG3'], 6: ['PU', 'PL', 'LG', 'PU2', 'PL2', 'LG2'],
   'ppl3': ['PU', 'PL', 'LG'], 'glute4': ['GA', 'UA', 'GB', 'UB'], 'glute3': ['GA', 'FA', 'GB'], 'circ3': ['CI', 'CI2', 'CI3'],
 };
 const DUR_N = {30: 4, 45: 5, 60: 6, 75: 7};
+/* v4.47: quantos dias cada região recebe. Meta-análises (Roberts, Nuckols e Krieger, 2020; Refalo e colegas, 2025)
+   mostram que mulheres ganham músculo no mesmo ritmo relativo que homens, então os princípios são os mesmos. O que muda é
+   a distribuição, que segue o que a pessoa quer desenvolver: com glúteos ou pernas como prioridade (ou perfil feminino sem
+   foco em superiores), os inferiores ficam com a maior parte da semana, como Bret Contreras recomenda para quem quer
+   desenvolver glúteos (inferiores 3 vezes e superiores 2 vezes). O resto recebe menos volume, sem sair do programa. */
+const FOCO_LOW = ['gluteos', 'pernas'], FOCO_UP = ['peito', 'costas', 'ombros', 'bracos'];
+/* 0 = equilibrado, 1 = inferiores com um pouco mais, 2 = inferiores em primeiro */
+function lowLevel(focos, fem){ const lo = focos.filter(f => FOCO_LOW.includes(f)).length, up = focos.filter(f => FOCO_UP.includes(f)).length;
+  return lo ? (fem || lo >= 2 ? 2 : 1) : fem && !up ? 1 : 0; }
+function splitFor(dias, focos = [], fem = false, div = 'auto'){
+  let lvl = lowLevel(focos, fem); if (div === 'std') lvl = 0; else if (div === 'lower') lvl = Math.max(1, lvl);
+  /* superiores do perfil feminino: mais costas e ombros, um empurrar por treino; quem escolhe peito fica com os completos */
+  const U = fem && !focos.includes('peito') ? ['UFA', 'UFB'] : ['UA', 'UB'];
+  if (!lvl){ if (U[0] === 'UFA' && dias === 4) return ['UFA', 'LA', 'UFB', 'LB']; if (U[0] === 'UFA' && dias === 5) return ['UFA', 'LA', 'UFB', 'LB', 'FG']; return SPLITS[dias] || SPLITS[3]; }
+  if (dias <= 2) return ['FGA', 'FGB'];
+  if (dias === 3) return lvl >= 2 ? ['GA', 'FG', 'GB'] : ['FGA', 'FGB', 'FGC'];
+  if (dias === 4) return lvl >= 2 ? ['GA', U[0], 'GB', 'FG'] : ['GA', U[0], 'GB', U[1]];
+  if (dias === 5) return ['GA', U[0], 'GB', U[1], 'GC'];
+  return ['GA', U[0], 'GB', U[1], 'GC', 'FG'];
+}
+/* afundos e subidas: no máximo um por treino (sem três exercícios unilaterais no mesmo dia) */
+const UNI = x => /^(bulgaro|afundo|step-up|subida|kb-afundo|descida-degrau|agachamento-cossaco|trx-agachamento-unilateral|agachamento-unilateral)/.test(x);
+/* família da vaga: glute e glute2 são o mesmo movimento */
+const slotFam = x => x.replace(/\d$/, '');
+/* músculos de cada foco, para contar dias e séries */
+const FOCO_M = {gluteos: ['gluteos'], pernas: ['quadriceps', 'posteriores', 'panturrilha'], peito: ['peito'], costas: ['costas'], ombros: ['ombros'], bracos: ['biceps', 'triceps', 'antebraco'], abdomen: ['abdomen']};
+/* dias e séries semanais dos exercícios que têm o grupo como músculo principal (os que só ajudam, como o agachamento
+   para o glúteo, não entram na conta mostrada) */
+function focoSets(workouts, fk){ const ms = FOCO_M[fk] || []; let t = 0, days = 0;
+  workouts.forEach(w => { let any = false; w.items.forEach(x => { const c = CAT[x.ex]; if (!c || c.m === 'cardio') return;
+    if (ms.includes(c.m) || ms.includes((c.pri || [])[0])){ t += x.sets; any = true; } }); if (any) days++; });
+  return {sets: t, days}; }
 const FOCUS_DAY = {peito: 'FUP', costas: 'FUB', bracos: 'FUPB', ombros: 'FUP', gluteos: 'FL', pernas: 'FL', abdomen: 'FULPB'};
 
 /* Escolhe o exercício da vaga: só o que dá para fazer no local; com o equipamento principal do local primeiro
@@ -240,6 +290,9 @@ function pickEx(slot, eq, used, prefMachine, local, beginner, gym, X){
   const free = c.filter(x => !used.has(x));
   /* entre as duas melhores opções equivalentes, a escolha segue a pessoa (exercício principal fica sempre o primeiro) */
   const weak = x => ['elastico', 'casa', 'peso'].includes(CAT[x].e);
+  /* v4.47: variedade na semana. Se a melhor opção já está em outro treino desta semana e há outra tão boa quanto, entra a outra
+     (os dias de pernas deixam de sair iguais). O exercício principal de força continua o mesmo. */
+  if (X.wk && SLOTS[slot].r !== 'main' && free.length > 1 && X.wk.has(free[0]) && !(X.pre && X.pre.has(free[0]))){ const alt = free.find(x => !X.wk.has(x)); if (alt && qp(alt) >= qp(free[0]) && !(weak(alt) && !weak(free[0]))) return alt; }
   if (X.seed != null && free.length > 1 && SLOTS[slot].r !== 'main' && !(X.pre && X.pre.has(free[0]) && !X.pre.has(free[1])) && !(weak(free[1]) && !weak(free[0])) && qualOf(free[1]) >= qualOf(free[0])){ const h = seedOf(X.seed + slot + (X.wi || 0)); if (h % 100 < 38) return free[1]; }
   return free[0] || null;
 }
@@ -252,7 +305,14 @@ function genProgram(o){
   const fos = (o.focos || (o.foco ? [o.foco] : [])).filter(k => FOCOS[k]);
   /* v4.31: limitações, idade, ritmo e cardio da pessoa */
   const lim = (o.lim || []).filter(k => LIMS[k]); const L0 = lim.map(k => LIMS[k]);
-  const X = {ban: new Set(L0.flatMap(l => l.ban || [])), pre: new Set(L0.flatMap(l => l.pre || [])), seed: o.seed != null ? String(o.seed) : null};
+  const X = {ban: new Set(L0.flatMap(l => l.ban || [])), pre: new Set(L0.flatMap(l => l.pre || [])), seed: o.seed != null ? String(o.seed) : null, wk: new Set()};
+  /* v4.47: observações do assistente. xban = recusados ("não gosto de agachamento livre"), xswap = trocas pedidas
+     ("troca supino reto por inclinado"), xlike = grupos preferidos ("adoro leg press": até 2 treinos por semana) */
+  X.ban0 = new Set(X.ban); const ub = new Set([...(o.xban || []), ...(o.xswap || []).flatMap(w => w.from)]); ub.forEach(x => X.ban.add(x));
+  const swaps = (o.xswap || []).map(w => ({from: new Set(w.from), to: w.to})); const likeG = (o.xlike || []).map(g => ({ids: new Set(g), n: 0}));
+  const inv0 = o.local === 'academia' && o.gym && o.gym.inv ? new Set(o.gym.inv) : null;
+  const okU = (k, used) => CAT[k] && !CAT[k].hid && CAT[k].m !== 'cardio' && !X.ban.has(k) && !used.has(k) && exOk(k, o.local || 'academia') && (!inv0 || gymOk(k, inv0)) && !((beginner || older) && HARD.includes(k));
+  const isoOf = k => typeof ISO_P !== 'undefined' && ISO_P.includes(CAT[k].p);
   const age = +o.age || 0; const older = age >= 60; const teen = age && age < 18;
   if (older){ HARD.forEach(x => X.ban.add(x)); ['agachamento-salto', 'afundo-salto', 'salto-grupado', 'burpee', 'kb-snatch'].forEach(x => X.ban.add(x)); }
   const cond = L0.filter(l => l.cond); const noHiit = cond.some(l => l.noHiit); if (noHiit) SLOTS.hiit.c.forEach(x => X.ban.add(x));
@@ -264,12 +324,35 @@ function genProgram(o){
   const workouts = keys.map((k, wi) => {
     const d = DAYS[k]; let slots = [...d.s]; let extra = 0; X.wi = wi; seen[k] = (seen[k] || 0) + 1; const rep2 = seen[d.k + '#'] = (seen[d.k + '#'] || 0) + 1;
     L0.forEach(l => { if (l.drop) slots = slots.filter(x => !l.drop.includes(x)); if (l.more && /U|P|F/.test(d.k) && !slots.includes(l.more)) slots.splice(Math.min(3, slots.length), 0, l.more); });
-    fos.slice().reverse().forEach(fk => { const fo = FOCOS[fk]; if (!FOCUS_DAY[fk].includes(d.k)) return; const at = fo.small ? Math.min(3, slots.length) : 1; slots.splice(at, 0, ...fo.slots); extra++; });
+    /* v4.47: o foco entra só com o que falta no dia (num dia de glúteos, o glúteo já está lá e ganha uma série a mais);
+       compostos logo depois do primeiro exercício, isolados depois dos compostos */
+    const boost = [];
+    fos.slice().reverse().forEach(fk => { const fo = FOCOS[fk]; if (!FOCUS_DAY[fk].includes(d.k)) return; const add = fo.slots.filter(x => d.k === 'L' || FOCO_LOW.includes(fk) ? !slots.some(y => slotFam(y) === slotFam(x)) : !slots.includes(x));
+      if (!add.length){ boost.push(fk); return; }
+      const big = add.filter(x => /main|comp/.test(SLOTS[x].r)), sm = add.filter(x => !/main|comp/.test(SLOTS[x].r));
+      if (big.length) slots.splice(fo.small ? Math.min(3, slots.length) : 1, 0, ...big); if (sm.length){ const at = slots.findIndex((x, i) => i > 0 && !/main|comp/.test(SLOTS[x].r)); slots.splice(at < 0 ? slots.length : at, 0, ...sm); } extra++; });
+    /* quem prioriza glúteos faz um exercício curto de glúteo no fim dos superiores */
+    if (fos.includes('gluteos') && /U|P|B/.test(d.k) && !circuit){ slots.splice(Math.min(n - 1, slots.length), 0, 'gluteU'); extra++; }
     slots = [...new Set(slots)]; extra = Math.min(1, extra);
     const used = new Set(); const items = [];
     for (const s of slots){
       if (items.length >= n + extra) break;
-      const ex = pickEx(s, eq, used, (beginner || novato || older) && o.local === 'academia', o.local, beginner || older, o.local === 'academia' ? o.gym : null, X); if (!ex) continue; used.add(ex);
+      const pk = (u, XX) => { const f = v => pickEx(s, eq, v, (beginner || novato || older) && o.local === 'academia', o.local, beginner || older, o.local === 'academia' ? o.gym : null, XX); const e = f(u); return e && UNI(e) && items.some(x => UNI(x.ex)) ? f(new Set([...u, ...SLOTS[s].c.filter(UNI)])) : e; };
+      let ex = pk(used, X);
+      if (ub.size){
+        /* o que entraria sem as observações: se era um exercício recusado, a troca pedida entra no lugar; sem troca pedida,
+           e se a vaga só tem opções bem piores, entra o melhor exercício do mesmo músculo (mesmo movimento primeiro) */
+        const orig = pk(used, {...X, ban: X.ban0});
+        if (orig && ub.has(orig)){ const sw = swaps.find(w => w.from.has(orig)); const rank = (a, b) => ((CAT[b].p === CAT[orig].p) - (CAT[a].p === CAT[orig].p)) || (qualOf(b) - qualOf(a));
+          const weak = k => ['elastico', 'casa', 'peso'].includes(CAT[k].e);
+          const t = sw ? sw.to.filter(k => okU(k, used)).sort(rank)[0] : (!ex || qualOf(ex) < Math.min(qualOf(orig), 4) - 1 || (weak(ex) && !weak(orig))) ? Object.keys(CAT).filter(k => okU(k, used) && CAT[k].m === CAT[orig].m && isoOf(k) === isoOf(orig) && !(UNI(k) && items.some(x => UNI(x.ex)))).sort(rank)[0] : null;
+          if (t && (sw || !ex || qualOf(t) > qualOf(ex))) ex = t; }
+      }
+      if (!ex) continue;
+      /* exercício preferido: entra na vaga que tem o mesmo movimento, até 2 treinos por semana e 1 por treino */
+      const lg = likeG.find(g => g.n < 2 && !items.some(x => g.ids.has(x.ex)) && SLOTS[s].c.some(k => g.ids.has(k)));
+      if (lg){ const c = [...lg.ids].filter(k => SLOTS[s].c.includes(k) && okU(k, used)).sort((a, b) => (X.wk.has(a) - X.wk.has(b)) || (qualOf(b) - qualOf(a)))[0]; if (c){ ex = c; lg.n++; } }
+      used.add(ex); X.wk.add(ex);
       const role = SLOTS[s].r === 'circ' ? 'comp' : SLOTS[s].r === 'cardio' ? 'comp' : SLOTS[s].r;
       let [sets, rmin, rmax, rest] = sch[role] || sch.comp;
       if (beginner){ sets = Math.max(2, sets - 1); if (o.goal !== 'forca'){ rmin = Math.max(rmin, 10); rmax = Math.max(rmax, 15); } }
@@ -299,6 +382,7 @@ function genProgram(o){
       if (c) items.push(cardioT === 'hiit' ? {ex: c, sets: 1, rmin: 8, rmax: 10, rest: 0, nota: 'Intervalado: 30 s forte e 60 s leve, de 6 a 8 vezes. Anote os minutos no campo de repetições.'} : {ex: c, sets: 1, rmin: o.goal === 'definicao' ? 15 : 10, rmax: o.goal === 'definicao' ? 20 : 15, rest: 0, nota: `Cardio moderado de ${o.goal === 'definicao' ? '15 a 20' : '10 a 15'} minutos, conseguindo conversar. Anote os minutos no campo de repetições.`});
     }
     if (items[0] && SLOTS[d.s[0]].r === 'main' && !circuit && !items[0].nota) items[0].nota = 'Faça 1 a 2 séries leves de aproximação antes.';
+    boost.forEach(fk => { const it = items.find(x => { const c = CAT[x.ex]; return c && ((FOCO_M[fk] || []).includes(c.m) || (FOCO_M[fk] || []).includes((c.pri || [])[0])); }); if (it && it.sets < 5 && !circuit) it.sets++; });
     return {nome: d.n, cor: wi % COLORS, items};
   });
   /* o porquê de cada escolha, para a tela de resultado */
@@ -311,7 +395,8 @@ function genProgram(o){
   if (teen) why.push({t: 'Menos de 18 anos', d: 'Sem cargas máximas: 6 repetições ou mais por série, de preferência com acompanhamento de um professor.'});
   L0.forEach(l => { const d = l.why.replace(/^[^:]{2,40}: /, ''); why.push({t: l.n, d: d.charAt(0).toUpperCase() + d.slice(1)}); });
   if (cardioT !== 'nao' && !circuit) why.push({t: 'Cardio', d: cardioT === 'hiit' ? 'Intervalado curto no fim de cada treino.' : `Cardio moderado no fim de cada treino${noHiit && cardio === 'hiit' ? ', no lugar do intervalado, por segurança' : ''}.`});
-  if (fos.length) why.push({t: 'Prioridade', d: 'Os músculos escolhidos ganham exercício extra e entram mais cedo nos treinos.'});
+  if (fos.length){ const fs = fos.map(fk => ({fk, ...focoSets(workouts, fk)})); const txt = fs.map(f => `${FOCOS[f.fk].n.toLowerCase()} em ${f.days} dos ${workouts.length} treinos, cerca de ${f.sets} séries por semana`).join('; ');
+    why.push({t: 'Prioridade', d: `${txt.charAt(0).toUpperCase() + txt.slice(1)}. Os músculos escolhidos entram mais cedo e com mais séries.`}); }
   workouts.why = why; workouts.clear = L0.some(l => l.clear);
   return workouts;
 }
