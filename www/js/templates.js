@@ -46,6 +46,7 @@ const TEMPLATES = [
 function routineFromTemplate(t, id, keepIds){
   return {id: id || uid('r'), nome: t.nome, desc: t.desc, from: t.id, workouts: t.workouts.map((w, i) => {
     const wid = keepIds ? 'd' + (i + 1) : uid('w');
-    return {id: wid, nome: w.nome, cor: w.cor, ...(w.obs ? {obs: w.obs} : {}), items: w.items.map((x, j) => ({uid: keepIds ? `${wid}-${j + 1}` : uid('i'), ...x}))};
+    /* campos com _ são do montador (motivo da escolha, grupo): não vão para a rotina */
+    return {id: wid, nome: w.nome, cor: w.cor, ...(w.obs ? {obs: w.obs} : {}), items: w.items.map((x, j) => ({uid: keepIds ? `${wid}-${j + 1}` : uid('i'), ...Object.fromEntries(Object.entries(x).filter(([k]) => k[0] !== '_'))}))};
   })};
 }

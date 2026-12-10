@@ -195,26 +195,10 @@ const SPLITS = {
   'ppl3': ['PU', 'PL', 'LG'], 'glute4': ['GA', 'UA', 'GB', 'UB'], 'glute3': ['GA', 'FA', 'GB'], 'circ3': ['CI', 'CI2', 'CI3'],
 };
 const DUR_N = {30: 4, 45: 5, 60: 6, 75: 7};
-/* v4.47: quantos dias cada região recebe. Meta-análises (Roberts, Nuckols e Krieger, 2020; Refalo e colegas, 2025)
-   mostram que mulheres ganham músculo no mesmo ritmo relativo que homens, então os princípios são os mesmos. O que muda é
-   a distribuição, que segue o que a pessoa quer desenvolver: com glúteos ou pernas como prioridade (ou perfil feminino sem
-   foco em superiores), os inferiores ficam com a maior parte da semana, como Bret Contreras recomenda para quem quer
-   desenvolver glúteos (inferiores 3 vezes e superiores 2 vezes). O resto recebe menos volume, sem sair do programa. */
+/* focos de inferiores e de superiores. A divisão do assistente sai do motor (motor.js); mulheres ganham músculo no mesmo
+   ritmo relativo que homens (Roberts, Nuckols e Krieger, 2020; Refalo e colegas, 2025), então o perfil feminino muda a
+   distribuição das séries, não os princípios. */
 const FOCO_LOW = ['gluteos', 'pernas'], FOCO_UP = ['peito', 'costas', 'ombros', 'bracos'];
-/* 0 = equilibrado, 1 = inferiores com um pouco mais, 2 = inferiores em primeiro */
-function lowLevel(focos, fem){ const lo = focos.filter(f => FOCO_LOW.includes(f)).length, up = focos.filter(f => FOCO_UP.includes(f)).length;
-  return lo ? (fem || lo >= 2 ? 2 : 1) : fem && !up ? 1 : 0; }
-function splitFor(dias, focos = [], fem = false, div = 'auto'){
-  let lvl = lowLevel(focos, fem); if (div === 'std') lvl = 0; else if (div === 'lower') lvl = Math.max(1, lvl);
-  /* superiores do perfil feminino: mais costas e ombros, um empurrar por treino; quem escolhe peito fica com os completos */
-  const U = fem && !focos.includes('peito') ? ['UFA', 'UFB'] : ['UA', 'UB'];
-  if (!lvl){ if (U[0] === 'UFA' && dias === 4) return ['UFA', 'LA', 'UFB', 'LB']; if (U[0] === 'UFA' && dias === 5) return ['UFA', 'LA', 'UFB', 'LB', 'FG']; return SPLITS[dias] || SPLITS[3]; }
-  if (dias <= 2) return ['FGA', 'FGB'];
-  if (dias === 3) return lvl >= 2 ? ['GA', 'FG', 'GB'] : ['FGA', 'FGB', 'FGC'];
-  if (dias === 4) return lvl >= 2 ? ['GA', U[0], 'GB', 'FG'] : ['GA', U[0], 'GB', U[1]];
-  if (dias === 5) return ['GA', U[0], 'GB', U[1], 'GC'];
-  return ['GA', U[0], 'GB', U[1], 'GC', 'FG'];
-}
 /* afundos e subidas: no máximo um por treino (sem três exercícios unilaterais no mesmo dia) */
 const UNI = x => /^(bulgaro|afundo|step-up|subida|kb-afundo|descida-degrau|agachamento-cossaco|trx-agachamento-unilateral|agachamento-unilateral)/.test(x);
 /* família da vaga: glute e glute2 são o mesmo movimento */

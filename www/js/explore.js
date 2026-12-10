@@ -135,37 +135,26 @@ function vTemplate(p){
 }
 
 // ---------- assistente ----------
-const BLD0 = {goal: 'hipertrofia', dias: 4, wd: [1, 2, 4, 5], local: 'academia', nivel: 'Intermediário', dur: 60, focos: [], div: 'auto', obs: '', gym: null, lim: [], ritmo: 'equil', cardio: null, v: 0};
+const BLD0 = {goal: 'hipertrofia', dias: 4, wd: [1, 2, 4, 5], local: 'academia', nivel: 'Intermediário', dur: 60, focos: [], div: 'auto', obs: '', gym: null, lim: [], ritmo: 'equil', cardio: null, v: 0, g2: null, tech: undefined, pref: {}, evitar: [], rot: {}, formato: null};
 const gymDefault = () => ST.profile && ST.profile.gym ? {...ST.profile.gym, inv: [...ST.profile.gym.inv]} : {tipo: 'nsei', inv: [...GYM_TIPOS.nsei.inv], pref: 'equil'};
 const FOCO_MAX = 3;
 const focosTxt = fs => { const n = fs.map(k => FOCOS[k].n.toLowerCase()); return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0] || ''; };
-function bldKeys(b){
-  if (b.goal === 'condicionamento') return ['CI', 'CI2', 'CI3', 'CI', 'CI2', 'CI3'].slice(0, b.dias);
-  if (b.dias === 3 && b.div === 'ppl') return SPLITS.ppl3;
-  if (b.dias === 4 && b.div === 'fb') return ['FA', 'FB', 'FC', 'FA'];
-  /* v4.47: o foco e o perfil decidem quantos dias vão para inferiores e superiores */
-  return splitFor(b.dias, b.focos || [], isFem(), b.div || 'auto');
-}
-/* dias de cada tipo numa divisão: inferiores, superiores e corpo inteiro */
-const keyKind = k => (DAYS[k] || {}).k === 'L' ? 'L' : (DAYS[k] || {}).k === 'F' ? 'F' : 'U';
-const splitCount = keys => keys.reduce((a, k) => { a[keyKind(k)]++; return a; }, {L: 0, U: 0, F: 0});
+/* v4.48: a divisão sai do motor (motor.js), por pontuação entre várias possíveis */
 function builderTpl(){
-  const b = UI.bld || (UI.bld = {...BLD0}); if (b.local === 'academia' && !b.gym) b.gym = gymDefault(); const o = {...b, keys: bldKeys(b), focos: b.focos || [], foco: undefined, gym: b.local === 'academia' ? b.gym : null};
+  const b = UI.bld || (UI.bld = {...BLD0}); if (b.local === 'academia' && !b.gym) b.gym = gymDefault();
   const nm = `${{hipertrofia: 'Hipertrofia', forca: 'Força', definicao: 'Definição', condicionamento: 'Condicionamento', saude: 'Saúde'}[b.goal]} sob medida ${b.dias}x`;
-  o.nivel = bldNivel(b.nivel); o.novato = b.nivel === 'Começando'; const pf = ST.profile || {}; o.age = ageFrom(pf.birth) || 0; o.cardio = bldCardio(b); o.seed = `${pf.name || ''}|${pf.birth || ''}|${b.v || 0}`;
-  /* v4.47: exercícios recusados e preferidos nas observações entram na montagem; a versão sem eles serve para mostrar o que mudou */
-  const op = obPrefs(b.obs, {gym: b.local === 'academia'}); if (op.eqPref) o.gym = {...o.gym, pref: op.eqPref}; const pre = op.groups.length > 0; const inv = b.local === 'academia' && b.gym ? b.gym.inv : null;
-  const gp = genProgram(pre ? {...o, xban: [...op.ban], xswap: op.swap, xlike: op.like} : o); const base = pre ? genProgram({...o, gym: b.local === 'academia' ? b.gym : null}) : null; const why = gp.why || [], clear = !!gp.clear;
+  /* observações: recusas, trocas e preferências entram na montagem; a versão sem elas serve para mostrar o que mudou */
+  const op = obPrefs(b.obs, {gym: b.local === 'academia'}); const pre = op.groups.length > 0; const inv = b.local === 'academia' && b.gym ? b.gym.inv : null;
+  const bo = op.eqPref ? {...b, gym: {...b.gym, pref: op.eqPref}} : b;
+  const gp = genProgram5(mtOpts(bo, pre ? {xban: [...op.ban], xswap: op.swap, xlike: op.like} : {})); const base = pre ? genProgram5(mtOpts(b)) : null;
+  const why = gp.why || [], clear = !!gp.clear;
   if (pre) bldPlaceLikes(gp, op, b);
-  if (isFem() && (b.div || 'auto') === 'auto' && b.goal !== 'condicionamento' && !b.focos.length) why.unshift({t: 'Divisão', d: 'Pelo seu perfil, glúteos e pernas ganham mais treinos e os superiores focam costas e ombros. Prefere dividir por igual? Toque em Ver outras opções.'});
   const ob = bldObs(gp, b.obs, inv, op, base);
+  const dv = (why.find(x => x.t === 'Divisão') || {d: ''}).d.replace(/^[^.]*\.\s*/, '');
   return {id: '_bld', nome: nm, desc: `${GOALS[b.goal]}, ${b.dias} dias por semana, ${b.local === 'academia' && b.gym && b.gym.tipo !== 'nsei' ? GYM_TIPOS[b.gym.tipo].n.toLowerCase() : LOCAIS[b.local].n.toLowerCase()}, cerca de ${b.dur} minutos${b.focos.length ? ', prioridade para ' + focosTxt(b.focos) : ''}. Montado pelo assistente do Forja.${ob.text ? ` Suas observações: “${ob.text}”.` : ''}`,
-    goal: [b.goal], local: [b.local], nivel: bldNivel(b.nivel), freq: b.dias, dur: b.dur, foco: b.focos.slice(), tag: ['MEU', 'PROGRAMA'], art: LOCAIS[b.local].art, workouts: ob.workouts, obsRes: ob, why, clear};
+    goal: [b.goal], local: [b.local], nivel: bldNivel(b.nivel), freq: b.dias, dur: b.dur, foco: b.focos.slice(), tag: ['MEU', 'PROGRAMA'], art: LOCAIS[b.local].art, workouts: ob.workouts, obsRes: ob, why: why.filter(x => x.t !== 'Divisão'), clear,
+    label: gp.label, splitTxt: dv, alts: gp.alts || [], prio: gp.prio || []};
 }
-/* Cartão do assistente: borda com uma luz laranja girando em volta */
-function builderCta(){ return `<button class="builder-cta spin-b" data-act="open-builder"><span class="grow"><span class="eyebrow" style="color:var(--ember)">Sob medida</span><b class="display h3" style="display:block;margin-top:6px">Montar meu programa</b><span class="small ink2" style="display:block;margin-top:6px">Algumas perguntas rápidas e o Forja monta os treinos para a sua rotina.</span></span><span class="bc-chips"><i>${BSTEPS.filter(x => x !== 'gym' || (UI.bld || BLD0).local === 'academia').length} passos</i><i class="hot">1 minuto</i></span></button>`; }
-/* Observações do assistente: as mesmas regras do campo do treino, aplicadas a cada treino do programa.
-   Devolve os treinos ajustados e um resumo agrupado (o que mudou, em quais treinos, alertas e lembretes). */
 /* exercício preferido que nenhuma vaga da divisão pegou: entra no fim de até 2 treinos que já trabalham o músculo dele */
 function bldPlaceLikes(ws, pf, b){
   const inv = b.local === 'academia' && b.gym && b.gym.inv ? new Set(b.gym.inv) : null; const beg = b.nivel === 'Começando' || b.nivel === 'Iniciante';
@@ -231,44 +220,81 @@ function bldObsSummary(ob){
 /* Assistente em passos: uma pergunta por tela, cada passo é uma página da pilha
    (o voltar do celular e o do topo voltam uma pergunta). No fim, o programa recomendado
    e, discretamente, outras opções compatíveis com as respostas. */
-const BSTEPS = ['goal', 'dias', 'local', 'gym', 'nivel', 'saude', 'estilo', 'foco', 'obs'];
+const BSTEPS = ['goal', 'dias', 'local', 'gym', 'nivel', 'tecnica', 'prefs', 'rotina', 'saude', 'estilo', 'foco', 'obs'];
 /* o passo da academia só aparece para quem treina em academia */
-const bSteps = () => BSTEPS.filter(x => (x !== 'gym' || (UI.bld && UI.bld.local === 'academia')) && (x !== 'goal' || !(UI.bld && UI.bld.skipGoal)));
+function builderCta(){ const b = UI.bld || BLD0; const n = BSTEPS.filter(x => (x !== 'gym' || b.local === 'academia') && (x !== 'tecnica' || b.nivel !== 'Começando')).length;
+  return `<button class="builder-cta spin-b" data-act="open-builder"><span class="grow"><span class="eyebrow" style="color:var(--ember)">Sob medida</span><b class="display h3" style="display:block;margin-top:6px">Montar meu programa</b><span class="small ink2" style="display:block;margin-top:6px">Perguntas rápidas sobre você e sua rotina. O Forja calcula volume, divisão e cada exercício a partir das respostas.</span></span><span class="bc-chips"><i>${n} passos</i><i class="hot">2 minutos</i></span></button>`; }
+const bSteps = () => BSTEPS.filter(x => (x !== 'gym' || (UI.bld && UI.bld.local === 'academia')) && (x !== 'goal' || !(UI.bld && UI.bld.skipGoal)) && (x !== 'tecnica' || !(UI.bld && UI.bld.nivel === 'Começando')));
 const GOAL_SUB = {hipertrofia: 'Aumentar a massa muscular, com volume e repetições moderadas.', forca: 'Levantar mais peso nos básicos. Poucas repetições e descansos longos.', definicao: 'Perder gordura mantendo os músculos. Bi-sets e cardio no fim.', condicionamento: 'Fôlego e gasto calórico. Circuitos quase sem descanso.', saude: 'Começar ou voltar a treinar com segurança e constância.'};
 /* v4.28: quatro níveis no assistente. "Começando agora" gera como Iniciante, com treinos ainda mais simples. */
 const BLD_RITMO = [['leve', 'Mais tranquilo', 'Séries com folga, longe do limite'], ['equil', 'Equilibrado', 'Esforço alto, com a técnica sob controle'], ['forte', 'Puxado', 'Perto do limite, para quem já treina']];
 const BLD_CARDIO = [['nao', 'Sem cardio'], ['leve', 'Leve no fim'], ['hiit', 'Intervalado']];
-const bldCardio = b => b.cardio || (b.goal === 'definicao' ? 'leve' : b.goal === 'condicionamento' ? 'nao' : 'nao');
+/* v4.48: perguntas de seguimento do objetivo */
+const G2 = {
+  forca: {q: 'Em quais movimentos?', multi: true, o: [['agachamento', 'Agachamento'], ['supino', 'Supino'], ['terra', 'Terra'], ['desenvolvimento', 'Desenvolvimento'], ['barra', 'Barra fixa']]},
+  definicao: {q: 'Como você prefere gastar mais energia?', o: [['dinamico', 'Treino mais dinâmico'], ['cardio', 'Cardio separado'], ['ambos', 'Os dois']]},
+  saude: {q: 'O que mais importa?', o: [['dores', 'Dores e postura'], ['disposicao', 'Disposição'], ['equilibrio', 'Equilíbrio'], ['ossos', 'Ossos']]},
+  condicionamento: {q: 'Para quê?', o: [['corrida', 'Corrida'], ['bola', 'Esporte com bola'], ['luta', 'Luta'], ['dia', 'Dia a dia']]},
+};
+const G2_DEF = {dinamico: ['biset', 'nao'], cardio: ['trad', 'leve'], ambos: ['biset', 'leve']};
+const bldCardio = b => b.cardio || (b.goal === 'definicao' && G2_DEF[b.g2] ? G2_DEF[b.g2][1] : b.goal === 'definicao' ? 'leve' : 'nao');
+const bldFmt = b => b.formato || (b.goal === 'condicionamento' ? 'circuito' : b.goal === 'definicao' ? (G2_DEF[b.g2] || ['biset'])[0] : 'trad');
+const FMT = [['trad', 'Tradicional', 'Uma série de cada vez, com descanso entre elas.'], ['biset', 'Bi-sets', 'Dois exercícios em sequência e descanso no fim do par. O mesmo volume em menos tempo.'], ['circuito', 'Circuito', 'Todos em sequência e descanso no fim da volta. Mais fôlego e gasto.']];
+const TECH_Q = [['agachamento', 'agachamento', 'Agachamento livre'], ['terra', 'levantamento-terra', 'Levantamento terra'], ['supino', 'supino-reto-barra', 'Supino com barra'], ['desenvolvimento', 'desenv-barra', 'Desenvolvimento em pé'], ['barra', 'barra-fixa', 'Barra fixa'], ['bulgaro', 'bulgaro', 'Búlgaro e afundo']];
+const PREF_Q = [['pernas', 'Pernas, o exercício principal', [['agach', 'agachamento', 'Agachamento livre'], ['leg', 'leg-press', 'Leg press']]], ['gluteo', 'Glúteos', [['thrust', 'elevacao-pelvica', 'Elevação pélvica'], ['afundo', 'afundo', 'Afundos']]], ['abd', 'Abdômen', [['prancha', 'prancha', 'Prancha e estabilidade'], ['abd', 'abd-solo', 'Abdominais']]]];
+const SPORTS = [['nenhum', 'Nenhuma'], ['corrida', 'Corrida'], ['bike', 'Bike'], ['bola', 'Futebol ou quadra'], ['luta', 'Luta'], ['natacao', 'Natação']];
+const EV_SUG = ['agachamento', 'levantamento-terra', 'bulgaro', 'afundo', 'burpee', 'abd-solo', 'barra-fixa', 'stiff-barra'];
+const I_SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>';
+function bldG2(b, k){ const G = G2[k]; const cur = b.g2; const on = v => G.multi ? (Array.isArray(cur) && cur.includes(v)) : cur === v;
+  return `<div class="bq-g2"><b>${G.q}</b><div class="bq-lims">${G.o.map(([v, n]) => `<button class="bq-lim" data-act="bld-g2" data-v="${v}" aria-pressed="${on(v)}">${n}</button>`).join('')}</div></div>`; }
+const bqCard = (act, attrs, ex, name, on, cls = '') => `<button class="bq-tc ${cls}" data-act="${act}" ${attrs} aria-pressed="${on}">${thumb(ex, 'bq-tt')}<b>${esc(name)}</b><i class="tick">${I.check}</i></button>`;
+function bldEvRes(q){ const ev = new Set(UI.bld.evitar || []); const nq = norm(String(q || '').trim());
+  const L = nq.length >= 2 ? Object.keys(CAT).filter(k => !CAT[k].hid && exHit(k, nq)).slice(0, 12) : EV_SUG.filter(k => CAT[k]);
+  return `${nq.length < 2 ? '<span class="eyebrow ev-h">Os mais evitados</span>' : ''}${L.map(k => `<button class="li ev-r" data-act="bld-ev" data-ex="${k}" aria-pressed="${ev.has(k)}">${thumb(k, 'round')}<span class="grow">${esc(exName(k))}</span><span class="ev-b">${ev.has(k) ? 'Evitado' : 'Evitar'}</span></button>`).join('') || '<p class="small muted" style="margin:10px 2px">Nenhum exercício com esse nome.</p>'}`; }
+function bldEvSheet(){ UI.evq = '';
+  openSheet(`${sheetHead('Preferências', 'O que você não faz')}<p class="ink2" style="margin:6px 0 0">O app tira do programa e coloca um equivalente.</p>
+    <label class="bq-search in">${I_SEARCH}<input id="bld-ev-q" type="search" placeholder="Buscar exercício" autocomplete="off" aria-label="Buscar exercício"></label>
+    <div id="bld-ev-res" class="ev-list">${bldEvRes('')}</div>
+    <div class="stack" style="margin-top:16px"><button class="btn primary block" data-act="bld-ev-ok">Pronto</button></div>`);
+  setTimeout(() => { const t = $('#bld-ev-q'); if (t && !matchMedia('(pointer:coarse)').matches) t.focus(); }, 60); }
 const BLD_NIVEIS = [['Começando', 'Começando agora', 'Nunca treinou ou fez só algumas semanas.'], ['Iniciante', 'Iniciante', 'Menos de 6 meses treinando, ou voltando de uma pausa longa.'], ['Intermediário', 'Intermediário', 'De 6 meses a 2 anos treinando, sem parar.'], ['Avançado', 'Avançado', 'Mais de 2 anos treinando, com cargas altas.']];
 const NIVEL_SUB = Object.fromEntries(BLD_NIVEIS.map(([k, , d]) => [k, d]));
 const bldNivel = n => n === 'Começando' ? 'Iniciante' : n;
-function splitLabel(keys){ const ks = keys.join(); const c = splitCount(keys); return /CI/.test(ks) ? 'Circuitos' : /FGA/.test(ks) ? 'Corpo inteiro com glúteos em foco' : /GA/.test(ks) ? (c.U ? 'Inferiores em foco' : 'Glúteos em foco') : /UFA,LA/.test(ks) ? 'Superiores e inferiores' : /^PU,PL,LG,PU2/.test(ks) ? 'Push Pull Legs 2x' : /^PU,PL,LG$/.test(ks) ? 'Push Pull Legs' : /^UA,LA,PU/.test(ks) ? 'Upper Lower + Push Pull Legs' : /^UA,LA/.test(ks) ? 'Superiores e inferiores' : 'Corpo inteiro'; }
-function splitWhy(keys, dias){ const l = splitLabel(keys);
-  return l === 'Push Pull Legs' ? 'Cada treino foca um movimento: empurrar, puxar e pernas. Cada músculo é treinado 1 vez por semana, com mais volume por treino.'
-    : l === 'Corpo inteiro' ? `O corpo todo em cada treino, então cada músculo é trabalhado ${dias >= 3 ? 'de 2 a 3' : '2'} vezes por semana com poucos dias de academia.`
-    : l === 'Superiores e inferiores' ? 'Alterna parte de cima e pernas. Cada músculo é treinado 2 vezes por semana, com treinos de duração moderada.'
-    : l === 'Upper Lower + Push Pull Legs' ? 'Dois dias de superiores e inferiores e três de empurrar, puxar e pernas: cada músculo cerca de 2 vezes por semana.'
-    : l === 'Push Pull Legs 2x' ? 'Empurrar, puxar e pernas duas vezes na semana. Cada músculo 2 vezes, com bastante volume.'
-    : l === 'Glúteos em foco' ? 'Dias de inferiores com glúteos em primeiro lugar, intercalados com treinos de superiores.'
-    : l === 'Inferiores em foco' ? (c => `Glúteos e pernas em ${c.L} dos ${keys.length} treinos${c.F ? ' e também no treino de corpo inteiro' : ''}. Os superiores ficam em ${c.U + c.F} ${c.U + c.F === 1 ? 'treino' : 'treinos'}${keys.includes('UFA') ? ', com mais costas e ombros' : ''}.`)(splitCount(keys))
-    : l === 'Corpo inteiro com glúteos em foco' ? `O corpo todo em cada treino, sempre começando por glúteos ou pernas. Cada músculo trabalha ${dias >= 3 ? '3' : '2'} vezes por semana, com mais séries para os inferiores.`
-    : 'Exercícios em sequência com descanso só no fim da volta, para manter o coração acelerado.'; }
-const bldDiasSub = (b, n) => b.goal === 'condicionamento' ? `${n} circuitos` : splitLabel(bldKeys({...b, dias: n, div: 'auto'}));
-function bldAlts(b){
-  // outras divisões possíveis para os mesmos dias
-  const divs = []; const cur = bldKeys(b).join();
-  const tries = b.dias === 3 ? ['auto', 'ppl', 'std', 'lower'] : b.dias === 4 ? ['auto', 'fb', 'std', 'lower'] : ['auto', 'std', 'lower']; const seen = new Set([cur]);
-  if (b.goal !== 'condicionamento') tries.forEach(d => { const k = bldKeys({...b, div: d}); if (!seen.has(k.join())){ seen.add(k.join()); divs.push({div: d, label: splitLabel(k)}); } });
+const bldDiasSub = (b, n) => mtLabel([...mtSplitOf({...b, dias: n, wd: null, div: 'auto'}).c]);
+function bldAlts(b, t){
+  /* outras divisões que o motor também pontuou bem para estas respostas (e a recomendada, se a pessoa trocou) */
+  const divs = (t.alts || []).slice(); if (b.div && b.div !== 'auto') divs.unshift({div: 'auto', label: 'A recomendada para você'});
   // programas da biblioteca compatíveis com as respostas
   const sc = t => (t.freq === b.dias ? 4 : Math.abs(t.freq - b.dias) === 1 ? 1 : -9) + (t.nivel === bldNivel(b.nivel) ? 2 : 0) + 3 * b.focos.filter(f => (t.foco || []).includes(f)).length + (t.dur <= b.dur ? 1 : 0);
   const lib = tplFilter({goal: b.goal, local: b.local, tipo: 'programa'}).map(t => [sc(t), t]).filter(x => x[0] > 0).sort((x, y) => y[0] - x[0]).slice(0, 4).map(x => x[1]);
   return {divs, lib};
 }
-function bldProgress(i){ const ST_ = bSteps(); return `<div class="bq-prog" aria-label="Passo ${i + 1} de ${ST_.length}">${ST_.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'on' : ''}"></i>`).join('')}</div><div class="eyebrow" style="margin-top:14px">Passo ${i + 1} de ${ST_.length}${i === 0 ? ' · cerca de 1 minuto' : ''}</div>`; }
+function bldProgress(i){ const ST_ = bSteps(); return `<div class="bq-prog" aria-label="Passo ${i + 1} de ${ST_.length}">${ST_.map((_, j) => `<i class="${j < i ? 'done' : j === i ? 'on' : ''}"></i>`).join('')}</div><div class="eyebrow" style="margin-top:14px">Passo ${i + 1} de ${ST_.length}${i === 0 ? ' · cerca de 2 minutos' : ''}</div>`; }
 const bqChoice = (k, v, cur, title, sub, lead = '') => `<button class="choice" data-act="bld-pick" data-k="${k}" data-v="${esc(v)}" aria-pressed="${String(cur) === String(v)}">${lead}<span class="grow"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</span><i class="tick">${I.check}</i></button>`;
 function vBuilderStep(b, step){
   const i = bSteps().indexOf(step); let q = '', body = '';
-  if (step === 'goal'){ q = 'Qual é o seu objetivo agora?'; body = `<div class="stack" style="gap:10px">${Object.entries(GOALS).map(([k, n]) => bqChoice('goal', k, b.goal, esc(n), GOAL_SUB[k])).join('')}</div>`; }
+  if (step === 'goal'){ q = 'Qual é o seu objetivo agora?'; body = `<div class="stack" style="gap:10px">${Object.entries(GOALS).map(([k, n]) => `<div class="bq-gc${b.goal === k ? ' on' : ''}">${bqChoice('goal', k, b.goal, esc(n), GOAL_SUB[k])}${b.goal === k && G2[k] ? bldG2(b, k) : ''}</div>`).join('')}</div>
+    <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="goal">Continuar</button></div>`; }
+  else if (step === 'tecnica'){ q = 'Quais destes você já faz com segurança?'; const T = Array.isArray(b.tech) ? b.tech : [];
+    body = `<p class="ink2" style="margin:-6px 0 16px">Os marcados viram exercício principal. Os outros entram numa versão mais fácil de aprender.</p>
+      <div class="bq-tg">${TECH_Q.map(([k, ex, n]) => bqCard('bld-tech', `data-v="${k}"`, ex, n, T.includes(k))).join('')}</div>
+      <button class="btn ghost block bq-none" data-act="bld-tech" data-v="" aria-pressed="${Array.isArray(b.tech) && !b.tech.length}">Nenhum ainda</button>
+      <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="tecnica">Continuar</button></div>`; }
+  else if (step === 'prefs'){ q = 'Alguma preferência?'; const P = b.pref || {}; const ev = b.evitar || [];
+    body = `<p class="ink2" style="margin:-6px 0 16px">Um toque por linha. Se tanto faz, é só seguir.</p>
+      ${PREF_Q.map(([g, lab, opts]) => `<div class="bq-pr"><span class="eyebrow">${lab}</span><div class="bq-prg">${opts.map(([v, ex, n]) => bqCard('bld-pref', `data-g="${g}" data-v="${v}"`, ex, n, P[g] === v, 'sm')).join('')}<button class="bq-tf" data-act="bld-pref" data-g="${g}" data-v="" aria-pressed="${!P[g]}">Tanto faz<i class="tick">${I.check}</i></button></div></div>`).join('')}
+      <div class="bq-pr"><span class="eyebrow">Algum que você não faz?</span><button class="bq-search" data-act="bld-ev-open">${I_SEARCH}<span>Buscar exercício</span></button>
+        ${ev.length ? `<div class="bq-evs">${ev.map(k => `<span class="bq-ev">${thumb(k, 'bq-evt')}<span>${esc(exName(k))}</span><button data-act="bld-ev" data-ex="${k}" aria-label="Tirar ${esc(exName(k))} da lista">${I.x}</button></span>`).join('')}</div>` : ''}</div>
+      <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="prefs">Continuar</button></div>`; }
+  else if (step === 'rotina'){ q = 'Como é a sua rotina fora da academia?'; const R = b.rot || (b.rot = {}); const sp = R.esporte && R.esporte !== 'nenhum';
+    const sg = (k, opts) => `<div class="seg">${opts.map(([v, n]) => `<button data-act="bld-rot" data-k="${k}" data-v="${v}" aria-pressed="${R[k] === v}">${n}</button>`).join('')}</div>`;
+    body = `<p class="ink2" style="margin:-6px 0 16px">Isso decide quanto treinar e em que dia, para você recuperar bem.</p>
+      <div class="og"><span class="eyebrow">Sono por noite</span>${sg('sono', [['<6', 'Menos de 6 h'], ['6-7', '6 a 7 h'], ['7+', '7 h ou mais']])}</div>
+      <div class="og" style="margin-top:18px"><span class="eyebrow">No dia a dia</span>${sg('dia', [['sentado', 'Sentado'], ['pe', 'Em pé'], ['pesado', 'Esforço físico']])}</div>
+      <div class="og" style="margin-top:18px"><span class="eyebrow">Outra atividade</span><div class="bq-lims">${SPORTS.map(([v, n]) => `<button class="bq-lim" data-act="bld-rot" data-k="esporte" data-v="${v}" aria-pressed="${(R.esporte || '') === v}">${n}</button>`).join('')}</div></div>
+      ${sp ? `<div class="og" style="margin-top:18px"><span class="eyebrow">Em quais dias?</span><div class="bq-wd">${WEEK.map(d => `<button class="bq-wday" data-act="bld-rotd" data-d="${d}" aria-pressed="${(R.dias || []).includes(d)}"><b>${DIA3[d].slice(0, 3)}</b></button>`).join('')}</div></div>` : ''}
+      ${sp && ['corrida', 'bola'].includes(R.esporte) && (R.dias || []).length ? `<div class="bq-safe">${I.info}<p>As pernas ficam com menos séries e nunca na véspera ${R.esporte === 'corrida' ? 'da corrida' : 'do jogo'}.</p></div>` : ''}
+      <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="rotina">Continuar</button></div>`; }
   else if (step === 'dias'){
     const ok = b.dias >= 2 && b.dias <= 6;
     q = b.wd ? 'Em quais dias você vai treinar?' : 'Quantos dias por semana você consegue treinar?';
@@ -302,6 +328,7 @@ function vBuilderStep(b, step){
       <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="saude">Continuar</button></div>`; }
   else if (step === 'estilo'){ q = 'Como você gosta de treinar?'; const cur = bldCardio(b);
     body = `<div class="stack" style="gap:10px">${BLD_RITMO.map(([k, n, d]) => `<button class="choice" data-act="bld-set" data-k="ritmo" data-v="${k}" aria-pressed="${(b.ritmo || 'equil') === k}"><span class="grow"><b>${n}</b><span>${d}</span></span><i class="tick">${I.check}</i></button>`).join('')}</div>
+      <div class="og" style="margin-top:22px"><span class="eyebrow">Formato</span><div class="seg">${FMT.map(([k, n]) => `<button data-act="bld-set" data-k="formato" data-v="${k}" aria-pressed="${bldFmt(b) === k}">${n}</button>`).join('')}</div><p class="tiny muted" style="margin:8px 2px 0">${FMT.find(x => x[0] === bldFmt(b))[2]}</p></div>
       <div class="og" style="margin-top:22px"><span class="eyebrow">Cardio no treino</span><div class="seg">${BLD_CARDIO.map(([k, n]) => `<button data-act="bld-set" data-k="cardio" data-v="${k}" aria-pressed="${cur === k}">${n}</button>`).join('')}</div></div>
       <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="estilo">Continuar</button></div>`; }
   else if (step === 'foco'){ q = 'Quer dar prioridade a algum músculo?'; const fs = b.focos;
@@ -315,14 +342,24 @@ function vBuilderStep(b, step){
       <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="obs">Ver meu programa</button>${b.obs ? '' : '<button class="link bq-more" data-act="bld-next" data-step="obs">Pular</button>'}</div>`; }
   return `<section class="bq">${bldProgress(i)}<h1 class="display h2 bq-q">${q}</h1>${body}</section>`;
 }
+/* exercício com o motivo da escolha, quando há um */
+const bldExRow = x => x._tag ? exRow(x).replace(/<\/div><\/button>$/, `<span class="bq-tag">${esc(x._tag)}</span></div></button>`) : exRow(x);
+/* séries por semana de cada músculo, contadas no programa final (prioridades em laranja) */
+function bldVol(t){ const v = {}; t.workouts.forEach(w => w.items.forEach(x => { const g = x._g || ((CAT[x.ex] || {}).m); if (!MG.includes(g)) return; v[g] = (v[g] || 0) + x.sets; }));
+  const L = MG.filter(g => v[g]).sort((a, b) => v[b] - v[a]); if (!L.length) return ''; const mx = Math.max(...L.map(g => v[g])); const pr = new Set(t.prio || []);
+  return `<section class="card bq-vol"><span class="eyebrow">Séries por semana</span><div class="bq-bars">${L.map(g => `<div class="bq-bar${pr.has(g) ? ' pr' : ''}"><span>${MG_N[g]}</span><i><em style="width:${Math.round(v[g] / mx * 100)}%"></em></i><b class="num">${v[g]}</b></div>`).join('')}</div>${pr.size ? '<p class="tiny muted" style="margin:10px 0 0">Em laranja, as suas prioridades.</p>' : ''}</section>`; }
 function vBuilderResult(b){
-  const t = builderTpl(); const keys = bldKeys(b); const al = UI.bldAlt ? bldAlts(b) : null;
-  const ans = [['goal', GOAL_SHORT[b.goal]], ['dias', b.wd ? bldWdTxt(b.wd) : b.dias + ' dias'], ['local', LOCAIS[b.local].n], ...(b.local === 'academia' && b.gym ? [['gym', b.gym.tipo === 'nsei' ? 'Academia comum' : GYM_TIPOS[b.gym.tipo].n]] : []), ['nivel', `${(BLD_NIVEIS.find(x => x[0] === b.nivel) || [, b.nivel])[1]} · ${b.dur} min`], ['saude', (b.lim || []).length ? b.lim.map(k => LIMS[k].n).join(', ') : 'Sem limitações'], ['estilo', `${BLD_RITMO.find(x => x[0] === (b.ritmo || 'equil'))[1]} · ${BLD_CARDIO.find(x => x[0] === bldCardio(b))[1].toLowerCase()}`], ['foco', b.focos.length ? b.focos.map(k => FOCOS[k].n).join(', ') : 'Sem prioridade'], ['obs', b.obs ? 'Com observações' : 'Sem observações']];
+  const t = builderTpl(); const al = UI.bldAlt ? bldAlts(b, t) : null;
+  const R = b.rot || {}; const TN = Object.fromEntries(TECH_Q.map(([k, , n]) => [k, n]));
+  const rotTxt = [R.sono === '<6' ? 'Sono abaixo de 6 h' : R.sono === '6-7' ? 'Sono de 6 a 7 h' : R.sono === '7+' ? 'Sono de 7 h ou mais' : '', R.esporte && R.esporte !== 'nenhum' ? `${(SPORTS.find(x => x[0] === R.esporte) || [, ''])[1]}${(R.dias || []).length ? ' ' + R.dias.length + 'x' : ''}` : ''].filter(Boolean).join(' · ') || 'Rotina';
+  const prefN = Object.values(b.pref || {}).filter(Boolean).length + (b.evitar || []).length;
+  const ans = [['goal', GOAL_SHORT[b.goal]], ['dias', b.wd ? bldWdTxt(b.wd) : b.dias + ' dias'], ['local', LOCAIS[b.local].n], ...(b.local === 'academia' && b.gym ? [['gym', b.gym.tipo === 'nsei' ? 'Academia comum' : GYM_TIPOS[b.gym.tipo].n]] : []), ['nivel', `${(BLD_NIVEIS.find(x => x[0] === b.nivel) || [, b.nivel])[1]} · ${b.dur} min`], ...(b.nivel !== 'Começando' ? [['tecnica', Array.isArray(b.tech) ? (b.tech.length ? `Técnica: ${b.tech.length === 1 ? TN[b.tech[0]].toLowerCase() : b.tech.length + ' exercícios'}` : 'Técnica: começando') : 'Técnica']] : []), ['prefs', prefN ? `${prefN} ${prefN === 1 ? 'preferência' : 'preferências'}` : 'Sem preferências'], ['rotina', rotTxt], ['saude', (b.lim || []).length ? b.lim.map(k => LIMS[k].n).join(', ') : 'Sem limitações'], ['estilo', `${BLD_RITMO.find(x => x[0] === (b.ritmo || 'equil'))[1]} · ${FMT.find(x => x[0] === bldFmt(b))[1].toLowerCase()}`], ['foco', b.focos.length ? b.focos.map(k => FOCOS[k].n).join(', ') : 'Sem prioridade'], ['obs', b.obs ? 'Com observações' : 'Sem observações']];
   return `<section class="bq-res" style="--ac:${GOAL_COLOR[b.goal]}"><div class="eyebrow" style="color:var(--ac)">Seu programa</div><h1 class="display h1" style="margin-top:8px">${esc(t.nome)}</h1>
-    <p class="ink2" style="margin:10px 0 0"><b style="color:var(--ink)">${splitLabel(keys)}</b>. ${splitWhy(keys, b.dias)}</p>
+    <p class="ink2" style="margin:10px 0 0"><b style="color:var(--ink)">${esc(t.label)}.</b> ${esc(t.splitTxt)}</p>
     <div class="bq-ans">${ans.map(([k, v]) => `<button class="chip" data-act="bld-go" data-step="${k}">${esc(v)}</button>`).join('')}</div></section>
-  ${t.why && t.why.length ? `<section class="card bq-why"><span class="eyebrow">Feito para você</span>${t.clear ? `<div class="bq-safe warn">${I.info}<p>Antes de começar, peça a liberação do seu médico.</p></div>` : ''}<ul>${t.why.map((x, k) => `<li${k > 2 ? ' class="more" hidden' : ''}><b>${esc(x.t)}</b><span>${esc(x.d)}</span></li>`).join('')}</ul>${t.why.length > 3 ? `<button class="link bq-whymore" data-act="bld-why">Ver os ${t.why.length - 3} outros ajustes</button>` : ''}</section>` : ''}
-  <section><div class="list bq-week">${t.workouts.map((w, i) => `<details class="bq-w"><summary><span class="plate" style="${pcs(w.cor)}">${i + 1}</span><span class="grow"><b>${esc(w.nome)}</b><span class="sub">${w.items.length} exercícios · ${wSets(w)} séries · ~${wMins(w)} min</span></span>${I.chev}</summary><div class="list">${w.items.map(exRow).join('')}</div></details>`).join('')}</div>
+  ${t.why && t.why.length ? `<section class="card bq-why"><span class="eyebrow">Como montei</span>${t.clear ? `<div class="bq-safe warn">${I.info}<p>Antes de começar, peça a liberação do seu médico.</p></div>` : ''}<ul>${t.why.map((x, k) => `<li${k > 2 ? ' class="more" hidden' : ''}><b>${esc(x.t)}</b><span>${esc(x.d)}</span></li>`).join('')}</ul>${t.why.length > 3 ? `<button class="link bq-whymore" data-act="bld-why">Ver os ${t.why.length - 3} outros ajustes</button>` : ''}</section>` : ''}
+  ${bldVol(t)}
+  <section><div class="list bq-week">${t.workouts.map((w, i) => `<details class="bq-w"><summary><span class="plate" style="${pcs(w.cor)}">${i + 1}</span><span class="grow"><b>${esc(w.nome)}</b><span class="sub">${w.items.length} exercícios · ${wSets(w)} séries · ~${wMins(w)} min</span></span>${I.chev}</summary><div class="list">${w.items.map(bldExRow).join('')}</div></details>`).join('')}</div>
     <p class="tiny muted" style="margin:10px 4px 0">Toque em um treino para ver os exercícios. Depois de salvar, você pode trocar qualquer um.</p></section>
   <section class="card stack ob-card bq-obs"><div class="row between"><span class="eyebrow">Observações e preferências</span>${t.obsRes && t.obsRes.text ? `<span class="tiny muted">${t.obsRes.rules.length} ${t.obsRes.rules.length === 1 ? 'ajuste' : 'ajustes'}</span>` : ''}</div>
     ${bldObsField(b, 'res')}
@@ -331,9 +368,9 @@ function vBuilderResult(b){
   <section class="stack" style="gap:10px"><button class="btn primary block" data-act="add-template" data-tid="_bld">${I.plus}Salvar programa</button>
     <div class="bq-links"><button class="link" data-act="bld-var">Gerar outra versão</button>${al ? '' : '<button class="link" data-act="bld-alt">Ver outras opções</button>'}</div></section>
   ${al ? `<section><div class="sec-head"><span class="eyebrow">Outras opções para você</span><button class="link" data-act="bld-alt">Ocultar</button></div>
-    ${al.divs.length ? `<div class="stack" style="gap:10px;margin-bottom:12px">${al.divs.map(d => `<button class="choice" data-act="bld-div" data-v="${d.div}" ><span class="grow"><b>${esc(d.label)}</b><span>Mesmos ${b.dias} dias, outra divisão. ${splitWhy(bldKeys({...b, div: d.div}), b.dias)}</span></span>${I.chev}</button>`).join('')}</div>` : ''}
+    ${al.divs.length ? `<div class="stack" style="gap:10px;margin-bottom:12px">${al.divs.map(d => `<button class="choice" data-act="bld-div" data-v="${d.div}" ><span class="grow"><b>${esc(d.label)}</b><span>${d.div === 'auto' ? 'Volta para a divisão que pontuou melhor com as suas respostas.' : `Mesmos ${b.dias} dias, outra divisão. Os exercícios são escolhidos de novo para ela.`}</span></span>${I.chev}</button>`).join('')}</div>` : ''}
     ${al.lib.length ? `<div class="stack">${al.lib.map(pcard).join('')}</div>` : (al.divs.length ? '' : '<div class="empty"><b>Sem outras opções</b>Mude uma das respostas acima para ver mais programas.</div>')}</section>` : ''}
-  <p class="tiny muted" style="margin:16px 4px 0">O assistente segue as recomendações usadas no seu plano: 10 a 20 séries semanais por músculo, cada um treinado cerca de 2x por semana${b.focos.length ? ', com mais dias e séries para as prioridades que você escolheu' : ''}, e escolhe o melhor exercício disponível para o seu equipamento.</p>`;
+  <p class="tiny muted" style="margin:16px 4px 0">As séries de cada músculo saem do seu nível, objetivo, recuperação e tempo, com cada um treinado cerca de 2 vezes por semana${b.focos.length ? ' e mais séries para as prioridades que você escolheu' : ''}. Cada exercício é escolhido entre os mais recomendados que existem no seu local, respeitando técnica, preferências e limitações.</p>`;
 }
 PAGES.builder = {title: () => 'Montar meu programa', view: p => {
   const b = UI.bld || (UI.bld = {...BLD0, nivel: NIVEIS.includes(ST.profile.level) ? ST.profile.level : BLD0.nivel});
@@ -353,8 +390,22 @@ A['tpl-opt'] = el => { const tid = el.dataset.tid, k = el.dataset.k; const o = U
 A.bld = el => { const k = el.dataset.k; UI.bld[k] = k === 'dias' || k === 'dur' ? +el.dataset.v : el.dataset.v; render(); };
 A['bld-set'] = el => { const k = el.dataset.k; UI.bld[k] = k === 'dias' || k === 'dur' ? +el.dataset.v : el.dataset.v; if (k === 'dias') UI.bld.div = 'auto'; render(); Platform.haptic('light'); };
 /* escolher avança sozinho depois de um instante, para a marcação aparecer */
-A['bld-pick'] = el => { const k = el.dataset.k; const step = curPage().step; UI.bld[k] = k === 'dias' ? +el.dataset.v : el.dataset.v; if (k === 'dias') UI.bld.div = 'auto'; UI.bldAlt = false; render(); Platform.haptic('light'); clearTimeout(A._bt); if (k === 'nivel') return; A._bt = setTimeout(() => { if (curPage()?.type === 'builder' && curPage().step === step) bldNext(step); }, 220); };
-A['bld-next'] = el => { const ta = $('#bld-obs'); if (ta) UI.bld.obs = ta.value.trim().slice(0, 400); bldNext(el.dataset.step); };
+A['bld-pick'] = el => { const k = el.dataset.k; const step = curPage().step; if (k === 'goal' && UI.bld.goal !== el.dataset.v) UI.bld.g2 = null; UI.bld[k] = k === 'dias' ? +el.dataset.v : el.dataset.v; if (k === 'dias') UI.bld.div = 'auto'; UI.bldAlt = false; render(); Platform.haptic('light'); clearTimeout(A._bt); if (k === 'nivel' || k === 'goal') return; A._bt = setTimeout(() => { if (curPage()?.type === 'builder' && curPage().step === step) bldNext(step); }, 220); };
+A['bld-next'] = el => { const ta = $('#bld-obs'); if (ta) UI.bld.obs = ta.value.trim().slice(0, 400); if (el.dataset.step === 'tecnica' && !Array.isArray(UI.bld.tech)) UI.bld.tech = []; bldNext(el.dataset.step); };
+/* v4.48: respostas das perguntas novas */
+A['bld-g2'] = el => { const b = UI.bld; const v = el.dataset.v; const G = G2[b.goal]; if (!G) return;
+  if (G.multi){ const cur = Array.isArray(b.g2) ? b.g2 : []; b.g2 = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; } else b.g2 = b.g2 === v ? null : v; render(); Platform.haptic('light'); };
+A['bld-tech'] = el => { const b = UI.bld; const v = el.dataset.v; const cur = Array.isArray(b.tech) ? b.tech : []; b.tech = !v ? [] : cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; render(); Platform.haptic('light'); };
+A['bld-pref'] = el => { const b = UI.bld; const P = b.pref || (b.pref = {}); const g = el.dataset.g, v = el.dataset.v; if (v) P[g] = v; else delete P[g]; render(); Platform.haptic('light'); };
+A['bld-ev-open'] = () => bldEvSheet();
+A['bld-ev'] = el => { const b = UI.bld; const k = el.dataset.ex; const ev = b.evitar || (b.evitar = []); b.evitar = ev.includes(k) ? ev.filter(x => x !== k) : [...ev, k]; Platform.haptic('light');
+  const box = $('#bld-ev-res'); if (box) box.innerHTML = bldEvRes(UI.evq); else render(); };
+A['bld-ev-ok'] = () => { closeSheet(); render(); };
+/* fechar a folha de outro jeito (arrastar, X) também atualiza as etiquetas do passo */
+document.addEventListener('click', ev => { const t = ev.target; if (t && t.closest && t.closest('[data-act="close"]') && $('#bld-ev-res')) setTimeout(() => { if (curPage() && curPage().type === 'builder' && curPage().step === 'prefs') render(); }, 0); }, true);
+document.addEventListener('input', ev => { const t = ev.target; if (!t || t.id !== 'bld-ev-q') return; UI.evq = t.value; const box = $('#bld-ev-res'); if (box) box.innerHTML = bldEvRes(t.value); });
+A['bld-rot'] = el => { const b = UI.bld; const R = b.rot || (b.rot = {}); const k = el.dataset.k, v = el.dataset.v; R[k] = R[k] === v && k !== 'esporte' ? undefined : v; if (k === 'esporte' && v === 'nenhum') R.dias = []; render(); Platform.haptic('light'); };
+A['bld-rotd'] = el => { const R = UI.bld.rot || (UI.bld.rot = {}); const d = +el.dataset.d; const D = R.dias || []; R.dias = D.includes(d) ? D.filter(x => x !== d) : [...D, d]; render(); Platform.haptic('light'); };
 A['bld-obs-ex'] = el => { const ta = $('#bld-obs'); const cur = (ta ? ta.value : UI.bld.obs || '').trim(); const v = el.dataset.v; if (norm(cur).includes(norm(v))) return; UI.bld.obs = (cur ? cur.replace(/[.;,\s]+$/, '') + '. ' : '') + v; UI.bld.obsDraft = null; render(); const t = $('#bld-obs'); if (t){ t.focus({preventScroll: true}); t.setSelectionRange(t.value.length, t.value.length); } Platform.haptic('light'); };
 A['bld-obs-run'] = () => { const ta = $('#bld-obs'); UI.bld.obs = ta ? ta.value.trim().slice(0, 400) : ''; UI.bld.obsDraft = null; render(); Platform.haptic('light'); const n = tplById('_bld').obsRes; toast(UI.bld.obs ? (n.rules.length ? `Programa refeito com ${n.rules.length} ${n.rules.length === 1 ? 'ajuste' : 'ajustes'}` : 'Nenhum ajuste reconhecido nessa anotação') : 'Observações removidas'); };
 document.addEventListener('input', ev => { const t = ev.target; if (!t || t.id !== 'bld-obs' || !UI.bld) return; if (t.dataset.w === 'res') UI.bld.obsDraft = t.value.slice(0, 400); else UI.bld.obs = t.value.slice(0, 400); });
@@ -374,8 +425,11 @@ A['bld-div'] = el => { UI.bld.div = el.dataset.v; UI.bldAlt = false; render(); w
 A['add-template'] = el => {
   const t = effTpl(tplById(el.dataset.tid)); if (!t) return;
   if (t.id === '_bld' && UI.bld && UI.bld.local === 'academia' && UI.bld.gym){ ST.profile.gym = {...UI.bld.gym, inv: [...UI.bld.gym.inv]}; }
-  if (t.id === '_bld' && UI.bld){ ST.profile.lim = (UI.bld.lim || []).slice(); ST.profile.ritmo = UI.bld.ritmo || 'equil'; if (UI.bld.nivel) ST.profile.level = UI.bld.nivel === 'Começando' ? 'Iniciante' : UI.bld.nivel; }
-  const r = routineFromTemplate(t); const wd = t.id === '_bld' && UI.bld && UI.bld.wd && UI.bld.wd.length === r.workouts.length ? UI.bld.wd : null; if (wd) setDays(r, wd);
+  if (t.id === '_bld' && UI.bld){ ST.profile.lim = (UI.bld.lim || []).slice(); ST.profile.ritmo = UI.bld.ritmo || 'equil'; if (UI.bld.nivel) ST.profile.level = UI.bld.nivel === 'Começando' ? 'Iniciante' : UI.bld.nivel;
+    const b = UI.bld; ST.profile.bldAns = {g2: b.g2 || null, tech: Array.isArray(b.tech) ? b.tech.slice() : null, pref: {...(b.pref || {})}, evitar: (b.evitar || []).slice(), rot: {...(b.rot || {})}, formato: b.formato || null}; }
+  const r = routineFromTemplate(t); const wd = t.id === '_bld' && UI.bld && UI.bld.wd && UI.bld.wd.length === r.workouts.length ? UI.bld.wd : null;
+  /* o motor já colocou cada treino num dia (sem perna na véspera do esporte); sem esses dias, a distribuição padrão */
+  if (wd && t.workouts.every(w => w.wd != null && wd.includes(w.wd))) r.dias = Object.fromEntries(t.workouts.map((w, i) => [w.wd, r.workouts[i].id])); else if (wd) setDays(r, wd);
   ST.routines.push(r); if (!activeRoutine()) ST.active = r.id; saveState();
   navMark(); UI.tab = 'rotinas'; UI.rtab = 'minhas'; UI.stack = [{type: 'routine', rid: r.id}]; render(); window.scrollTo({top: 0}); Platform.haptic('success'); if (wd) toast(`${t.nome} salvo, com treinos em ${bldWdTxt(wd)}.`); else if (r.workouts.length) openDaysSheet(r.id, true); else toast(`${t.nome} salvo nas suas rotinas`);
 };
@@ -392,7 +446,7 @@ document.addEventListener('input', ev => { const t = ev.target; if (t.dataset &&
    Depois, o convite para montar o primeiro treino sob medida, ou entrar no app e fazer depois. */
 const ONB_GOALS = [['hipertrofia', 'Ganhar massa muscular', 'Músculos maiores e mais definidos', 'Hipertrofia'], ['definicao', 'Perder gordura', 'Secar mantendo os músculos', 'Definição'], ['forca', 'Ficar mais forte', 'Levantar mais peso nos básicos', 'Força'], ['condicionamento', 'Melhorar o condicionamento', 'Mais fôlego e disposição', 'Condicionamento'], ['saude', 'Saúde e constância', 'Começar ou voltar a treinar bem', 'Saúde']];
 const PF_GOAL_BLD = {'Hipertrofia': 'hipertrofia', 'Definição': 'definicao', 'Força': 'forca', 'Condicionamento': 'condicionamento', 'Saúde': 'saude'};
-function bldFromProfile(){ const pf = ST.profile || {}; return {...BLD0, goal: PF_GOAL_BLD[pf.goal] || BLD0.goal, nivel: NIVEIS.includes(pf.level) || pf.level === 'Começando' ? pf.level : BLD0.nivel, lim: (pf.lim || []).filter(k => LIMS[k]), ritmo: pf.ritmo || 'equil'}; }
+function bldFromProfile(){ const pf = ST.profile || {}; const A0 = pf.bldAns || {}; return {...BLD0, g2: A0.g2 || null, tech: Array.isArray(A0.tech) ? A0.tech.slice() : undefined, pref: {...(A0.pref || {})}, evitar: (A0.evitar || []).filter(k => CAT[k]), rot: {...(A0.rot || {})}, formato: A0.formato || null, goal: PF_GOAL_BLD[pf.goal] || BLD0.goal, nivel: NIVEIS.includes(pf.level) || pf.level === 'Começando' ? pf.level : BLD0.nivel, lim: (pf.lim || []).filter(k => LIMS[k]), ritmo: pf.ritmo || 'equil'}; }
 const ONB_N = 4;
 function needsOnb(){ const pf = ST.profile || {}; return !flagGet('onb') && !SESS.length && !ST.routines.length && !(pf.name && pf.sex && pf.birth && pf.goal); }
 function maybeOnb(force){ if ((!force && !needsOnb()) || UI.stack.some(p => p.type === 'onb')) return false; const pf = ST.profile || {};
@@ -433,7 +487,7 @@ function vOnbReady(){
     <div class="onb-badge">${I.check}</div>
     <h1 class="display h2 onb-q">Seu Forja já está com a sua cara, ${nm}</h1>
     <ul class="onb-done">${L.map(([t, d], k) => `<li style="--d:${k * 140}ms"><i>${I.check}</i><span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ul>
-    <section class="onb-next"><span class="eyebrow">Próximo passo</span><h2>Seu primeiro treino sob medida</h2><p>Mais ${n} perguntas rápidas sobre rotina, local, experiência e saúde, e o app cria um programa só seu. Cerca de 1 minuto.</p>
+    <section class="onb-next"><span class="eyebrow">Próximo passo</span><h2>Seu primeiro treino sob medida</h2><p>Mais ${n} perguntas rápidas sobre rotina, local, experiência e saúde, e o app cria um programa só seu. Cerca de 2 minutos.</p>
       <button class="btn block ai-btn" data-act="onb-build"><span>Montar meu treino</span></button>
       <button class="link onb-later" data-act="onb-later">Ver o app primeiro e montar depois</button></section></div>`;
 }
