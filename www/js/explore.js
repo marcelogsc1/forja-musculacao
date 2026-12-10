@@ -204,7 +204,7 @@ function bldObs(workouts, text, inv, pf, base){
   const pr = pf && pf.groups.length ? bldPrefRules(pf, base || workouts, out) : [];
   return {workouts: out, text, rules: [...pr, ...rules.values()], flags: fl, notes: left};
 }
-const OBS_EX = ['Sem polia', 'Não gosto de agachamento livre', 'Mais foco em glúteo', 'Treinos de 45 minutos', 'Prefiro halteres', 'Mais força'];
+const OBS_EX = ['Sem polia', 'Não gosto de agachamento livre', 'Mais foco em glúteo', 'Prefiro leg press', 'Prefiro halteres', 'Mais força'];
 function bldObsField(b, where){
   const v = where === 'res' && b.obsDraft != null ? b.obsDraft : b.obs || '';
   return `<textarea id="bld-obs" class="field ob-ta" rows="3" maxlength="400" placeholder="Ex.: sem polia · não gosto de agachamento livre · mais foco em glúteo · prefiro halteres" data-w="${where}" aria-label="Observações e preferências">${esc(v)}</textarea>
@@ -241,7 +241,6 @@ const bldCardio = b => b.cardio || (b.goal === 'definicao' && G2_DEF[b.g2] ? G2_
 const bldFmt = b => b.formato || (b.goal === 'condicionamento' ? 'circuito' : b.goal === 'definicao' ? (G2_DEF[b.g2] || ['biset'])[0] : 'trad');
 const FMT = [['trad', 'Tradicional', 'Uma série de cada vez, com descanso entre elas.'], ['biset', 'Bi-sets', 'Dois exercícios em sequência e descanso no fim do par. O mesmo volume em menos tempo.'], ['circuito', 'Circuito', 'Todos em sequência e descanso no fim da volta. Mais fôlego e gasto.']];
 const TECH_Q = [['agachamento', 'agachamento', 'Agachamento livre'], ['terra', 'levantamento-terra', 'Levantamento terra'], ['supino', 'supino-reto-barra', 'Supino com barra'], ['desenvolvimento', 'desenv-barra', 'Desenvolvimento em pé'], ['barra', 'barra-fixa', 'Barra fixa'], ['bulgaro', 'bulgaro', 'Búlgaro e afundo']];
-const PREF_Q = [['pernas', 'Pernas, o exercício principal', [['agach', 'agachamento', 'Agachamento livre'], ['leg', 'leg-press', 'Leg press']]], ['gluteo', 'Glúteos', [['thrust', 'elevacao-pelvica', 'Elevação pélvica'], ['afundo', 'afundo', 'Afundos']]], ['abd', 'Abdômen', [['prancha', 'prancha', 'Prancha e estabilidade'], ['abd', 'abd-solo', 'Abdominais']]]];
 const SPORTS = [['nenhum', 'Nenhuma'], ['corrida', 'Corrida'], ['bike', 'Bike'], ['bola', 'Futebol ou quadra'], ['luta', 'Luta'], ['natacao', 'Natação']];
 const EV_SUG = ['agachamento', 'levantamento-terra', 'bulgaro', 'afundo', 'burpee', 'abd-solo', 'barra-fixa', 'stiff-barra'];
 const I_SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>';
@@ -251,12 +250,11 @@ const bqCard = (act, attrs, ex, name, on, cls = '') => `<button class="bq-tc ${c
 function bldEvRes(q){ const ev = new Set(UI.bld.evitar || []); const nq = norm(String(q || '').trim());
   const L = nq.length >= 2 ? Object.keys(CAT).filter(k => !CAT[k].hid && exHit(k, nq)).slice(0, 12) : EV_SUG.filter(k => CAT[k]);
   return `${nq.length < 2 ? '<span class="eyebrow ev-h">Os mais evitados</span>' : ''}${L.map(k => `<button class="li ev-r" data-act="bld-ev" data-ex="${k}" aria-pressed="${ev.has(k)}">${thumb(k, 'round')}<span class="grow">${esc(exName(k))}</span><span class="ev-b">${ev.has(k) ? 'Evitado' : 'Evitar'}</span></button>`).join('') || '<p class="small muted" style="margin:10px 2px">Nenhum exercício com esse nome.</p>'}`; }
-function bldEvSheet(){ UI.evq = '';
-  openSheet(`${sheetHead('Preferências', 'O que você não faz')}<p class="ink2" style="margin:6px 0 0">O app tira do programa e coloca um equivalente.</p>
-    <label class="bq-search in">${I_SEARCH}<input id="bld-ev-q" type="search" placeholder="Buscar exercício" autocomplete="off" aria-label="Buscar exercício"></label>
-    <div id="bld-ev-res" class="ev-list">${bldEvRes('')}</div>
-    <div class="stack" style="margin-top:16px"><button class="btn primary block" data-act="bld-ev-ok">Pronto</button></div>`);
-  setTimeout(() => { const t = $('#bld-ev-q'); if (t && !matchMedia('(pointer:coarse)').matches) t.focus(); }, 60); }
+/* lista e botão do passo "O que você não faz", atualizados sem redesenhar a tela (o campo de busca não perde o foco) */
+const bldEvChips = ev => ev.length ? `<span class="eyebrow">Fora do programa</span><div class="bq-evs">${ev.map(k => `<span class="bq-ev">${thumb(k, 'bq-evt')}<span>${esc(exName(k))}</span><button data-act="bld-ev" data-ex="${k}" aria-label="Tirar ${esc(exName(k))} da lista">${I.x}</button></span>`).join('')}</div>` : '';
+const bldEvCta = n => n ? `Continuar · ${n} fora do programa` : 'Nenhum, continuar';
+function bldEvRefresh(){ const box = $('#bld-ev-res'); if (!box){ render(); return; } const ev = UI.bld.evitar || [];
+  box.innerHTML = bldEvRes(UI.evq); const ch = $('#bld-ev-chips'); if (ch) ch.innerHTML = bldEvChips(ev); const cta = $('#bld-ev-cta'); if (cta) cta.textContent = bldEvCta(ev.length); }
 const BLD_NIVEIS = [['Começando', 'Começando agora', 'Nunca treinou ou fez só algumas semanas.'], ['Iniciante', 'Iniciante', 'Menos de 6 meses treinando, ou voltando de uma pausa longa.'], ['Intermediário', 'Intermediário', 'De 6 meses a 2 anos treinando, sem parar.'], ['Avançado', 'Avançado', 'Mais de 2 anos treinando, com cargas altas.']];
 const NIVEL_SUB = Object.fromEntries(BLD_NIVEIS.map(([k, , d]) => [k, d]));
 const bldNivel = n => n === 'Começando' ? 'Iniciante' : n;
@@ -280,12 +278,12 @@ function vBuilderStep(b, step){
       <div class="bq-tg">${TECH_Q.map(([k, ex, n]) => bqCard('bld-tech', `data-v="${k}"`, ex, n, T.includes(k))).join('')}</div>
       <button class="btn ghost block bq-none" data-act="bld-tech" data-v="" aria-pressed="${Array.isArray(b.tech) && !b.tech.length}">Nenhum ainda</button>
       <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="tecnica">Continuar</button></div>`; }
-  else if (step === 'prefs'){ q = 'Alguma preferência?'; const P = b.pref || {}; const ev = b.evitar || [];
-    body = `<p class="ink2" style="margin:-6px 0 16px">Um toque por linha. Se tanto faz, é só seguir.</p>
-      ${PREF_Q.map(([g, lab, opts]) => `<div class="bq-pr"><span class="eyebrow">${lab}</span><div class="bq-prg">${opts.map(([v, ex, n]) => bqCard('bld-pref', `data-g="${g}" data-v="${v}"`, ex, n, P[g] === v, 'sm')).join('')}<button class="bq-tf" data-act="bld-pref" data-g="${g}" data-v="" aria-pressed="${!P[g]}">Tanto faz<i class="tick">${I.check}</i></button></div></div>`).join('')}
-      <div class="bq-pr"><span class="eyebrow">Algum que você não faz?</span><button class="bq-search" data-act="bld-ev-open">${I_SEARCH}<span>Buscar exercício</span></button>
-        ${ev.length ? `<div class="bq-evs">${ev.map(k => `<span class="bq-ev">${thumb(k, 'bq-evt')}<span>${esc(exName(k))}</span><button data-act="bld-ev" data-ex="${k}" aria-label="Tirar ${esc(exName(k))} da lista">${I.x}</button></span>`).join('')}</div>` : ''}</div>
-      <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="prefs">Continuar</button></div>`; }
+  else if (step === 'prefs'){ q = 'Algum exercício que você não faz?'; const ev = b.evitar || []; if (UI.evStep !== b) { UI.evq = ''; UI.evStep = b; }
+    body = `<p class="ink2" style="margin:-6px 0 16px">O app tira do programa e coloca um equivalente no lugar. Outras preferências você escreve no fim.</p>
+      <label class="bq-search in">${I_SEARCH}<input id="bld-ev-q" type="search" value="${esc(UI.evq || '')}" placeholder="Buscar outro exercício" autocomplete="off" enterkeyhint="search" aria-label="Buscar exercício que você não faz"></label>
+      <div id="bld-ev-res" class="ev-list">${bldEvRes(UI.evq)}</div>
+      <div id="bld-ev-chips" class="bq-pr">${bldEvChips(ev)}</div>
+      <div class="bq-foot"><button id="bld-ev-cta" class="btn primary block" data-act="bld-next" data-step="prefs">${bldEvCta(ev.length)}</button></div>`; }
   else if (step === 'rotina'){ q = 'Como é a sua rotina fora da academia?'; const R = b.rot || (b.rot = {}); const sp = R.esporte && R.esporte !== 'nenhum';
     const sg = (k, opts) => `<div class="seg">${opts.map(([v, n]) => `<button data-act="bld-rot" data-k="${k}" data-v="${v}" aria-pressed="${R[k] === v}">${n}</button>`).join('')}</div>`;
     body = `<p class="ink2" style="margin:-6px 0 16px">Isso decide quanto treinar e em que dia, para você recuperar bem.</p>
@@ -352,8 +350,8 @@ function vBuilderResult(b){
   const t = builderTpl(); const al = UI.bldAlt ? bldAlts(b, t) : null;
   const R = b.rot || {}; const TN = Object.fromEntries(TECH_Q.map(([k, , n]) => [k, n]));
   const rotTxt = [R.sono === '<6' ? 'Sono abaixo de 6 h' : R.sono === '6-7' ? 'Sono de 6 a 7 h' : R.sono === '7+' ? 'Sono de 7 h ou mais' : '', R.esporte && R.esporte !== 'nenhum' ? `${(SPORTS.find(x => x[0] === R.esporte) || [, ''])[1]}${(R.dias || []).length ? ' ' + R.dias.length + 'x' : ''}` : ''].filter(Boolean).join(' · ') || 'Rotina';
-  const prefN = Object.values(b.pref || {}).filter(Boolean).length + (b.evitar || []).length;
-  const ans = [['goal', GOAL_SHORT[b.goal]], ['dias', b.wd ? bldWdTxt(b.wd) : b.dias + ' dias'], ['local', LOCAIS[b.local].n], ...(b.local === 'academia' && b.gym ? [['gym', b.gym.tipo === 'nsei' ? 'Academia comum' : GYM_TIPOS[b.gym.tipo].n]] : []), ['nivel', `${(BLD_NIVEIS.find(x => x[0] === b.nivel) || [, b.nivel])[1]} · ${b.dur} min`], ...(b.nivel !== 'Começando' ? [['tecnica', Array.isArray(b.tech) ? (b.tech.length ? `Técnica: ${b.tech.length === 1 ? TN[b.tech[0]].toLowerCase() : b.tech.length + ' exercícios'}` : 'Técnica: começando') : 'Técnica']] : []), ['prefs', prefN ? `${prefN} ${prefN === 1 ? 'preferência' : 'preferências'}` : 'Sem preferências'], ['rotina', rotTxt], ['saude', (b.lim || []).length ? b.lim.map(k => LIMS[k].n).join(', ') : 'Sem limitações'], ['estilo', `${BLD_RITMO.find(x => x[0] === (b.ritmo || 'equil'))[1]} · ${FMT.find(x => x[0] === bldFmt(b))[1].toLowerCase()}`], ['foco', b.focos.length ? b.focos.map(k => FOCOS[k].n).join(', ') : 'Sem prioridade'], ['obs', b.obs ? 'Com observações' : 'Sem observações']];
+  const evN = (b.evitar || []).length;
+  const ans = [['goal', GOAL_SHORT[b.goal]], ['dias', b.wd ? bldWdTxt(b.wd) : b.dias + ' dias'], ['local', LOCAIS[b.local].n], ...(b.local === 'academia' && b.gym ? [['gym', b.gym.tipo === 'nsei' ? 'Academia comum' : GYM_TIPOS[b.gym.tipo].n]] : []), ['nivel', `${(BLD_NIVEIS.find(x => x[0] === b.nivel) || [, b.nivel])[1]} · ${b.dur} min`], ...(b.nivel !== 'Começando' ? [['tecnica', Array.isArray(b.tech) ? (b.tech.length ? `Técnica: ${b.tech.length === 1 ? TN[b.tech[0]].toLowerCase() : b.tech.length + ' exercícios'}` : 'Técnica: começando') : 'Técnica']] : []), ['prefs', evN ? `${evN} fora do programa` : 'Faz todos os exercícios'], ['rotina', rotTxt], ['saude', (b.lim || []).length ? b.lim.map(k => LIMS[k].n).join(', ') : 'Sem limitações'], ['estilo', `${BLD_RITMO.find(x => x[0] === (b.ritmo || 'equil'))[1]} · ${FMT.find(x => x[0] === bldFmt(b))[1].toLowerCase()}`], ['foco', b.focos.length ? b.focos.map(k => FOCOS[k].n).join(', ') : 'Sem prioridade'], ['obs', b.obs ? 'Com observações' : 'Sem observações']];
   return `<section class="bq-res" style="--ac:${GOAL_COLOR[b.goal]}"><div class="eyebrow" style="color:var(--ac)">Seu programa</div><h1 class="display h1" style="margin-top:8px">${esc(t.nome)}</h1>
     <p class="ink2" style="margin:10px 0 0"><b style="color:var(--ink)">${esc(t.label)}.</b> ${esc(t.splitTxt)}</p>
     <div class="bq-ans">${ans.map(([k, v]) => `<button class="chip" data-act="bld-go" data-step="${k}">${esc(v)}</button>`).join('')}</div></section>
@@ -396,14 +394,8 @@ A['bld-next'] = el => { const ta = $('#bld-obs'); if (ta) UI.bld.obs = ta.value.
 A['bld-g2'] = el => { const b = UI.bld; const v = el.dataset.v; const G = G2[b.goal]; if (!G) return;
   if (G.multi){ const cur = Array.isArray(b.g2) ? b.g2 : []; b.g2 = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; } else b.g2 = b.g2 === v ? null : v; render(); Platform.haptic('light'); };
 A['bld-tech'] = el => { const b = UI.bld; const v = el.dataset.v; const cur = Array.isArray(b.tech) ? b.tech : []; b.tech = !v ? [] : cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; render(); Platform.haptic('light'); };
-A['bld-pref'] = el => { const b = UI.bld; const P = b.pref || (b.pref = {}); const g = el.dataset.g, v = el.dataset.v; if (v) P[g] = v; else delete P[g]; render(); Platform.haptic('light'); };
-A['bld-ev-open'] = () => bldEvSheet();
-A['bld-ev'] = el => { const b = UI.bld; const k = el.dataset.ex; const ev = b.evitar || (b.evitar = []); b.evitar = ev.includes(k) ? ev.filter(x => x !== k) : [...ev, k]; Platform.haptic('light');
-  const box = $('#bld-ev-res'); if (box) box.innerHTML = bldEvRes(UI.evq); else render(); };
-A['bld-ev-ok'] = () => { closeSheet(); render(); };
-/* fechar a folha de outro jeito (arrastar, X) também atualiza as etiquetas do passo */
-document.addEventListener('click', ev => { const t = ev.target; if (t && t.closest && t.closest('[data-act="close"]') && $('#bld-ev-res')) setTimeout(() => { if (curPage() && curPage().type === 'builder' && curPage().step === 'prefs') render(); }, 0); }, true);
-document.addEventListener('input', ev => { const t = ev.target; if (!t || t.id !== 'bld-ev-q') return; UI.evq = t.value; const box = $('#bld-ev-res'); if (box) box.innerHTML = bldEvRes(t.value); });
+A['bld-ev'] = el => { const b = UI.bld; const k = el.dataset.ex; if (!CAT[k]) return; const ev = b.evitar || (b.evitar = []); b.evitar = ev.includes(k) ? ev.filter(x => x !== k) : [...ev, k]; Platform.haptic('light'); bldEvRefresh(); };
+document.addEventListener('input', ev => { const t = ev.target; if (!t || t.id !== 'bld-ev-q') return; UI.evq = t.value.slice(0, 60); const box = $('#bld-ev-res'); if (box) box.innerHTML = bldEvRes(UI.evq); });
 A['bld-rot'] = el => { const b = UI.bld; const R = b.rot || (b.rot = {}); const k = el.dataset.k, v = el.dataset.v; R[k] = R[k] === v && k !== 'esporte' ? undefined : v; if (k === 'esporte' && v === 'nenhum') R.dias = []; render(); Platform.haptic('light'); };
 A['bld-rotd'] = el => { const R = UI.bld.rot || (UI.bld.rot = {}); const d = +el.dataset.d; const D = R.dias || []; R.dias = D.includes(d) ? D.filter(x => x !== d) : [...D, d]; render(); Platform.haptic('light'); };
 A['bld-obs-ex'] = el => { const ta = $('#bld-obs'); const cur = (ta ? ta.value : UI.bld.obs || '').trim(); const v = el.dataset.v; if (norm(cur).includes(norm(v))) return; UI.bld.obs = (cur ? cur.replace(/[.;,\s]+$/, '') + '. ' : '') + v; UI.bld.obsDraft = null; render(); const t = $('#bld-obs'); if (t){ t.focus({preventScroll: true}); t.setSelectionRange(t.value.length, t.value.length); } Platform.haptic('light'); };
@@ -426,7 +418,7 @@ A['add-template'] = el => {
   const t = effTpl(tplById(el.dataset.tid)); if (!t) return;
   if (t.id === '_bld' && UI.bld && UI.bld.local === 'academia' && UI.bld.gym){ ST.profile.gym = {...UI.bld.gym, inv: [...UI.bld.gym.inv]}; }
   if (t.id === '_bld' && UI.bld){ ST.profile.lim = (UI.bld.lim || []).slice(); ST.profile.ritmo = UI.bld.ritmo || 'equil'; if (UI.bld.nivel) ST.profile.level = UI.bld.nivel === 'Começando' ? 'Iniciante' : UI.bld.nivel;
-    const b = UI.bld; ST.profile.bldAns = {g2: b.g2 || null, tech: Array.isArray(b.tech) ? b.tech.slice() : null, pref: {...(b.pref || {})}, evitar: (b.evitar || []).slice(), rot: {...(b.rot || {})}, formato: b.formato || null}; }
+    const b = UI.bld; ST.profile.bldAns = {g2: b.g2 || null, tech: Array.isArray(b.tech) ? b.tech.slice() : null, evitar: (b.evitar || []).slice(), rot: {...(b.rot || {})}, formato: b.formato || null}; }
   const r = routineFromTemplate(t); const wd = t.id === '_bld' && UI.bld && UI.bld.wd && UI.bld.wd.length === r.workouts.length ? UI.bld.wd : null;
   /* o motor já colocou cada treino num dia (sem perna na véspera do esporte); sem esses dias, a distribuição padrão */
   if (wd && t.workouts.every(w => w.wd != null && wd.includes(w.wd))) r.dias = Object.fromEntries(t.workouts.map((w, i) => [w.wd, r.workouts[i].id])); else if (wd) setDays(r, wd);
@@ -446,7 +438,7 @@ document.addEventListener('input', ev => { const t = ev.target; if (t.dataset &&
    Depois, o convite para montar o primeiro treino sob medida, ou entrar no app e fazer depois. */
 const ONB_GOALS = [['hipertrofia', 'Ganhar massa muscular', 'Músculos maiores e mais definidos', 'Hipertrofia'], ['definicao', 'Perder gordura', 'Secar mantendo os músculos', 'Definição'], ['forca', 'Ficar mais forte', 'Levantar mais peso nos básicos', 'Força'], ['condicionamento', 'Melhorar o condicionamento', 'Mais fôlego e disposição', 'Condicionamento'], ['saude', 'Saúde e constância', 'Começar ou voltar a treinar bem', 'Saúde']];
 const PF_GOAL_BLD = {'Hipertrofia': 'hipertrofia', 'Definição': 'definicao', 'Força': 'forca', 'Condicionamento': 'condicionamento', 'Saúde': 'saude'};
-function bldFromProfile(){ const pf = ST.profile || {}; const A0 = pf.bldAns || {}; return {...BLD0, g2: A0.g2 || null, tech: Array.isArray(A0.tech) ? A0.tech.slice() : undefined, pref: {...(A0.pref || {})}, evitar: (A0.evitar || []).filter(k => CAT[k]), rot: {...(A0.rot || {})}, formato: A0.formato || null, goal: PF_GOAL_BLD[pf.goal] || BLD0.goal, nivel: NIVEIS.includes(pf.level) || pf.level === 'Começando' ? pf.level : BLD0.nivel, lim: (pf.lim || []).filter(k => LIMS[k]), ritmo: pf.ritmo || 'equil'}; }
+function bldFromProfile(){ const pf = ST.profile || {}; const A0 = pf.bldAns || {}; return {...BLD0, g2: A0.g2 || null, tech: Array.isArray(A0.tech) ? A0.tech.slice() : undefined, evitar: (A0.evitar || []).filter(k => CAT[k]), rot: {...(A0.rot || {})}, formato: A0.formato || null, goal: PF_GOAL_BLD[pf.goal] || BLD0.goal, nivel: NIVEIS.includes(pf.level) || pf.level === 'Começando' ? pf.level : BLD0.nivel, lim: (pf.lim || []).filter(k => LIMS[k]), ritmo: pf.ritmo || 'equil'}; }
 const ONB_N = 4;
 function needsOnb(){ const pf = ST.profile || {}; return !flagGet('onb') && !SESS.length && !ST.routines.length && !(pf.name && pf.sex && pf.birth && pf.goal); }
 function maybeOnb(force){ if ((!force && !needsOnb()) || UI.stack.some(p => p.type === 'onb')) return false; const pf = ST.profile || {};

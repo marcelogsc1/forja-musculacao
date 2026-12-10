@@ -983,7 +983,8 @@ div.s-row{cursor:default}
 .bq-foco .tick .mono{font-size:12px;font-weight:600;color:var(--ember-ink)}
 .bq-foco[data-full]{opacity:.45}
 .bq-foco.multi .tick{border-radius:8px}
-.bq-foot{margin-top:18px}
+/* v4.49: o botão de seguir fica sempre à vista, acima da barra de abas */
+.bq-foot{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:5;margin-top:18px;padding-top:14px;background:linear-gradient(to bottom,transparent,var(--bg) 38%)}
 .lib-list > .li{content-visibility:auto;contain-intrinsic-size:auto 68px}
 button.hint{border:0;cursor:pointer;text-align:left}
 .hint em{font-style:normal;margin-left:6px;padding-left:8px;border-left:1px solid color-mix(in srgb,currentColor 35%,transparent);text-decoration:underline;text-underline-offset:2px}
@@ -2246,28 +2247,24 @@ nav.tabs a.has-new{position:relative}nav.tabs a.has-new::after{content:"";positi
 .bq-tc{position:relative;display:flex;flex-direction:column;gap:8px;padding:6px 6px 10px;border-radius:16px;background:var(--s1);border:1.5px solid var(--line2);color:var(--ink);text-align:left;transition:border-color .15s,background .15s}
 .bq-tc b{padding:0 4px;font-size:13px;font-weight:600;line-height:1.25}
 .bq-tc .demo.bq-tt{width:100%;height:auto;aspect-ratio:1/1;border-radius:11px;background:#fcfbfe}
-.bq-tc.sm .demo.bq-tt{aspect-ratio:4/3}
-.bq-tc .tick,.bq-tf .tick{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--ember);display:grid;place-items:center;opacity:0;box-shadow:0 0 0 2px var(--bg);transition:opacity .15s}
-.bq-tc .tick svg,.bq-tf .tick svg{width:13px;height:13px;stroke:var(--ember-ink);fill:none;stroke-width:3.4}
-.bq-tc[aria-pressed="true"],.bq-tf[aria-pressed="true"]{border-color:var(--ember);background:color-mix(in srgb,var(--ember) 8%,var(--s1))}
-.bq-tc[aria-pressed="true"] .tick,.bq-tf[aria-pressed="true"] .tick{opacity:1}
+.bq-tc .tick{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--ember);display:grid;place-items:center;opacity:0;box-shadow:0 0 0 2px var(--bg);transition:opacity .15s}
+.bq-tc .tick svg{width:13px;height:13px;stroke:var(--ember-ink);fill:none;stroke-width:3.4}
+.bq-tc[aria-pressed="true"]{border-color:var(--ember);background:color-mix(in srgb,var(--ember) 8%,var(--s1))}
+.bq-tc[aria-pressed="true"] .tick{opacity:1}
 .bq-none{margin-top:12px}
 .bq-none[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--ember);color:var(--ink)}
 .bq-pr{display:flex;flex-direction:column;gap:8px;margin-top:16px}
 .bq-pr:first-of-type{margin-top:0}
-.bq-prg{display:grid;grid-template-columns:1fr 1fr .72fr;gap:8px}
-.bq-tf{position:relative;border-radius:16px;border:1.5px dashed var(--line2);background:transparent;color:var(--ink2);font-size:13px;font-weight:600;display:grid;place-items:center;min-height:64px}
-.bq-tf[aria-pressed="true"]{border-style:solid;color:var(--ink)}
 .bq-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line2);background:var(--s1);color:var(--muted);font-size:14.5px;text-align:left;width:100%}
 .bq-search svg{width:18px;height:18px;flex:none;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round}
-.bq-search.in{border-color:var(--ember)}
+.bq-search.in:focus-within{border-color:var(--ember)}
 .bq-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px}
 .bq-evs{display:flex;flex-wrap:wrap;gap:8px}
 .bq-ev{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 4px 0 4px;border-radius:999px;background:var(--s2);font-size:13.5px}
 .bq-ev .demo.bq-evt{width:32px;height:32px;border-radius:50%;background:#fcfbfe}
 .bq-ev button{width:32px;height:32px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;color:var(--muted)}
 .bq-ev button svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.4}
-.ev-list{margin-top:12px;max-height:52vh;overflow:auto}
+.ev-list{margin-top:10px}
 .ev-h{display:block;margin:6px 2px 4px}
 .ev-r .ev-b{flex:none;min-width:78px;min-height:34px;padding:0 10px;border-radius:999px;display:grid;place-items:center;font-size:12.5px;font-weight:600;background:var(--s2);color:var(--ink2)}
 .ev-r[aria-pressed="true"] .ev-b{background:color-mix(in srgb,var(--ember) 16%,var(--s1));color:var(--ink);box-shadow:inset 0 0 0 1px var(--ember)}

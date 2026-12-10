@@ -155,26 +155,39 @@ const OB_PAIN = /\b(dor|doi|doendo|lesao|lesion\w*|machuc\w*|incomod\w*|tendinit
 const obMainOf = ids => { const L = [...ids].filter(k => CAT[k]); if (!L.length) return ids; const q = k => (typeof qualOf === 'function' ? qualOf(k) : 3); const top = L.sort((a, b) => q(b) - q(a))[0]; return new Set(L.filter(k => CAT[k].p === CAT[top].p)); };
 /* v4.47: no assistente, exercícios recusados e preferidos entram na montagem (o recusado nem chega a ser escolhido).
    Devolve os grupos para o resumo e as frases já usadas, que a leitura dos ajustes pula. */
+/* v4.49: listas ("prefiro leg press, prancha e elevação pélvica", "não faço afundo nem burpee"): a frase inteira primeiro,
+   depois cada parte. Comparação ("prefiro leg press ao agachamento") vira troca. */
+const obList = c => { const all = obExSet(c); if (all.ids.size) return [all]; return c.split(/\s+(?:e|ou|nem)\s+/).map(obExSet).filter(a => a.ids.size); };
+const OB_CMP = [/\bprefiro\s+(.+?)\s+(?:em vez d[eoa]s?|no lugar d[eoa]s?|do que)\s+(.+)$/, /\bprefiro\s+(.+?)\s+(?:aos?|as?)\s+(.+)$/];
+function obCmp(c){ for (const re of OB_CMP){ const m = c.match(re); if (!m) continue; const a = obExSet(m[1]), b = obExSet(m[2]); if (a.ids.size && b.ids.size) return [a, b]; } return null; }
 function obPrefs(text, o = {}){
-  const out = {ban: new Set(), swap: [], like: [], groups: [], used: new Set()};
+  const out = {ban: new Set(), swap: [], like: [], groups: [], used: new Set()}; let prev = null;
+  const like = (a, c) => { const ids = obMainOf(a.ids); out.like.push([...ids]); out.groups.push({kind: 'like', ids, label: a.label}); out.used.add(c); };
+  const ban = (a, c) => { a.ids.forEach(k => out.ban.add(k)); out.groups.push({kind: 'ban', ids: a.ids, label: a.label}); out.used.add(c); };
   obClauses(String(text || '').slice(0, 400)).forEach(c => {
+    const was = prev; prev = null;
     if (obIsRest(c) || OB_PAIN.test(c) || /\b(so|apenas|somente|unicamente)\b|\b(em casa|no hotel|em viagem)\b/.test(c)) return;
+    const cmp = obCmp(c);
+    if (cmp){ const [a, b] = cmp; const to = obMainOf(a.ids); out.swap.push({from: [...b.ids], to: [...to]}); out.groups.push({kind: 'swap', ids: b.ids, to, label: b.label, label2: a.label}); out.used.add(c); return; }
     const sw = c.match(OB_SWAP);
     if (sw){ const a = obExSet(sw[1]), b = obExSet(sw[2]);
       if (a.ids.size && b.ids.size){ const to = obMainOf(b.ids); out.swap.push({from: [...a.ids], to: [...to]}); out.groups.push({kind: 'swap', ids: a.ids, to, label: a.label, label2: b.label}); out.used.add(c); }
       else if (a.ids.size && !OB_EQ.some(([re]) => re.test(sw[2]))){ a.ids.forEach(k => out.ban.add(k)); out.groups.push({kind: 'ban', ids: a.ids, label: a.label}); out.used.add(c); }
       return; }
-    if (OB_NEG.test(c)){ const a = obExSet(c);
-      if (a.ids.size){ a.ids.forEach(k => out.ban.add(k)); out.groups.push({kind: 'ban', ids: a.ids, label: a.label}); out.used.add(c); return; }
+    if (OB_NEG.test(c)){ const L = obList(c);
+      if (L.length){ L.forEach(a => ban(a, c)); prev = 'ban'; return; }
       /* só equipamento ("sem polia", "não tenho smith"): sai na montagem, com o melhor substituto de cada vaga */
       const eqs = OB_EQ.filter(([re]) => re.test(c)).map(([, e]) => e);
       if (eqs.length && !OB_MUS.some(([re]) => re.test(c))){ eqs.forEach(e => { const ids = new Set(Object.keys(CAT).filter(k => CAT[k].e === e)); ids.forEach(k => out.ban.add(k)); out.groups.push({kind: 'ban', ids, label: EQUIP[e].toLowerCase(), eq: e}); }); out.used.add(c); }
       return; }
-    if (OB_LIKE.test(c)){ const a = obExSet(c); if (a.ids.size){ const ids = obMainOf(a.ids); out.like.push([...ids]); out.groups.push({kind: 'like', ids, label: a.label}); out.used.add(c); return; }
+    if (OB_LIKE.test(c)){ const L = obList(c); if (L.length){ L.forEach(a => like(a, c)); prev = 'like'; return; }
       /* "prefiro máquinas", "gosto mais de pesos livres": vira a preferência da academia, que já pesa na escolha de cada vaga */
       const eqs = OB_EQ.filter(([re]) => re.test(c)).map(([, e]) => e); const livre = /\b(pesos? livres?|livres?)\b/.test(c);
       if (o.gym && (eqs.length || livre) && !OB_MUS.some(([re]) => re.test(c)) && !out.eqPref){ const mq = eqs.some(e => ['maquina', 'cabo', 'smith'].includes(e)), lv = livre || eqs.some(e => ['halter', 'barra', 'kettlebell'].includes(e));
-        if (mq !== lv){ out.eqPref = mq ? 'maq' : 'livre'; out.groups.push({kind: 'pref', label: mq ? 'máquinas' : 'pesos livres'}); out.used.add(c); } } }
+        if (mq !== lv){ out.eqPref = mq ? 'maq' : 'livre'; out.groups.push({kind: 'pref', label: mq ? 'máquinas' : 'pesos livres'}); out.used.add(c); } }
+      return; }
+    /* continuação de lista sem verbo ("prefiro leg press, prancha e elevação pélvica") */
+    if (was && !OB_MUS.some(([re]) => re.test(c)) && !/\b(foco|focar|priorizar|treino|treinos|dias?|minutos?|horas?)\b/.test(c)){ const L = obList(c); if (L.length){ L.forEach(a => (was === 'like' ? like : ban)(a, c)); prev = was; } }
   });
   out.like = out.like.map(g => g.filter(k => !out.ban.has(k))).filter(g => g.length);
   return out;
