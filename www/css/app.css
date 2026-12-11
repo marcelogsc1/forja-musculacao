@@ -2007,7 +2007,6 @@ nav.tabs a{position:relative}
 .lv-heat i{position:relative;display:block;height:100%;border-radius:6px;overflow:hidden;background:linear-gradient(90deg,#8A2A0A,#FF6B2C 70%,#FFD66B);box-shadow:0 0 14px rgba(255,107,44,.55)}
 .lv-sheen{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);background-size:250% 100%;animation:lvSheen 2.8s ease-in-out infinite;mix-blend-mode:overlay}
 @keyframes lvSheen{0%{background-position:150% 0}60%,100%{background-position:-100% 0}}
-.lv-rimtxt{font-family:var(--f-mono);font-size:8.5px;letter-spacing:2px}
 .lv-rimfill{filter:drop-shadow(0 0 5px rgba(255,107,44,.7))}
 .flame.still path{animation:none}
 .sk-off{display:block;width:100%;height:100%}.sk-off path{fill:none;stroke:var(--dim);stroke-width:4}
