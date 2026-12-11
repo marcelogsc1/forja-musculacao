@@ -458,7 +458,7 @@ function vOnbHello(){
   return `<div class="onb onb-hello"><div class="onb-top"><span class="brand">${I.brand}Forja</span></div>
     <div class="oh-art" aria-hidden="true"><span class="oh-glow"></span>${I.brand.replace('id="fg"', 'id="fgh"').replace('url(#fg)', 'url(#fgh)')}${[18, 44, 70, 30, 60].map((x, k) => `<i class="oh-sp" style="left:${x}%;animation-delay:-${k * .55}s"></i>`).join('')}</div>
     <h1 class="display h1 oh-t">Boas-vindas ao Forja</h1>
-    <p class="oh-p">Aqui você encontra treinos realmente personalizados para o seu objetivo, além do cálculo de calorias e da nutrição para chegar lá mais rápido.</p>
+    <p class="oh-p">Aqui você encontra treinos realmente personalizados para o seu objetivo, além de contar com cálculos de calorias e nutrição para chegar lá mais rápido.</p>
     <div class="oh-foot"><button class="btn primary block" data-act="onb-hello">Vamos começar</button><p class="tiny muted">4 perguntas rápidas e o app já começa do seu jeito.</p></div></div>`;
 }
 A['onb-hello'] = () => { const p = curPage(); if (!p || p.type !== 'onb') return; p.intro = false; render(); window.scrollTo({top: 0}); setTimeout(() => $('#onb-name')?.focus(), 80); };

@@ -532,9 +532,11 @@ function menuView(){
   if (!M || !M.on || !M.days || !res) return menuOptInCard(res);
   const o = parseMenuObs(M.obs);
   /* v4.52: o cartão mostra as refeições do dia e o que dá para fazer ao abrir */
-  const meals = M.keys.filter(k => MEALS[k]).map(k => `<i>${esc(MEALS[k].sh)}</i>`).join('');
+  /* v4.52: conta e nomes vêm das refeições do cardápio de hoje, as mesmas que a pessoa vê ao abrir */
+  const dm = ((M.days[mnTodayIdx(M)] || M.days[0] || {}).meals || []).filter(m => m && MEALS[m.k]); const nM = dm.length || M.keys.length;
+  const meals = (dm.length ? dm.map(m => m.k) : M.keys.filter(k => MEALS[k])).map(k => `<i>${esc(MEALS[k].sh)}</i>`).join('');
   const feats = [`${M.days.length} opções para variar`, 'Trocas de ingredientes', 'Porções em medida caseira'];
-  return `<section class="cd-entry-w"><button class="cd-entry" data-act="cd-open"><span class="cd-entry-r">${mnPlate(M.T)}<span class="cd-entry-t"><b>Cardápio de hoje</b><span>${M.keys.length} refeições na medida da sua meta</span></span></span>
+  return `<section class="cd-entry-w"><button class="cd-entry" data-act="cd-open"><span class="cd-entry-r">${mnPlate(M.T)}<span class="cd-entry-t"><b>Cardápio de hoje</b><span>${nM} refeições na medida da sua meta</span></span></span>
     <span class="cd-entry-m" aria-label="Refeições de hoje">${meals}</span>
     <span class="cd-entry-f">${feats.map(f => `<span>${I.check}${f}</span>`).join('')}</span>
     <span class="btn primary block">Ver cardápio</span></button>${mnUpd(M, res, o)}</section>`;
