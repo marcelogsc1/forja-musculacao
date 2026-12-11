@@ -531,7 +531,13 @@ function menuView(){
   const M = menuState(); const res = planRes(); if (M) ensureWhey(M.whey);
   if (!M || !M.on || !M.days || !res) return menuOptInCard(res);
   const o = parseMenuObs(M.obs);
-  return `<section class="cd-entry-w"><button class="cd-entry" data-act="cd-open"><span class="cd-entry-r">${mnPlate(M.T)}<span class="cd-entry-t"><b>Cardápio de hoje</b><span>${M.keys.length} refeições na medida da sua meta</span></span></span><span class="btn primary block">Ver cardápio</span></button>${mnUpd(M, res, o)}</section>`;
+  /* v4.52: o cartão mostra as refeições do dia e o que dá para fazer ao abrir */
+  const meals = M.keys.filter(k => MEALS[k]).map(k => `<i>${esc(MEALS[k].sh)}</i>`).join('');
+  const feats = [`${M.days.length} opções para variar`, 'Trocas de ingredientes', 'Porções em medida caseira'];
+  return `<section class="cd-entry-w"><button class="cd-entry" data-act="cd-open"><span class="cd-entry-r">${mnPlate(M.T)}<span class="cd-entry-t"><b>Cardápio de hoje</b><span>${M.keys.length} refeições na medida da sua meta</span></span></span>
+    <span class="cd-entry-m" aria-label="Refeições de hoje">${meals}</span>
+    <span class="cd-entry-f">${feats.map(f => `<span>${I.check}${f}</span>`).join('')}</span>
+    <span class="btn primary block">Ver cardápio</span></button>${mnUpd(M, res, o)}</section>`;
 }
 PAGES.cardapio = {title: () => 'Cardápios', view: () => vCardapio()};
 function vCardapio(){
@@ -598,10 +604,10 @@ function nutriTips(){
 function tipsView(){
   /* v4.30: um card resumido; o toque abre todas as dicas e a setinha recolhe de novo (como nos cardápios) */
   const T = nutriTips();
-  if (!UI.tipsAll) return `<section class="mn-card mn-mini tips"><button class="mn-mini-b" data-act="tips-all" aria-expanded="false"><div class="row between"><span class="eyebrow">Dicas com base científica</span>${I.down}</div>
-    <h3>${T.length} dicas para você</h3><p>Com base no seu plano e em estudos.</p>
-    <div class="mn-mini-m">${T.slice(0, 4).map(x => `<span>${esc(x.t)}</span>`).join('')}</div>
-    <div class="mn-mini-f"><span class="mono">${T.length > 4 ? `e mais ${T.length - 4}` : ''}</span><b>Ver dicas</b></div></button></section>`;
+  /* v4.52: cartão maior, sem prévia dos itens: o título diz o que há dentro e o botão abre todas */
+  if (!UI.tipsAll) return `<section class="mn-card tips tp-card"><button class="tp-b" data-act="tips-all" aria-expanded="false"><span class="tp-ic" aria-hidden="true">${svg('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z')}<b class="num">${T.length}</b></span>
+    <span class="tp-t"><b>Preparamos ${T.length} dicas para você alcançar seu objetivo</b><span>Cálculos feitos a partir das suas características e baseados em estudos.</span></span>
+    <span class="btn block tp-go">Ver todas as dicas</span></button></section>`;
   return `<section class="mn-card tips open"><button class="mn-min" data-act="tips-all" aria-expanded="true"><span class="eyebrow">Dicas com base científica</span>${I.down}</button>
     <div class="tips-l">${T.map(x => `<article class="tip"><b>${esc(x.t)}</b><p>${esc(x.b)}</p><cite>${esc(x.r)}</cite></article>`).join('')}</div></section>`;
 }

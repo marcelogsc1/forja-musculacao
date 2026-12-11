@@ -45,12 +45,23 @@ function wtAdd(ml){
 }
 /* v4.44: na aba Nutrição o cartão é compacto (uma linha, abaixo dos cardápios): quanto já foi, a barra e o botão de
    um copo. O resto (outras quantidades, de onde vem a meta, teste do suor, lembrete e ajuste) fica na folha de detalhes. */
+/* v4.52: cartão maior, do tamanho dos outros da aba: quanto já foi, os copos do dia, de onde vem a meta e dois botões.
+   O resto (como calculamos, teste do suor, lembrete e ajuste) continua na folha de detalhes. */
+const WT_GLASS = 'M6 3h12l-1.4 16.2a2 2 0 0 1-2 1.8H9.4a2 2 0 0 1-2-1.8z';
 function waterCard(){
   const c = wtCfg(); const R = wtCalc();
   if (!c.on || !R.ok) return `<section><button class="wt-cta" data-act="wt-setup">${I_DROP}<span class="grow"><b>Quanta água você precisa?</b><span class="sub">Calculada pelo seu peso, treino e rotina, com lembretes se quiser</span></span>${I.chev}</button></section>`;
   const got = wtDrunk(), cup = c.cup || 250, pct = Math.min(1, got / R.target); const done_ = got >= R.target;
-  const sub = done_ ? 'meta batida' : `faltam ${fmtL(R.target - got)}`;
-  return `<section class="wt-mini wt-c${done_ ? ' full' : ''}"><button class="wt-mini-b" data-act="wt-more" aria-label="Água de hoje: ${fmtL(got)} de ${fmtL(R.target)}. Ver detalhes">${I_DROP}<span class="grow"><span class="wt-ck">Água de hoje · ${sub}</span><b class="num">${fmtL(got)} <small>de ${fmtL(R.target)}</small></b><span class="wt-bar"><i style="width:${Math.round(pct * 100)}%"></i></span></span></button><button class="wt-plus" data-act="wt-add" data-ml="${cup}" aria-label="Adicionar ${cup} ml">+${cup}</button></section>`;
+  const nC = Math.max(1, Math.min(12, Math.ceil(R.target / cup))); const full = got / cup;
+  const glasses = Array.from({length: nC}, (_, i) => { const f = Math.max(0, Math.min(1, full - i)); return `<i class="wt-g${f >= 1 ? ' on' : ''}" style="--f:${Math.round(f * 100)}%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${WT_GLASS}"/></svg></i>`; }).join('');
+  const left = done_ ? 'Meta do dia batida' : `Faltam ${fmtL(R.target - got)}, uns ${Math.ceil((R.target - got) / cup)} copos`;
+  const why = `Base ${fmtL(R.base)}${R.train ? ` + treino ${fmtL(R.train)}` : ''}`;
+  return `<section class="wt-card wt-c${done_ ? ' full' : ''}"><button class="wt-top" data-act="wt-more" aria-label="Água de hoje: ${fmtL(got)} de ${fmtL(R.target)}. Ver detalhes">
+      <span class="wt-hd">${I_DROP}<span class="eyebrow">Água de hoje</span><span class="wt-why">${why}</span>${I.chev}</span>
+      <span class="wt-big"><b class="num">${fmtL(got)}</b><small>de ${fmtL(R.target)}</small><span class="wt-pc num">${Math.round(pct * 100)}%</span></span>
+      <span class="wt-gl" aria-hidden="true">${glasses}</span>
+      <span class="wt-left">${left}</span></button>
+    <div class="wt-act"><button class="btn sm wt-add" data-act="wt-add" data-ml="${cup}">+ ${cup} ml</button><button class="btn sm wt-add" data-act="wt-add" data-ml="500">+ 500 ml</button>${got ? `<button class="btn ghost sm wt-sub" data-act="wt-add" data-ml="-${cup}" aria-label="Tirar ${cup} ml">−</button>` : ''}</div></section>`;
 }
 function wtDetails(){
   const c = wtCfg(); const R = wtCalc(); if (!c.on || !R.ok) return wtSetup();

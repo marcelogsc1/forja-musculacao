@@ -93,17 +93,10 @@ const xpWeek = () => { const G = game(); const wk = isoDate(weekStartOf(new Date
 const fmtXp = n => Math.round(n).toLocaleString('pt-BR');
 
 /* ---------- peças de tela ---------- */
-/* v4.41: dois visuais em teste (escolha em Metas): A brasão forjado, C anilha. Os dois mostram o mesmo dado. */
+/* v4.52: os visuais em teste viraram definitivos: brasão para o nível e chamas para a sequência */
 let LV_UID = 0;
-const lvStyle = () => (ST.prefs.lvStyle === 'c' ? 'c' : 'a');
 /* nível + sequência com o seletor de visual em teste; mora no topo de Treinos > Progresso > Resumo (v4.43) */
-function journeyBlock(){
-  const seg = (k, cur, opts) => opts.map(([v, l]) => `<button data-act="lv-style" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('');
-  return `<section class="mt-pick" aria-label="Visual em teste"><span class="eyebrow">Visual em teste</span><div class="mt-seg"><span>Nível</span>${seg('lvStyle', lvStyle(), [['a', 'Brasão'], ['c', 'Anilha']])}</div><div class="mt-seg"><span>Sequência</span>${seg('skStyle', skStyle(), [['a', 'Chamas'], ['c', 'Barra']])}</div></section>
-    ${levelCard('mini')}${streakCard()}`;
-}
-A['lv-style'] = el => { if (!['lvStyle', 'skStyle'].includes(el.dataset.k) || !['a', 'c'].includes(el.dataset.v)) return; ST.prefs[el.dataset.k] = el.dataset.v; saveState(); render(); Platform.haptic('light'); };
-const skStyle = () => (ST.prefs.skStyle === 'c' ? 'c' : 'a');
+function journeyBlock(){ return `${levelCard('mini')}${streakCard()}`; }
 function lvHex(cx, cy, r){ const p = []; for (let a = -90; a < 270; a += 60){ const t = a * Math.PI / 180; p.push((cx + r * Math.cos(t)).toFixed(1) + ' ' + (cy + r * Math.sin(t)).toFixed(1)); } return 'M' + p.join(' L') + 'Z'; }
 /* brasão: metal da fase, rebites e um brilho que passa. Cada fase soma um detalhe: Base ganha a estrela no topo,
    Evolução os brilhos piscando, Elite os raios girando e Lenda pega fogo (chamas, faíscas e o halo pulsando). */
@@ -130,22 +123,11 @@ function lvEmblem(G, cls = ''){
     <g clip-path="url(#${u}c)"><g transform="rotate(18 50 55)"><rect class="lv-shine" x="-40" y="-20" width="34" height="158" fill="url(#${u}s)"/></g></g>
     <text x="50" y="${G.level > 9 ? 68 : 69}" text-anchor="middle" class="lv-emb-n" fill="${M.t}" font-size="${G.level > 9 ? 36 : 40}">${G.level}</text>${front}${pips}</svg>`;
 }
-function lvPlate(G, pct){
-  const u = 'p' + (++LV_UID); const rim = `${G.title} · NÍVEL ${G.level} · FORJA · `.toUpperCase(); const txt = rim.repeat(Math.max(2, Math.ceil(70 / rim.length)));
-  return `<svg class="lv-plate" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="${u}a" cx=".4" cy=".35"><stop offset="0" stop-color="#3A3C41"/><stop offset="1" stop-color="#1B1C1F"/></radialGradient><path id="${u}r" d="M80 80 m-62 0 a62 62 0 1 1 124 0 a62 62 0 1 1 -124 0"/><linearGradient id="${u}p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${LV_MET[G.phase].a}"/><stop offset="1" stop-color="${LV_MET[G.phase].c}"/></linearGradient></defs>
-    <circle cx="80" cy="80" r="76" fill="url(#${u}a)" stroke="rgba(255,255,255,.08)"/><circle cx="80" cy="80" r="74" fill="none" stroke="#24262A" stroke-width="5"/>
-    <circle cx="80" cy="80" r="74" fill="none" stroke="url(#${u}p)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.max(1, Math.round(pct * 100))} 100" transform="rotate(-90 80 80)" class="lv-rimfill"/>
-    <g class="lv-spin"><text class="lv-rimtxt" fill="#8E9095"><textPath href="#${u}r" textLength="389">${esc(txt.slice(0, 70))}</textPath></text></g>
-    <circle cx="80" cy="80" r="50" fill="#141518" stroke="rgba(255,255,255,.06)"/><circle cx="80" cy="80" r="44" fill="none" stroke="rgba(255,255,255,.05)" stroke-dasharray="2 4"/>
-    <text x="80" y="${G.level > 9 ? 93 : 94}" text-anchor="middle" class="lv-emb-n" fill="#F2F2F0" font-size="${G.level > 9 ? 40 : 46}">${G.level}</text><circle cx="80" cy="115" r="5" fill="#0E0F11" stroke="rgba(255,255,255,.12)"/></svg>`;
-}
 function levelCard(where){
   const G = game(); const pct = G.hi ? Math.min(1, (G.xp - G.lo) / (G.hi - G.lo)) : 1; const nextA = G.nextA, nextT = G.nextT;
   const ph = ` lv-ph${G.phase + 1}${G.title.length > 15 ? ' lv-long' : ''}" style="--lvA:${LV_MET[G.phase].a};--lvG:${LV_MET[G.phase].g}`;
   const stats = where === 'mini' ? '' : `<div class="lv-stats"><div><b class="num">${G.nTreinos}</b><span>treinos</span></div><div><b class="num">${G.nPr}</b><span>recordes</span></div><div><b class="num">+${fmtXp(xpWeek())}</b><span>XP na semana</span></div></div>`;
   const left = G.hi ? `faltam ${fmtXp(G.hi - G.xp)} para o nível ${G.level + 1}` : 'Topo alcançado';
-  if (lvStyle() === 'c') return `<section class="lv-card lv-c${ph}"><button class="lv-top" data-act="lv-open" aria-label="Nível ${G.level}, ${G.title}. Ver a jornada">${lvPlate(G, pct)}
-      <span class="grow"><span class="lv-k">Nível ${G.level} de ${LV_MAX}</span><b class="lv-t cond">${esc(G.title)}</b>${G.hi ? `<span class="lv-xp num">+${fmtXp(G.hi - G.xp)} XP</span><span class="lv-s">para o nível ${G.level + 1}</span>` : '<span class="lv-s">Topo alcançado</span>'}<span class="lv-s dim">${fmtXp(G.xp)} XP no total</span></span>${I.chev}</button>${stats}</section>`;
   return `<section class="lv-card lv-a${ph}"><i class="lv-glow" aria-hidden="true"></i>
     <button class="lv-top" data-act="lv-open" aria-label="Nível ${G.level}, ${G.title}. Ver a jornada">${lvEmblem(G)}<span class="grow"><span class="lv-k">Nível ${G.level} de ${LV_MAX} · ${LV_PH[G.phase]}</span><b class="lv-t lv-tg cond">${esc(G.title)}</b>${nextT ? `<span class="lv-s">Próximo título: <b>${esc(nextT)}</b>, no nível ${nextA}</span>` : ''}</span>${I.chev}</button>
     <div class="lv-heat"><i style="width:${Math.max(2, Math.round(pct * 100))}%"><span class="lv-sheen"></span></i></div>
@@ -159,17 +141,6 @@ function streakCard(){
   const G = game(); const hot = G.curMet; const left = Math.max(0, G.goal - G.curDays);
   const msg = hot ? 'Meta desta semana batida. A sequência segue.' : `Esta semana: <b>${G.curDays} de ${G.goal} treinos</b>. ${left === 1 ? 'Falta 1' : `Faltam ${left}`} para manter a chama acesa.`;
   const shN = `${G.shields} ${G.shields === 1 ? 'escudo' : 'escudos'}`;
-  if (skStyle() === 'c'){
-    /* barra: cada semana da sequência atual carrega uma anilha (azul = salva pelo escudo) */
-    const run = []; for (let i = G.weeks.length - 1; i >= 0; i--){ const w = G.weeks[i]; if (w.cur) continue; if (w.st === 'met' || w.st === 'shield') run.unshift(w.st); else break; }
-    if (G.curMet) run.push('met');
-    const max = 9; const extra = Math.max(0, run.length - max); const vis = run.slice(-max);
-    const plates = vis.map(st => `<i class="sk-pl${st === 'shield' ? ' sh' : ''}"></i>`).join('') + (G.curMet ? '' : '<i class="sk-pl next"></i>');
-    return `<section class="card sk sk-c"><div class="sk-ch"><span class="sk-cf">${G.seq ? skFlameStill() : skFlameOff()}</span><b class="grow">Sequência: ${G.seq} ${G.seq === 1 ? 'semana' : 'semanas'}</b><span class="sk-shn">${svg(SK_SH)}<span class="num">${G.shields}</span></span></div>
-      <p class="sk-cd">Cada semana com a meta batida carrega uma anilha. Azul é semana salva pelo escudo.</p>
-      <div class="sk-bar" aria-hidden="true"><span class="sk-rod"></span><span class="sk-col"></span>${extra ? `<span class="sk-more num">+${extra}</span>` : ''}<span class="sk-pls">${plates}</span><span class="sk-nx">${hot ? 'anilha da semana garantida' : `próxima anilha: ${left === 1 ? '1 treino' : left + ' treinos'}`}</span></div>
-      <p class="sk-p">${msg} <span class="muted">Recorde: ${G.bestSeq} ${G.bestSeq === 1 ? 'semana' : 'semanas'}.</span></p></section>`;
-  }
   const last = G.weeks.slice(-8);
   const cells = last.map(w => { const d = +w.wk.slice(8, 10); let ic;
     if (w.cur) ic = w.met ? skFlameStill() : `<span class="sk-part">${skFlameOff()}<span style="clip-path:inset(${Math.round((1 - Math.min(1, w.days / Math.max(1, w.goal))) * 100)}% 0 0 0)">${skFlameStill()}</span></span>`;

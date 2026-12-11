@@ -448,12 +448,22 @@ const ONB_N = 4;
 function needsOnb(){ const pf = ST.profile || {}; return !flagGet('onb') && !SESS.length && !ST.routines.length && !(pf.name && pf.sex && pf.birth && pf.goal); }
 function maybeOnb(force){ if ((!force && !needsOnb()) || UI.stack.some(p => p.type === 'onb')) return false; const pf = ST.profile || {};
   UI.onb = {name: pf.name || (Auth.user && Auth.user.name ? String(Auth.user.name).split(' ')[0] : ''), sex: pf.sex || '', age: ageFrom(pf.birth) || '', goal: PF_GOAL_BLD[pf.goal] || ''};
-  UI.stack = [{type: 'onb', step: 0}]; return true; }
+  UI.stack = [{type: 'onb', step: 0, intro: true}]; return true; }
 function onbHead(i){
   const bar = `<div class="onb-prog" aria-label="Pergunta ${i + 1} de ${ONB_N}">${Array.from({length: ONB_N}, (_, j) => `<i class="${j < i ? 'done' : j === i ? 'on' : ''}"></i>`).join('')}</div>`;
-  return `<div class="onb-top">${i ? `<button class="hbtn" data-act="onb-back" aria-label="Voltar">${I.back}</button>` : `<span class="brand">${I.brand}Forja</span>`}<span class="onb-count">${i + 1} de ${ONB_N}</span></div>${bar}`;
+  return `<div class="onb-top"><button class="hbtn" data-act="onb-back" aria-label="Voltar">${I.back}</button><span class="onb-count">${i + 1} de ${ONB_N}</span></div>${bar}`;
 }
+/* v4.52: boas-vindas antes de nome, sexo e idade */
+function vOnbHello(){
+  return `<div class="onb onb-hello"><div class="onb-top"><span class="brand">${I.brand}Forja</span></div>
+    <div class="oh-art" aria-hidden="true"><span class="oh-glow"></span>${I.brand.replace('id="fg"', 'id="fgh"').replace('url(#fg)', 'url(#fgh)')}${[18, 44, 70, 30, 60].map((x, k) => `<i class="oh-sp" style="left:${x}%;animation-delay:-${k * .55}s"></i>`).join('')}</div>
+    <h1 class="display h1 oh-t">Boas-vindas ao Forja</h1>
+    <p class="oh-p">Aqui você encontra treinos realmente personalizados para o seu objetivo, além do cálculo de calorias e da nutrição para chegar lá mais rápido.</p>
+    <div class="oh-foot"><button class="btn primary block" data-act="onb-hello">Vamos começar</button><p class="tiny muted">4 perguntas rápidas e o app já começa do seu jeito.</p></div></div>`;
+}
+A['onb-hello'] = () => { const p = curPage(); if (!p || p.type !== 'onb') return; p.intro = false; render(); window.scrollTo({top: 0}); setTimeout(() => $('#onb-name')?.focus(), 80); };
 function vOnb(p){
+  if (p.intro) return vOnbHello();
   const o = UI.onb || (UI.onb = {name: '', sex: '', age: '', goal: ''}); const i = p.step; const nm = esc((o.name || '').trim().split(' ')[0]);
   const choice = (k, v, cur, t, sub) => `<button class="choice" data-act="onb-pick" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}"><span class="grow"><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</span><i class="tick">${I.check}</i></button>`;
   let q = '', sub = '', body = '';
@@ -490,7 +500,7 @@ function vOnbReady(){
 }
 PAGES.onb = {title: () => '', view: p => vOnb(p)};
 function onbKeep(){ const o = UI.onb; const n = $('#onb-name'), a = $('#onb-age'); if (n) o.name = n.value.slice(0, 40); if (a) o.age = a.value.replace(/\D/g, '').slice(0, 2); }
-function onbStep(d){ const p = curPage(); if (!p || p.type !== 'onb') return; onbKeep(); p.step = Math.max(0, Math.min(ONB_N, p.step + d)); render(); window.scrollTo({top: 0}); if (p.step === 0) setTimeout(() => $('#onb-name')?.focus(), 80); }
+function onbStep(d){ const p = curPage(); if (!p || p.type !== 'onb') return; onbKeep(); if (d < 0 && p.step === 0){ p.intro = true; render(); window.scrollTo({top: 0}); return; } p.step = Math.max(0, Math.min(ONB_N, p.step + d)); render(); window.scrollTo({top: 0}); if (p.step === 0) setTimeout(() => $('#onb-name')?.focus(), 80); }
 function onbSave(){ const o = UI.onb; const pf = ST.profile; pf.name = o.name.trim(); pf.sex = o.sex;
   const a = +o.age; if (a && ageFrom(pf.birth) !== a){ const d = new Date(); d.setFullYear(d.getFullYear() - a); d.setMonth(d.getMonth() - 6); pf.birth = d.toISOString().slice(0, 10); pf.birthApprox = true; }
   const g = ONB_GOALS.find(x => x[0] === o.goal); if (g) pf.goal = g[3]; saveState(); }
