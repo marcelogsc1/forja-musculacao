@@ -158,6 +158,10 @@ const obMainOf = ids => { const L = [...ids].filter(k => CAT[k]); if (!L.length)
 /* v4.49: listas ("prefiro leg press, prancha e elevação pélvica", "não faço afundo nem burpee"): a frase inteira primeiro,
    depois cada parte. Comparação ("prefiro leg press ao agachamento") vira troca. */
 const obList = c => { const all = obExSet(c); if (all.ids.size) return [all]; return c.split(/\s+(?:e|ou|nem)\s+/).map(obExSet).filter(a => a.ids.size); };
+/* v4.50: formato e cardio pelas observações ("sem bi-set", "tirar os bisets", "quero circuito", "sem cardio") */
+const OB_FMT = [[/\b(bi[\s-]?sets?|bi[\s-]?series?|super[\s-]?sets?|super[\s-]?series?|conjugad\w*)\b/, 'biset'], [/\bcircuit\w*/, 'circuito'], [/\b(tradicional|series normais|um exercicio (de cada|por) vez)\b/, 'trad']];
+const OB_CARD = /\b(cardio\w*|aerobic\w*|hiit|intervalad\w*)\b/;
+const OB_FMT_N = {biset: 'bi-sets', circuito: 'circuito', trad: 'séries tradicionais'};
 const OB_CMP = [/\bprefiro\s+(.+?)\s+(?:em vez d[eoa]s?|no lugar d[eoa]s?|do que)\s+(.+)$/, /\bprefiro\s+(.+?)\s+(?:aos?|as?)\s+(.+)$/];
 function obCmp(c){ for (const re of OB_CMP){ const m = c.match(re); if (!m) continue; const a = obExSet(m[1]), b = obExSet(m[2]); if (a.ids.size && b.ids.size) return [a, b]; } return null; }
 function obPrefs(text, o = {}){
@@ -167,6 +171,14 @@ function obPrefs(text, o = {}){
   obClauses(String(text || '').slice(0, 400)).forEach(c => {
     const was = prev; prev = null;
     if (obIsRest(c) || OB_PAIN.test(c) || /\b(so|apenas|somente|unicamente)\b|\b(em casa|no hotel|em viagem)\b/.test(c)) return;
+    /* formato e cardio; o resto da frase ainda pode citar exercícios ("tirar os bi-sets, o cardio e o stiff") */
+    const fm = OB_FMT.find(([re]) => re.test(c)), cd = OB_CARD.test(c);
+    if (fm || cd){ const off = OB_NEG.test(c) || (was === 'ban' && !OB_LIKE.test(c)); const pos = !off && (OB_LIKE.test(c) || was === 'like'); let rest = c;
+      if (fm && !(off && fm[1] === 'trad')){ const f = off ? 'trad' : fm[1]; out.formato = f; out.groups.push({kind: 'fmt', fmt: f, off: off ? fm[1] : null, label: off ? `sem ${OB_FMT_N[fm[1]]}` : OB_FMT_N[f]}); }
+      if (fm) rest = rest.replace(new RegExp(fm[0].source, 'g'), ' ');
+      if (cd){ const v = off ? 'nao' : /\b(hiit|intervalad\w*|tiros?)\b/.test(c) ? 'hiit' : 'leve'; out.cardio = v; out.groups.push({kind: 'cardio', v, label: v === 'nao' ? 'sem cardio' : v === 'hiit' ? 'intervalado no fim' : 'cardio leve no fim'}); rest = rest.replace(new RegExp(OB_CARD.source, 'g'), ' '); }
+      if (off || pos) obList(rest).forEach(a => (off ? ban : like)(a, c));
+      out.used.add(c); prev = off ? 'ban' : pos ? 'like' : null; return; }
     const cmp = obCmp(c);
     if (cmp){ const [a, b] = cmp; const to = obMainOf(a.ids); out.swap.push({from: [...b.ids], to: [...to]}); out.groups.push({kind: 'swap', ids: b.ids, to, label: b.label, label2: a.label}); out.used.add(c); return; }
     const sw = c.match(OB_SWAP);
@@ -294,6 +306,21 @@ function obInterpret(text, w0, off = new Set(), opts = {}){
         if (hit || flags.length) return; }
       else if (swf.ids.size){ if (!opts.program) flags.push({title: 'Não está neste treino', text: `Este treino não tem ${swf.label}, então não há o que trocar.`}); return; }
       else { flags.push({title: 'Não achei esse exercício', text: `Não encontrei “${sw[1]}” neste treino. Confira o nome como aparece na lista.`}); return; } }
+    // v4.50: bi-sets num treino salvo ("sem bi-set", "tirar os bisets", "fazer em bi-set")
+    const fmt = OB_FMT.find(([re]) => re.test(c));
+    if (fmt && fmt[1] !== 'circuito'){ const off = neg || fmt[1] === 'trad'; const BI = /^Bi-set: vá direto para o próximo\.\s*/;
+      if (off){ hit = push('Sem bi-sets', () => { const log = []; items.forEach((x, j) => { if (!BI.test(x.nota || '') || lockd(x)) return; const nx = items[j + 1]; const r = nx && nx.rest ? nx.rest : 60;
+          const y = {...x, rest: r}; const nt = (x.nota || '').replace(BI, ''); if (nt) y.nota = nt; else delete y.nota; items[j] = y; log.push(`${exName(x.ex)}${nx ? ` e ${exName(nx.ex)}` : ''}: um de cada vez, ${fmtRest(r)} de descanso`); }); return log; });
+        if (!hit && !opts.program) flags.push({title: 'Já está assim', text: 'Este treino não tem bi-sets.'}); return; }
+      hit = push('Em bi-sets', () => { const log = []; const LEG = new Set(['quadriceps', 'posteriores', 'gluteos']); const mm = x => (getEx(x.ex) || {}).m;
+        for (let j = 0; j < items.length - 1; j++){ const a = items[j], b = items[j + 1];
+          if (BI.test(a.nota || '') || BI.test(b.nota || '') || (j > 0 && BI.test(items[j - 1].nota || '')) || lockd(a) || lockd(b) || mm(a) === mm(b) || mm(a) === 'cardio' || mm(b) === 'cardio' || (LEG.has(mm(a)) && LEG.has(mm(b)))) continue;
+          items[j] = {...a, rest: 0, nota: 'Bi-set: vá direto para o próximo.' + (a.nota ? ' ' + a.nota : '')}; log.push(`${exName(a.ex)} + ${exName(b.ex)}`); j++; }
+        return log; }) || hit;
+      if (!hit && !opts.program) flags.push({title: 'Sem pares possíveis', text: 'Os exercícios deste treino não formam pares de músculos diferentes em sequência.'}); return; }
+    // v4.50: cardio num treino salvo ("sem cardio", "tirar o cardio")
+    if (OB_CARD.test(c) && neg && !opts.program){ hit = push('Sem cardio', () => { const log = []; items = items.filter(x => { const e = getEx(x.ex); const cd = e && e.m === 'cardio' && e.p === 'cardio' && !lockd(x); if (cd) log.push(`Sai ${exName(x.ex)}`); return !cd; }); return log; });
+      if (!hit) flags.push({title: 'Já está assim', text: 'Este treino não tem cardio.'}); return; }
     // v4.25: foco num ângulo ou porção do músculo ("peito superior", "deltoide lateral", "glúteo médio")
     const angs = neg ? [] : OB_ANG.filter(a => a.re.test(c) && (!a.verb || OB_FOCUS.test(c)));
     if (angs.length){ angs.forEach(a => { hit = push(`Foco em ${a.t}`, () => { const log = [];

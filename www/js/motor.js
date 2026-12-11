@@ -383,9 +383,9 @@ function mtLabel(days){ const s = days.join(''); const c = {L: 0, U: 0, F: 0, P:
 function mtOpts(b, extra = {}){
   const pf = ST.profile || {}; const fem = typeof isFem === 'function' ? isFem() : pf.sex === 'Feminino';
   return {goal: b.goal, g2: b.g2 || null, dias: b.dias, wd: b.wd && b.wd.length === b.dias ? b.wd.slice() : null, local: b.local, gym: b.local === 'academia' ? b.gym : null,
-    nivel: b.nivel === 'Começando' ? 'Iniciante' : b.nivel, novato: b.nivel === 'Começando', dur: b.dur, lim: (b.lim || []).slice(), ritmo: b.ritmo || 'equil', cardio: b.cardio || (b.goal === 'definicao' ? 'leve' : 'nao'),
+    nivel: b.nivel === 'Começando' ? 'Iniciante' : b.nivel, novato: b.nivel === 'Começando', dur: b.dur, lim: (b.lim || []).slice(), ritmo: b.ritmo || 'equil', cardio: typeof bldCardio === 'function' ? bldCardio(b) : b.cardio || (b.goal === 'definicao' ? 'leve' : 'nao'),
     focos: (b.focos || []).slice(), fem, age: ageFrom(pf.birth) || 0, tech: Array.isArray(b.tech) ? b.tech.slice() : undefined, pref: {...(b.pref || {})}, evitar: (b.evitar || []).slice(), rot: {...(b.rot || {})},
-    formato: b.formato || null, div: b.div || 'auto', seed: `${pf.name || ''}|${b.v || 0}`, ...extra};
+    formato: typeof bldFmt === 'function' ? bldFmt(b) : b.formato || null, div: b.div || 'auto', seed: `${pf.name || ''}|${b.v || 0}`, ...extra};
 }
 /* só a divisão (rápido): para o rótulo do passo dos dias */
 function mtSplitOf(b){ const F = mtFeat(mtOpts(b)); return mtSplit(F, mtNeeds(F)); }

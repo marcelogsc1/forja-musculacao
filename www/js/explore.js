@@ -145,7 +145,7 @@ function builderTpl(){
   const nm = `${{hipertrofia: 'Hipertrofia', forca: 'Força', definicao: 'Definição', condicionamento: 'Condicionamento', saude: 'Saúde'}[b.goal]} sob medida ${b.dias}x`;
   /* observações: recusas, trocas e preferências entram na montagem; a versão sem elas serve para mostrar o que mudou */
   const op = obPrefs(b.obs, {gym: b.local === 'academia'}); const pre = op.groups.length > 0; const inv = b.local === 'academia' && b.gym ? b.gym.inv : null;
-  const bo = op.eqPref ? {...b, gym: {...b.gym, pref: op.eqPref}} : b;
+  const bo = {...b, ...(op.eqPref ? {gym: {...b.gym, pref: op.eqPref}} : {}), ...(op.formato ? {formato: op.formato} : {}), ...(op.cardio ? {cardio: op.cardio} : {})};
   const gp = genProgram5(mtOpts(bo, pre ? {xban: [...op.ban], xswap: op.swap, xlike: op.like} : {})); const base = pre ? genProgram5(mtOpts(b)) : null;
   const why = gp.why || [], clear = !!gp.clear;
   if (pre) bldPlaceLikes(gp, op, b);
@@ -153,7 +153,7 @@ function builderTpl(){
   const dv = (why.find(x => x.t === 'Divisão') || {d: ''}).d.replace(/^[^.]*\.\s*/, '');
   return {id: '_bld', nome: nm, desc: `${GOALS[b.goal]}, ${b.dias} dias por semana, ${b.local === 'academia' && b.gym && b.gym.tipo !== 'nsei' ? GYM_TIPOS[b.gym.tipo].n.toLowerCase() : LOCAIS[b.local].n.toLowerCase()}, cerca de ${b.dur} minutos${b.focos.length ? ', prioridade para ' + focosTxt(b.focos) : ''}. Montado pelo assistente do Forja.${ob.text ? ` Suas observações: “${ob.text}”.` : ''}`,
     goal: [b.goal], local: [b.local], nivel: bldNivel(b.nivel), freq: b.dias, dur: b.dur, foco: b.focos.slice(), tag: ['MEU', 'PROGRAMA'], art: LOCAIS[b.local].art, workouts: ob.workouts, obsRes: ob, why: why.filter(x => x.t !== 'Divisão'), clear,
-    label: gp.label, splitTxt: dv, alts: gp.alts || [], prio: gp.prio || []};
+    label: gp.label, splitTxt: dv, alts: gp.alts || [], prio: gp.prio || [], fmt: bldFmt(bo)};
 }
 /* exercício preferido que nenhuma vaga da divisão pegou: entra no fim de até 2 treinos que já trabalham o músculo dele */
 function bldPlaceLikes(ws, pf, b){
@@ -178,6 +178,9 @@ function bldPrefRules(pf, base, out){
       if (!log.length) log.push('O programa já estava assim.');
       return {title: `Preferência por ${g.label}`, log, ws: []};
     }
+    if (g.kind === 'fmt') return {title: g.off ? `Sem ${OB_FMT_N[g.off]}` : g.fmt === 'biset' ? 'Em bi-sets' : g.fmt === 'circuito' ? 'Em circuito' : 'Séries tradicionais',
+      log: [g.fmt === 'biset' ? 'Dois exercícios de músculos diferentes em sequência, com descanso no fim do par.' : g.fmt === 'circuito' ? 'Os exercícios em sequência, com descanso no fim de cada volta.' : 'Um exercício de cada vez, com descanso entre as séries.'], ws: []};
+    if (g.kind === 'cardio') return {title: g.v === 'nao' ? 'Sem cardio' : g.v === 'hiit' ? 'Intervalado no fim' : 'Cardio leve no fim', log: [g.v === 'nao' ? 'Os treinos terminam na musculação.' : 'Entra no fim de cada treino.'], ws: []};
     if (g.kind === 'swap'){
       out.forEach((w, i) => { const b0 = base[i] ? base[i].items : []; b0.forEach((x, j) => { if (!g.ids.has(x.ex)) return; const y = w.items[j]; log.push(`${w.nome}: ${exName(x.ex)} → ${y && !g.ids.has(y.ex) ? exName(y.ex) : 'sai do treino'}`); }); });
       if (!log.length) log.push(`O programa não tinha ${g.label}. Fica de fora nas próximas versões.`);
@@ -351,7 +354,7 @@ function vBuilderResult(b){
   const R = b.rot || {}; const TN = Object.fromEntries(TECH_Q.map(([k, , n]) => [k, n]));
   const rotTxt = [R.sono === '<6' ? 'Sono abaixo de 6 h' : R.sono === '6-7' ? 'Sono de 6 a 7 h' : R.sono === '7+' ? 'Sono de 7 h ou mais' : '', R.esporte && R.esporte !== 'nenhum' ? `${(SPORTS.find(x => x[0] === R.esporte) || [, ''])[1]}${(R.dias || []).length ? ' ' + R.dias.length + 'x' : ''}` : ''].filter(Boolean).join(' · ') || 'Rotina';
   const evN = (b.evitar || []).length;
-  const ans = [['goal', GOAL_SHORT[b.goal]], ['dias', b.wd ? bldWdTxt(b.wd) : b.dias + ' dias'], ['local', LOCAIS[b.local].n], ...(b.local === 'academia' && b.gym ? [['gym', b.gym.tipo === 'nsei' ? 'Academia comum' : GYM_TIPOS[b.gym.tipo].n]] : []), ['nivel', `${(BLD_NIVEIS.find(x => x[0] === b.nivel) || [, b.nivel])[1]} · ${b.dur} min`], ...(b.nivel !== 'Começando' ? [['tecnica', Array.isArray(b.tech) ? (b.tech.length ? `Técnica: ${b.tech.length === 1 ? TN[b.tech[0]].toLowerCase() : b.tech.length + ' exercícios'}` : 'Técnica: começando') : 'Técnica']] : []), ['prefs', evN ? `${evN} fora do programa` : 'Faz todos os exercícios'], ['rotina', rotTxt], ['saude', (b.lim || []).length ? b.lim.map(k => LIMS[k].n).join(', ') : 'Sem limitações'], ['estilo', `${BLD_RITMO.find(x => x[0] === (b.ritmo || 'equil'))[1]} · ${FMT.find(x => x[0] === bldFmt(b))[1].toLowerCase()}`], ['foco', b.focos.length ? b.focos.map(k => FOCOS[k].n).join(', ') : 'Sem prioridade'], ['obs', b.obs ? 'Com observações' : 'Sem observações']];
+  const ans = [['goal', GOAL_SHORT[b.goal]], ['dias', b.wd ? bldWdTxt(b.wd) : b.dias + ' dias'], ['local', LOCAIS[b.local].n], ...(b.local === 'academia' && b.gym ? [['gym', b.gym.tipo === 'nsei' ? 'Academia comum' : GYM_TIPOS[b.gym.tipo].n]] : []), ['nivel', `${(BLD_NIVEIS.find(x => x[0] === b.nivel) || [, b.nivel])[1]} · ${b.dur} min`], ...(b.nivel !== 'Começando' ? [['tecnica', Array.isArray(b.tech) ? (b.tech.length ? `Técnica: ${b.tech.length === 1 ? TN[b.tech[0]].toLowerCase() : b.tech.length + ' exercícios'}` : 'Técnica: começando') : 'Técnica']] : []), ['prefs', evN ? `${evN} fora do programa` : 'Faz todos os exercícios'], ['rotina', rotTxt], ['saude', (b.lim || []).length ? b.lim.map(k => LIMS[k].n).join(', ') : 'Sem limitações'], ['estilo', `${BLD_RITMO.find(x => x[0] === (b.ritmo || 'equil'))[1]} · ${FMT.find(x => x[0] === (t.fmt || bldFmt(b)))[1].toLowerCase()}`], ['foco', b.focos.length ? b.focos.map(k => FOCOS[k].n).join(', ') : 'Sem prioridade'], ['obs', b.obs ? 'Com observações' : 'Sem observações']];
   return `<section class="bq-res" style="--ac:${GOAL_COLOR[b.goal]}"><div class="eyebrow" style="color:var(--ac)">Seu programa</div><h1 class="display h1" style="margin-top:8px">${esc(t.nome)}</h1>
     <p class="ink2" style="margin:10px 0 0"><b style="color:var(--ink)">${esc(t.label)}.</b> ${esc(t.splitTxt)}</p>
     <div class="bq-ans">${ans.map(([k, v]) => `<button class="chip" data-act="bld-go" data-step="${k}">${esc(v)}</button>`).join('')}</div></section>

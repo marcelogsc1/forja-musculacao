@@ -2275,3 +2275,31 @@ nav.tabs a.has-new{position:relative}nav.tabs a.has-new::after{content:"";positi
 .bq-bar em{display:block;height:100%;border-radius:4px;background:color-mix(in srgb,var(--ink) 45%,var(--s3))}
 .bq-bar.pr em{background:var(--ember)}
 .bq-bar b{text-align:right;font-weight:600;color:var(--ink)}
+
+/* ===== v4.50: títulos em fases e brasão no metal da fase ===== */
+.lv-card[style*="--lvG"] .lv-glow{background:radial-gradient(closest-side,rgba(var(--lvG),.32),transparent)}
+.lv-card[style*="--lvA"] .lv-tg{background-image:linear-gradient(180deg,#FFFFFF,var(--lvA))}
+.lv-card.lv-ph5 .lv-tg{background-image:linear-gradient(180deg,#FFF3D6,#FFB443)}
+.lv-card.lv-long .lv-t{font-size:23px;line-height:1.02;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lv-card.mini.lv-long .lv-t{font-size:20px}
+.lv-shine{animation:lvShine 5.5s ease-in-out infinite}
+@keyframes lvShine{0%,55%{transform:translateX(0)}80%,100%{transform:translateX(150px)}}
+.lv-rays{transform-box:view-box;transform-origin:50px 55px;animation:lvRays 40s linear infinite}
+@keyframes lvRays{to{transform:rotate(360deg)}}
+.lv-tw{transform-box:fill-box;transform-origin:center;animation:lvTw 3.2s ease-in-out infinite;opacity:0}
+@keyframes lvTw{0%,60%,100%{transform:scale(.2);opacity:0}75%{transform:scale(1);opacity:1}}
+.lv-fl{transform-box:fill-box;transform-origin:50% 100%;animation:lvFl .8s ease-in-out infinite alternate}
+@keyframes lvFl{from{transform:scale(.9,.8)}to{transform:scale(1.06,1.12)}}
+.lv-em{animation:lvEm 2.6s linear infinite;opacity:0}
+@keyframes lvEm{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(3px,-24px);opacity:0}}
+.lv-emb.hot .lv-halo{animation-duration:1.4s}
+.lv-phh{display:flex;align-items:center;gap:10px;padding:16px 0 4px;font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lv-phh i{width:10px;height:10px;border-radius:50%;flex:none}.lv-phh.cur span{color:var(--ink)}
+.lv-phh em{margin-left:auto;font-style:normal;font-family:var(--f-body);letter-spacing:0;text-transform:none;font-size:12px;color:var(--faint)}
+.lv-phh+.lv-row{border-top:0}
+.lvup-em .lv-emb.big{width:116px;height:137px}
+.lvup-t.mid{font-size:44px}.lvup-t.long{font-size:34px;line-height:1}
+.lvup-tag{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:6px 12px;border-radius:14px;background:var(--s2);font-size:12.5px;color:var(--ink2)}
+.lvup-tag i{width:9px;height:9px;border-radius:50%;flex:none}
+.lvup p:empty{display:none}
+@media (prefers-reduced-motion: reduce){.lv-shine,.lv-rays,.lv-tw,.lv-fl,.lv-em{animation:none}.lv-tw{opacity:.8;transform:none}.lv-em{opacity:0}}
