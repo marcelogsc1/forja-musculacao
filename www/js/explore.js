@@ -76,7 +76,8 @@ function coverArt(t, cls = 'row', o = {}){
 const pcard = t => `<button class="pcard" data-act="open-template" data-tid="${t.id}">${coverArt(t, 'row')}</button>`;
 const pslide = t => `<button class="pslide" data-act="open-template" data-tid="${t.id}">${coverArt(t, 'big')}</button>`;
 function bodyThumb(regs, back){
-  const arr = back ? BODYDATA.back : BODYDATA.front, vb = back ? BODYDATA.vbB : BODYDATA.vbF, border = back ? BODYDATA.bb : BODYDATA.bf;
+  const D = typeof BODYDATA_F !== 'undefined' && isFem() ? BODYDATA_F : BODYDATA;
+  const arr = back ? D.back : D.front, vb = back ? D.vbB : D.vbF, border = back ? D.bb : D.bf;
   const all = regs === true; let h = ''; for (const [skin, r, d] of arr) h += `<path class="${skin ? 'm-skin' : all || r.some(x => regs.includes(x)) ? 'm-pri' : 'm-off'}" d="${d}"/>`;
   return `<svg viewBox="${vb.join(' ')}" aria-hidden="true">${h}<path class="m-border" d="${border}"/></svg>`;
 }
@@ -305,8 +306,9 @@ function vBuilderStep(b, step){
       <button class="link bq-sw" data-act="bld-wdmode" data-v="1">Escolher os dias da semana</button>`)
     + `<div class="card bq-note"><div class="eyebrow">${ok ? `${b.dias} dias por semana` : b.dias < 2 ? 'Escolha pelo menos 2 dias' : '7 dias por semana'}</div><b>${ok ? bldDiasSub(b, b.dias) : b.dias < 2 ? 'O assistente monta de 2 a 6 treinos' : 'Deixe pelo menos um dia livre'}</b>
       <p>${ok ? (b.wd ? 'Os treinos já ficam marcados nesses dias e o Início mostra o treino certo de cada dia.' : 'Sem dias fixos, o app segue a sequência dos treinos. Dá para marcar os dias depois.') : 'O assistente monta programas de 2 a 6 treinos por semana.'} Prefira o que você mantém nas semanas corridas.</p></div>
-      <button class="btn primary block" style="margin-top:18px" data-act="bld-next" data-step="dias" ${ok ? '' : 'disabled'}>Continuar</button>`; }
-  else if (step === 'local'){ q = 'Onde você vai treinar?'; body = `<div class="stack" style="gap:10px">${Object.entries(LOCAIS).filter(([k]) => k !== 'cardio').map(([k, l]) => bqChoice('local', k, b.local, esc(l.n), l.d || 'Máquinas, polias, barras e halteres')).join('')}</div>`; }
+      <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="dias" ${ok ? '' : 'disabled'}>Continuar</button></div>`; }
+  else if (step === 'local'){ q = 'Onde você vai treinar?'; body = `<div class="stack" style="gap:10px">${Object.entries(LOCAIS).filter(([k]) => k !== 'cardio').map(([k, l]) => bqChoice('local', k, b.local, esc(l.n), l.d || 'Máquinas, polias, barras e halteres')).join('')}</div>
+    <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="local">Continuar</button></div>`; }
   else if (step === 'gym'){ q = 'Como é a sua academia?'; const g = b.gym || (b.gym = gymDefault()); const inv = new Set(g.inv);
     body = `<p class="ink2" style="margin:-6px 0 16px">Escolha pelo que tem na sua academia.</p>
       <div class="stack" style="gap:10px">${Object.entries(GYM_TIPOS).map(([k, t]) => `<button class="choice" data-act="bld-gym" data-v="${k}" aria-pressed="${g.tipo === k}"><span class="grow"><b>${esc(t.n)}</b><span>${esc(t.d)}</span></span><i class="tick">${I.check}</i></button>`).join('')}</div>
@@ -316,7 +318,7 @@ function vBuilderStep(b, step){
       <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="gym">Continuar</button></div>`; }
   else if (step === 'nivel'){ q = 'Como está a sua experiência?'; body = `<div class="stack" style="gap:10px">${BLD_NIVEIS.map(([k, n, d]) => bqChoice('nivel', k, b.nivel, n, d)).join('')}</div>
     <div class="og" style="margin-top:22px"><span class="eyebrow">Tempo por treino</span><div class="seg">${[30, 45, 60, 75].map(m => `<button data-act="bld-set" data-k="dur" data-v="${m}" aria-pressed="${b.dur === m}">${m} min</button>`).join('')}</div></div>
-    <button class="btn primary block" style="margin-top:22px" data-act="bld-next" data-step="nivel">Continuar</button>`; }
+    <div class="bq-foot"><button class="btn primary block" data-act="bld-next" data-step="nivel">Continuar</button></div>`; }
   else if (step === 'saude'){ q = 'Tem alguma dor, lesão ou condição de saúde?'; const L = b.lim || (b.lim = []);
     const chip = ([k, n]) => `<button class="bq-lim" data-act="bld-lim" data-v="${k}" aria-pressed="${L.includes(k)}">${esc(n)}</button>`;
     const conds = [['pressao', 'Pressão alta'], ['coracao', 'Coração, diabetes ou outra'], ...(isFem() ? [['gestacao', 'Gestação']] : []), ['impacto', 'Prefiro sem impacto']];
@@ -391,7 +393,7 @@ A['tpl-opt'] = el => { const tid = el.dataset.tid, k = el.dataset.k; const o = U
 A.bld = el => { const k = el.dataset.k; UI.bld[k] = k === 'dias' || k === 'dur' ? +el.dataset.v : el.dataset.v; render(); };
 A['bld-set'] = el => { const k = el.dataset.k; UI.bld[k] = k === 'dias' || k === 'dur' ? +el.dataset.v : el.dataset.v; if (k === 'dias') UI.bld.div = 'auto'; render(); Platform.haptic('light'); };
 /* escolher avança sozinho depois de um instante, para a marcação aparecer */
-A['bld-pick'] = el => { const k = el.dataset.k; const step = curPage().step; if (k === 'goal' && UI.bld.goal !== el.dataset.v) UI.bld.g2 = null; UI.bld[k] = k === 'dias' ? +el.dataset.v : el.dataset.v; if (k === 'dias') UI.bld.div = 'auto'; UI.bldAlt = false; render(); Platform.haptic('light'); clearTimeout(A._bt); if (k === 'nivel' || k === 'goal') return; A._bt = setTimeout(() => { if (curPage()?.type === 'builder' && curPage().step === step) bldNext(step); }, 220); };
+A['bld-pick'] = el => { const k = el.dataset.k; if (k === 'goal' && UI.bld.goal !== el.dataset.v) UI.bld.g2 = null; UI.bld[k] = k === 'dias' ? +el.dataset.v : el.dataset.v; if (k === 'dias') UI.bld.div = 'auto'; UI.bldAlt = false; render(); Platform.haptic('light'); /* v4.51: nenhuma pergunta avança sozinha; todas seguem pelo botão Continuar */ };
 A['bld-next'] = el => { const ta = $('#bld-obs'); if (ta) UI.bld.obs = ta.value.trim().slice(0, 400); if (el.dataset.step === 'tecnica' && !Array.isArray(UI.bld.tech)) UI.bld.tech = []; bldNext(el.dataset.step); };
 /* v4.48: respostas das perguntas novas */
 A['bld-g2'] = el => { const b = UI.bld; const v = el.dataset.v; const G = G2[b.goal]; if (!G) return;

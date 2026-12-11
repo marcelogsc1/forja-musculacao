@@ -1,5 +1,6 @@
 /* Mapa muscular anatômico.
-   Desenho: react-native-body-highlighter (MIT, © 2022 ELABBASSI Hicham), dados em BODYDATA.
+   Desenho: react-native-body-highlighter (MIT, © 2022 ELABBASSI Hicham), dados em BODYDATA e, para o perfil feminino
+   (v4.51), em BODYDATA_F, do mesmo desenhista e com as mesmas regiões.
    BODY(pri, sec, {levels, label}) devolve frente e costas lado a lado.
    pri/sec: regiões do app (REG). levels: {regiao: 0..3} para mapa de calor. */
 const BODY = (() => {
@@ -17,10 +18,11 @@ const BODY = (() => {
     return `<svg viewBox="${vb.join(' ')}" aria-hidden="true">${h}<path class="m-border" d="${border}"/></svg>`;
   }
   return function BODY(pri = [], sec = [], opts = {}){
-    const key = JSON.stringify([pri, sec, opts.levels || null]);
+    const fem = typeof BODYDATA_F !== 'undefined' && (typeof isFem === 'function' ? isFem() : !!(ST.profile && ST.profile.sex === 'Feminino')); const D = fem ? BODYDATA_F : BODYDATA;
+    const key = JSON.stringify([pri, sec, opts.levels || null, fem]);
     if (memo.has(key)) return memo.get(key);
     const label = opts.label || (pri.length ? 'Músculos: ' + pri.map(r => REG[r]).join(', ') : 'Mapa muscular');
-    const html = `<div class="mmap" role="img" aria-label="${label}"><figure>${side(BODYDATA.front, BODYDATA.bf, BODYDATA.vbF, pri, sec, opts.levels)}<figcaption>Frente</figcaption></figure><figure>${side(BODYDATA.back, BODYDATA.bb, BODYDATA.vbB, pri, sec, opts.levels)}<figcaption>Costas</figcaption></figure></div>`;
+    const html = `<div class="mmap" role="img" aria-label="${label}"><figure>${side(D.front, D.bf, D.vbF, pri, sec, opts.levels)}<figcaption>Frente</figcaption></figure><figure>${side(D.back, D.bb, D.vbB, pri, sec, opts.levels)}<figcaption>Costas</figcaption></figure></div>`;
     if (memo.size > 40) memo.clear();
     memo.set(key, html); return html;
   };

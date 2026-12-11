@@ -216,16 +216,22 @@ function mtPick(slot, F, X, used, items, g){
 }
 
 /* ---------- montagem ---------- */
-function mtDayName(k, groups, i, seen, F, N, lead, plan){
-  if (k === 'L'){ const top = Object.entries(plan).filter(([g]) => !['abdomen', 'panturrilha'].includes(g)).sort((a, b) => (b[0] === lead) - (a[0] === lead) || b[1] - a[1]).map(x => x[0]);
-    if (top.length >= 2) return `${MG_N[top[0]]} e ${MG_N[top[1]].toLowerCase()}`; }
-  const lo = N.prio.has('gluteos') || (F.fem && !F.focos.some(f => FOCO_UP.includes(f)));
-  if (k === 'F') return `Corpo inteiro ${'ABCDEF'[seen]}`;
-  if (k === 'U') return `Superiores ${'ABCD'[seen]}`;
-  if (k === 'P') return seen ? 'Peito, ombros e tríceps B' : 'Peito, ombros e tríceps';
-  if (k === 'B') return seen ? 'Costas e bíceps B' : 'Costas e bíceps';
-  if (lo) return ['Glúteos e posteriores', 'Glúteos e quadríceps', 'Pernas e glúteos', 'Glúteos e pernas'][seen] || 'Pernas e glúteos';
-  return `Inferiores ${'ABCD'[seen]}`;
+/* v4.51: nome do treino pelo que ele tem de verdade. Até 2 grupos principais (3 em empurrar e puxar), o nome cita todos;
+   com mais, fica o nome padrão do tipo de dia (Inferiores, Superiores, Corpo inteiro). Abdômen e panturrilha não entram no nome.
+   A letra só aparece quando o mesmo nome se repete na semana. */
+const MT_BASE = {L: 'Inferiores', U: 'Superiores', F: 'Corpo inteiro', P: 'Superiores', B: 'Superiores'};
+function mtDayLabel(w){
+  const s = {}; w.items.forEach(x => { const g = x._g; if (!MG_N[g] || g === 'abdomen' || g === 'panturrilha') return; s[g] = (s[g] || 0) + (x.sets || 0); });
+  const G = Object.keys(s).sort((a, b) => s[b] - s[a]); const nm = g => MG_N[g].toLowerCase();
+  if (G.length === 1) return MG_N[G[0]];
+  if (G.length === 2) return `${MG_N[G[0]]} e ${nm(G[1])}`;
+  if (G.length === 3 && (w.k === 'P' || w.k === 'B')) return `${MG_N[G[0]]}, ${nm(G[1])} e ${nm(G[2])}`;
+  return MT_BASE[w.k] || 'Treino';
+}
+function mtNames(ws){
+  const L = ws.map(mtDayLabel); const tot = {}, seen = {}; L.forEach(l => { tot[l] = (tot[l] || 0) + 1; });
+  ws.forEach((w, i) => { const l = L[i]; seen[l] = (seen[l] || 0) + 1; w.nome = tot[l] > 1 ? `${l} ${'ABCDEF'[seen[l] - 1]}` : l; });
+  return ws;
 }
 /* bi-sets: pares de grupos diferentes, nunca dois compostos de perna juntos nem um levantamento de força.
    Devolve cópias, para a estimativa de tempo usar exatamente o que vai para o treino. */
@@ -340,8 +346,9 @@ function genProgram5(o){
       if (cx) items.push(o.cardio === 'hiit' ? {ex: cx, sets: 1, rmin: 8, rmax: 10, rest: 0, nota: 'Intervalado: 30 s forte e 60 s leve, de 6 a 8 vezes. Anote os minutos no campo de repetições.', _tag: ''}
         : {ex: cx, sets: 1, rmin: F.goal === 'definicao' ? 15 : 10, rmax: F.goal === 'definicao' ? 20 : 15, rest: 0, nota: `Cardio moderado de ${F.goal === 'definicao' ? '15 a 20' : '10 a 15'} minutos, conseguindo conversar.`, _tag: run ? 'Sem impacto' : ''}); }
     if (items[0] && !circuit && !items[0].nota && items[0]._c) items[0].nota = 'Faça 1 a 2 séries leves de aproximação antes.';
-    return {nome: mtDayName(k, Object.keys(plan[di]), di, sk, F, N, lead, plan[di]), cor: di % COLORS, k, wd: F.wd.slice().sort((a, b) => a - b)[di], items};
+    return {nome: '', cor: di % COLORS, k, wd: F.wd.slice().sort((a, b) => a - b)[di], items};
   });
+  mtNames(workouts);
   /* o porquê, ligado às respostas */
   const cnt = {L: 0, U: 0, F: 0}; days.forEach(k => { cnt[k === 'L' ? 'L' : k === 'F' ? 'F' : 'U']++; });
   const freqTxt = g => `${sp.freq[g]} ${sp.freq[g] === 1 ? 'vez' : 'vezes'}`;

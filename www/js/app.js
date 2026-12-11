@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.50.0';
+const APP_VERSION = '4.51.0';
 const DEFAULT_PREFS = {theme: 'dark', themeV: 1, inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -524,21 +524,23 @@ function vRoutines(){
   if (!r && !others.length) return `${head}<section class="rt-empty"><p class="ink2" style="margin:0 4px 12px">Você ainda não tem uma rotina. Monte uma sob medida, escolha um programa pronto ou crie do zero.</p>${builderCta()}
     <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn ghost sm grow" data-act="rtab" data-t="explorar">Ver programas prontos</button><button class="btn ghost sm grow" data-act="new-routine">${I.plus}Criar do zero</button></div></section>`;
   return `${head}
-  ${r ? `<section><div class="sec-head"><span class="eyebrow">Rotina ativa</span><button class="link" data-act="open-routine" data-rid="${r.id}">Abrir</button></div>
-    <div class="card" style="padding:16px 4px 4px"><div style="padding:0 12px 12px"><h2 class="display h2">${esc(r.nome)}</h2>${r.desc ? `<p class="small muted" style="margin:6px 0 0">${esc(r.desc)}</p>` : ''}</div>${workoutRows(r, {drag: true}).replace('class="list"', 'class="list" style="border:0;border-radius:18px;background:transparent"')}</div>
-    <p class="tiny muted" style="margin:8px 4px 0">Arraste pela alça para mudar a ordem da sequência. O lápis abre a edição direto.</p></section>` : ''}
-  ${others.length ? `<section><div class="sec-head"><span class="eyebrow">Outras rotinas</span></div><div class="list">${others.map(o => `<button class="li noimg" data-act="open-routine" data-rid="${o.id}"><div class="row" style="gap:3px">${o.workouts.slice(0, 4).map(w => `<span class="plate sm" style="${pcs(w.cor)}"></span>`).join('')}</div><div class="grow"><b>${esc(o.nome)}</b><span class="sub">${o.workouts.length} treinos · ${o.workouts.reduce((a, w) => a + wSets(w), 0)} séries por ciclo</span></div>${I.chev}</button>`).join('')}</div></section>` : ''}
+  ${r ? `<section><div class="sec-head"><span class="eyebrow">Rotina ativa</span></div>
+    <div class="card" style="padding:16px 4px 4px"><div class="rt-head"><button class="rt-open" data-act="open-routine" data-rid="${r.id}" aria-label="Abrir ${esc(r.nome)}"><h2 class="display h2">${esc(r.nome)}</h2>${r.desc ? `<p class="small muted" style="margin:6px 0 0">${esc(r.desc)}</p>` : ''}</button>
+      <button class="btn sm rt-edit" data-act="open-routine" data-rid="${r.id}">${I.edit}Editar</button></div>${workoutRows(r, {drag: true}).replace('class="list"', 'class="list" style="border:0;border-radius:18px;background:transparent"')}</div>
+    <p class="tiny muted" style="margin:8px 4px 0">Editar abre a rotina: nome, dias da semana, treinos e excluir. O lápis de cada treino edita os exercícios.</p></section>` : ''}
+  ${others.length ? `<section><div class="sec-head"><span class="eyebrow">Outras rotinas</span></div><div class="list">${others.map(o => `<div class="li noimg rt-row"><button class="rt-open row" data-act="open-routine" data-rid="${o.id}"><span class="row" style="gap:3px">${o.workouts.slice(0, 4).map(w => `<span class="plate sm" style="${pcs(w.cor)}"></span>`).join('')}</span><span class="grow"><b>${esc(o.nome)}</b><span class="sub">${o.workouts.length} treinos · ${o.workouts.reduce((a, w) => a + wSets(w), 0)} séries por ciclo</span></span></button><button class="icon sm" data-act="routine-quick" data-rid="${o.id}" aria-label="Opções de ${esc(o.nome)}">${I.more}</button></div>`).join('')}</div></section>` : ''}
 `;
 }
 function vRoutine(p){
   const r = routineById(p.rid); if (!r) return '';
   const ed = UI.renameRoutine === r.id; const m = musclesOf(r.workouts.flatMap(w => w.items));
   return `<section>${ed ? `<div class="stack"><input id="rname" class="field" value="${esc(r.nome)}" maxlength="40" aria-label="Nome da rotina"><textarea id="rdesc" class="field" maxlength="240" aria-label="Descrição" placeholder="Descrição (opcional)">${esc(r.desc || '')}</textarea><div class="row"><button class="btn primary sm" data-act="routine-save" data-rid="${r.id}">Salvar</button><button class="btn ghost sm" data-act="routine-cancel">Cancelar</button></div></div>`
-    : `<div class="row between" style="align-items:flex-start;gap:12px"><h1 class="display h1">${esc(r.nome)}</h1><button class="icon" data-act="routine-menu" data-rid="${r.id}" aria-label="Mais opções">${I.more}</button></div>${r.desc ? `<p class="ink2" style="margin:10px 0 0">${esc(r.desc)}</p>` : ''}`}
+    : `<div class="row between" style="align-items:flex-start;gap:12px"><h1 class="display h1">${esc(r.nome)}</h1><button class="icon" data-act="routine-rename" data-rid="${r.id}" aria-label="Renomear rotina" title="Renomear">${I.edit}</button></div>${r.desc ? `<p class="ink2" style="margin:10px 0 0">${esc(r.desc)}</p>` : ''}`}
     <div class="row wrap" style="margin-top:14px">${r.id === ST.active ? '<span class="tag good">Rotina ativa</span>' : `<button class="btn primary sm" data-act="set-active" data-rid="${r.id}">Usar como rotina ativa</button>`}</div></section>
   ${r.workouts.length ? `<section><div class="sec-head"><span class="eyebrow">Dias da semana</span><button class="link" data-act="days" data-rid="${r.id}">${hasSchedule(r) ? 'Alterar' : 'Definir'}</button></div>${hasSchedule(r) ? `<div class="agenda">${WEEK.map(d => { const w = r.workouts.find(x => x.id === r.dias[d]); const isT = d === new Date().getDay(); return `<label class="ag-row ${isT ? 'today' : ''}" style="--pc:${w ? col(w.cor) : 'transparent'}"><span class="ag-d">${DIA3[d]}</span><i></i><select data-act="day-w" data-rid="${r.id}" data-d="${d}" aria-label="Treino de ${DIAS[d]}"><option value="">Descanso</option>${r.workouts.map(x => `<option value="${x.id}" ${w === x ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>${isT ? '<span class="ag-t">hoje</span>' : ''}</label>`; }).join('')}</div>` : `<button class="sched-hint" style="margin-top:0" data-act="days" data-rid="${r.id}">${I.cal}<span>Sem dias fixos: o app sugere o próximo treino da sequência. Defina os dias para ele mostrar o treino certo de cada dia.</span>${I.chev}</button>`}</section>` : ''}
   <section><div class="sec-head"><span class="eyebrow">Sequência de treinos</span><button class="link" data-act="new-workout" data-rid="${r.id}">+ Treino</button></div>${r.workouts.length ? workoutRows(r, {drag: true}) : '<div class="empty"><b>Nenhum treino</b>Toque em + Treino para criar.</div>'}</section>
-  <section class="card"><div class="eyebrow" style="margin-bottom:10px">Músculos do ciclo</div>${muscleBlock(m.pri, m.sec, false)}</section>`;
+  <section class="card"><div class="eyebrow" style="margin-bottom:10px">Músculos do ciclo</div>${muscleBlock(m.pri, m.sec, false)}</section>
+  <section class="rt-zone"><button class="btn ghost block" data-act="routine-dup" data-rid="${r.id}">${I.plus}Duplicar rotina</button><button class="btn ghost block danger" data-act="routine-del" data-rid="${r.id}">${I.trash}Excluir rotina</button></section>`;
 }
 function vWorkout(p){
   const r = routineById(p.rid); const w = r && r.workouts.find(x => x.id === p.wid); if (!w) return '';
@@ -1546,6 +1548,17 @@ A['open-past'] = el => push({type: 'past', sid: el.dataset.sid});
 A['toggle-edit'] = () => { const p = curPage(); p.edit = !p.edit; render(); };
 A.extab = el => { if (UI.exTab !== el.dataset.t) navMark(); UI.exTab = el.dataset.t; render(); };
 A['new-routine'] = () => { const r = {id: uid('r'), nome: 'Nova rotina', desc: '', workouts: [{id: uid('w'), nome: 'Treino A', cor: 0, items: []}]}; ST.routines.push(r); saveState(); UI.renameRoutine = r.id; push({type: 'routine', rid: r.id}); setTimeout(() => { const i = $('#rname'); if (i){ i.focus(); i.select(); } }, 30); };
+/* v4.51: renomear, duplicar e excluir visíveis na página da rotina; o ⋯ das outras rotinas dá as mesmas ações sem abrir */
+A['routine-rename'] = el => { const r = routineById(el.dataset.rid); if (!r) return; UI.renameRoutine = r.id; render(); setTimeout(() => { const i = $('#rname'); if (i){ i.focus(); i.select(); } }, 0); };
+A['routine-dup'] = el => { const r = routineById(el.dataset.rid); if (!r) return; const c = clone(r); c.id = uid('r'); c.nome += ' (cópia)'; c.workouts.forEach(w => { w.id = uid('w'); w.items.forEach(x => x.uid = uid('i')); }); ST.routines.push(c); saveState();
+  if (curPage() && curPage().type === 'routine') UI.stack[UI.stack.length - 1] = {type: 'routine', rid: c.id}; render(); toast('Rotina duplicada'); };
+A['routine-del'] = el => { const r = routineById(el.dataset.rid); if (!r) return; const inPage = curPage() && curPage().type === 'routine' && curPage().rid === r.id;
+  confirmSheet({title: `Excluir ${r.nome}?`, text: 'Os treinos já registrados continuam no seu histórico.', ok: 'Excluir rotina', danger: true, onOk: () => { ST.routines = ST.routines.filter(x => x !== r); if (ST.active === r.id) ST.active = ST.routines[0]?.id || null; saveState(); if (inPage) pop(); else render(); toast('Rotina excluída'); }}); };
+A['routine-quick'] = el => { const r = routineById(el.dataset.rid); if (!r) return; const d = {dataset: {rid: r.id}}; menuSheet('Rotina', r.nome, [
+  {label: 'Usar como rotina ativa', icon: I.check, run: () => { ST.active = r.id; saveState(); render(); toast('Rotina ativa atualizada'); }},
+  {label: 'Abrir e editar', icon: I.edit, run: () => push({type: 'routine', rid: r.id})},
+  {label: 'Duplicar rotina', icon: I.plus, run: () => A['routine-dup'](d)},
+  {label: 'Excluir rotina', icon: I.trash, danger: true, run: () => A['routine-del'](d)}]); };
 A['routine-menu'] = el => { const r = routineById(el.dataset.rid); menuSheet('Rotina', r.nome, [
   {label: 'Renomear e descrever', icon: I.edit, run: () => { UI.renameRoutine = r.id; render(); setTimeout(() => $('#rname')?.focus(), 0); }},
   {label: 'Duplicar rotina', icon: I.plus, run: () => { const c = clone(r); c.id = uid('r'); c.nome += ' (cópia)'; c.workouts.forEach(w => { w.id = uid('w'); w.items.forEach(x => x.uid = uid('i')); }); ST.routines.push(c); saveState(); UI.stack[UI.stack.length - 1] = {type: 'routine', rid: c.id}; render(); toast('Rotina duplicada'); }},

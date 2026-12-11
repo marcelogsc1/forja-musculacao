@@ -2303,3 +2303,13 @@ nav.tabs a.has-new{position:relative}nav.tabs a.has-new::after{content:"";positi
 .lvup-tag i{width:9px;height:9px;border-radius:50%;flex:none}
 .lvup p:empty{display:none}
 @media (prefers-reduced-motion: reduce){.lv-shine,.lv-rays,.lv-tw,.lv-fl,.lv-em{animation:none}.lv-tw{opacity:.8;transform:none}.lv-em{opacity:0}}
+
+/* ===== v4.51: rotina mais fácil de abrir, editar e excluir ===== */
+.rt-head{display:flex;align-items:flex-start;gap:10px;padding:0 12px 12px}
+.rt-open{flex:1;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rt-edit{flex:none}
+.rt-row{gap:8px}.rt-row .rt-open{display:flex;align-items:center;gap:12px}.rt-row .rt-open .grow{min-width:0}
+.rt-row .rt-open b{display:block}
+.rt-zone{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.btn.ghost.danger{color:var(--bad);background:transparent;border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
+.btn.ghost.danger svg{stroke:var(--bad)}
