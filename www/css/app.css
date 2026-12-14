@@ -2341,3 +2341,32 @@ nav.tabs a.has-new{position:relative}nav.tabs a.has-new::after{content:"";positi
 .tp-t b{font-size:21px;font-weight:600;letter-spacing:-.025em;line-height:1.22;text-wrap:balance}
 .tp-t span{font-size:13.5px;color:var(--ink2);line-height:1.45}
 .tp-go{pointer-events:none;background:var(--s3)}
+
+/* v4.54: abertura animada. O fundo do logo aparece, o braço sobe numa rosca até o halter travar no alto,
+   o ícone dá um tranco e os brilhos acendem. Fica até o app carregar e some num fade. Só transform e opacity, que rodam fora da thread principal. */
+.splash{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:var(--bg);overflow:hidden;-webkit-user-select:none;user-select:none}
+.splash::before{content:"";position:absolute;left:50%;top:calc(50% - 4vh - 26px);width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(closest-side,rgba(226,131,97,.34),rgba(226,131,97,0));opacity:0}
+[data-theme="light"] .splash::before{background:radial-gradient(closest-side,rgba(226,131,97,.2),rgba(226,131,97,0))}
+.sp-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;transform:translateY(-4vh)}
+.sp-tile{position:relative;width:132px;height:132px;border-radius:30%;overflow:hidden;opacity:0;transform:scale(.82);box-shadow:0 22px 48px -14px rgba(226,131,97,.6);isolation:isolate}
+.sp-tile img{position:absolute;left:0;top:0;width:100%;display:block;pointer-events:none}
+.sp-bg,.sp-sk{height:100%}
+.sp-arm{height:auto;transform-origin:62% 129%;transform:rotate(58deg)}
+.sp-sk{clip-path:circle(var(--r) at var(--x) var(--y));transform-origin:var(--x) var(--y);transform:scale(0)}
+.sp-name{font-family:var(--f-display);font-weight:900;font-variation-settings:"wdth" 64;font-size:30px;letter-spacing:.02em;line-height:1;color:var(--ink);opacity:0;transform:translateY(8px)}
+.splash.go::before{animation:sp-glow .9s ease-out .1s both}
+.splash.go .sp-tile{animation:sp-tile .95s linear both}
+.splash.go .sp-arm{animation:sp-arm .62s cubic-bezier(.3,.7,.25,1) .14s both}
+.splash.go .sp-sk{animation:sp-pop .42s cubic-bezier(.2,.8,.3,1) var(--d) both,sp-tw 1.4s ease-in-out calc(var(--d) + .5s) infinite alternate}
+.splash.go .sp-name{animation:sp-name .42s cubic-bezier(.2,.8,.2,1) .78s both}
+.splash.out{animation:sp-out .32s ease-in forwards;pointer-events:none}
+.splash.out .sp-in{animation:sp-zoom .32s ease-in forwards}
+@keyframes sp-glow{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes sp-tile{0%{opacity:0;transform:scale(.82);animation-timing-function:cubic-bezier(.2,.8,.2,1)}25%{opacity:1;transform:scale(1)}58%{transform:scale(1);animation-timing-function:cubic-bezier(.3,0,.3,1)}66%{transform:scale(1.07,1.04);animation-timing-function:cubic-bezier(.3,0,.3,1)}80%{transform:scale(.99)}100%{opacity:1;transform:scale(1)}}
+@keyframes sp-arm{0%{transform:rotate(58deg)}68%{transform:rotate(-6deg);animation-timing-function:cubic-bezier(.4,0,.4,1)}100%{transform:rotate(0)}}
+@keyframes sp-pop{0%{transform:scale(0) rotate(-45deg)}60%{transform:scale(1.4) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes sp-tw{from{opacity:1}to{opacity:.4}}
+@keyframes sp-name{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sp-out{to{opacity:0}}
+@keyframes sp-zoom{from{transform:translateY(-4vh)}to{transform:translateY(-4vh) scale(1.12)}}
+@media (prefers-reduced-motion: reduce){.splash.go::before,.splash.go .sp-tile,.splash.go .sp-arm,.splash.go .sp-sk,.splash.go .sp-name{animation:none;opacity:1;transform:none}.splash.out .sp-in{animation:none}}

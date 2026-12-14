@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.53.0';
+const APP_VERSION = '4.54.0';
 const DEFAULT_PREFS = {theme: 'dark', themeV: 1, inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -51,7 +51,7 @@ function flagGet(k){ const f = typeof ST !== 'undefined' && ST.prefs && ST.prefs
 function flagSet(k, v){ lsSet(FLAG_LS[k], String(v)); ST.prefs.flags = {...(ST.prefs.flags || {}), [k]: v}; saveState(); }
 /* Tela de entrada na primeira abertura: só com Firebase configurado, sem conta e sem nenhum dado no aparelho. */
 const shouldWelcome = () => Auth.kind === 'firebase' && !lsGet('forja.welcome') && !(Store.hasAccount && Store.hasAccount()) && !Auth.user && !SESS.length && !ST.routines.length && !ST.profile.name;
-function onDataLoaded(){ applyTheme(); if (booted) return; booted = true; setTimeout(() => { try { alSync(); } catch (e) {} }, 1500); sessResume(30000); const o = openSession(); if (o && (!location.hash.slice(1) || location.hash === '#treinar')) UI.stack = [{type: 'session', sid: o.id}]; else if (location.hash === '#treinar') setTimeout(() => A.fab(), 50); else if (shouldWelcome()) UI.stack = [{type: 'auth', first: true}]; else maybeOnb(location.hash === '#primeiros-passos'); render(); }
+function onDataLoaded(){ applyTheme(); if (booted) return; booted = true; setTimeout(() => { try { alSync(); } catch (e) {} }, 1500); sessResume(30000); const o = openSession(); if (o && (!location.hash.slice(1) || location.hash === '#treinar')) UI.stack = [{type: 'session', sid: o.id}]; else if (location.hash === '#treinar') setTimeout(() => A.fab(), 50); else if (shouldWelcome()) UI.stack = [{type: 'auth', first: true}]; else maybeOnb(location.hash === '#primeiros-passos'); render(); if (window.splashDone) splashDone(); }
 function isTyping(){ const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'); }
 function canRerender(){ return !isTyping() && !KP.open && $('#sheet').hidden && !DRAG; }
 
