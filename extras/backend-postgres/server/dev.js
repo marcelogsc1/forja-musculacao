@@ -18,4 +18,4 @@ http.createServer((req, res) => {
     if (err){ res.writeHead(404); return res.end('não encontrado'); }
     res.writeHead(200, {'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache'}); res.end(buf);
   });
-}).listen(PORT, () => console.log(`Forja em http://localhost:${PORT} (API em /api, banco: ${process.env.DATABASE_URL ? 'PostgreSQL' : 'PGlite local'})`));
+}).listen(PORT, () => console.log(`MalhAí em http://localhost:${PORT} (API em /api, banco: ${process.env.DATABASE_URL ? 'PostgreSQL' : 'PGlite local'})`));

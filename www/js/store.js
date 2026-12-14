@@ -1,5 +1,5 @@
 /* ============================================================================
-   Camada de dados do Forja (offline first, sincronização por registros)
+   Camada de dados do MalhAí (offline first, sincronização por registros)
    ----------------------------------------------------------------------------
    A interface trabalha com dois objetos em memória:
      ST   → perfil, preferências, rotinas, exercícios criados, medidas, imagens
@@ -142,8 +142,8 @@ function fbErr(e){
   const m = {'auth/invalid-credential': [401, 'E-mail ou senha incorretos.'], 'auth/wrong-password': [401, 'E-mail ou senha incorretos.'], 'auth/user-not-found': [401, 'E-mail ou senha incorretos.'], 'auth/invalid-login-credentials': [401, 'E-mail ou senha incorretos.'],
     'auth/email-already-in-use': [409, 'Já existe uma conta com este e-mail.'], 'auth/invalid-email': [400, 'E-mail inválido.'], 'auth/weak-password': [400, 'Senha fraca. Use pelo menos 8 caracteres.'], 'auth/password-does-not-meet-requirements': [400, 'A senha não atende aos requisitos.'],
     'auth/popup-blocked': [400, 'O navegador bloqueou a janela do Google. Libere janelas pop-up para este site e tente de novo.'], 'auth/unauthorized-domain': [400, 'Este endereço ainda não está autorizado para login com Google no Firebase.'],
-    'auth/operation-not-allowed': [400, 'O login com Google não está ativo no Firebase.'], 'auth/credential-already-in-use': [409, 'Essa conta Google já está ligada a outra conta do Forja.'], 'auth/provider-already-linked': [409, 'O Google já está vinculado a esta conta.'],
-    'auth/account-exists-with-different-credential': [409, 'Já existe uma conta com este e-mail.'], 'auth/popup-closed-by-user': [499, ''], 'auth/cancelled-popup-request': [499, ''], 'auth/user-cancelled': [499, ''], 'auth/user-mismatch': [403, 'Escolha a mesma conta Google desta conta do Forja.'],
+    'auth/operation-not-allowed': [400, 'O login com Google não está ativo no Firebase.'], 'auth/credential-already-in-use': [409, 'Essa conta Google já está ligada a outra conta do MalhAí.'], 'auth/provider-already-linked': [409, 'O Google já está vinculado a esta conta.'],
+    'auth/account-exists-with-different-credential': [409, 'Já existe uma conta com este e-mail.'], 'auth/popup-closed-by-user': [499, ''], 'auth/cancelled-popup-request': [499, ''], 'auth/user-cancelled': [499, ''], 'auth/user-mismatch': [403, 'Escolha a mesma conta Google desta conta do MalhAí.'],
     'auth/too-many-requests': [429, 'Muitas tentativas. Aguarde alguns minutos.'], 'auth/network-request-failed': [0, 'Sem conexão.'], 'auth/requires-recent-login': [401, 'Confirme sua senha de novo.'], 'unavailable': [0, 'Sem conexão.'], 'permission-denied': [403, 'Acesso negado.']}[c];
   return Object.assign(new Error(m ? m[1] : (e && e.message) || 'Erro'), {status: m ? m[0] : 500, code: c});
 }

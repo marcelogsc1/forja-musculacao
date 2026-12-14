@@ -1,4 +1,4 @@
-/* Testes do servidor MCP do Forja, de ponta a ponta: OAuth (registro, consentimento, token, renovação),
+/* Testes do servidor MCP do MalhAí, de ponta a ponta: OAuth (registro, consentimento, token, renovação),
    protocolo MCP, cada ferramenta, isolamento entre contas e desconexão. O Google é imitado (fake-google.js)
    com o mesmo formato das APIs reais. A tela de consentimento roda no Chromium com o SDK do Firebase simulado.
    Uso: node tests/mcp.test.js */
@@ -87,7 +87,7 @@ const pkce = () => { const v = b64u(crypto.randomBytes(48)); return {v, c: b64u(
   const P = pkce(); const state = 'st-' + Date.now();
   const aq = new URLSearchParams({response_type: 'code', client_id: CID, redirect_uri: CB, state, code_challenge: P.c, code_challenge_method: 'S256', scope: 'forja.read', resource: B + '/mcp'});
   const page = await req('/oauth/authorize?' + aq);
-  ok(page.s === 200 && page.t.includes('Conectar Claude ao Forja') && page.t.includes('claude.ai') && page.h.get('x-frame-options') === 'DENY' && page.h.get('cache-control') === 'no-store', 'tela de consentimento com nome do app, destino e proteção contra iframe');
+  ok(page.s === 200 && page.t.includes('Conectar Claude ao MalhAí') && page.t.includes('claude.ai') && page.h.get('x-frame-options') === 'DENY' && page.h.get('cache-control') === 'no-store', 'tela de consentimento com nome do app, destino e proteção contra iframe');
   const ticket = /const T = "([^"]+)"/.exec(page.t)[1];
   ok(!!ticket, 'tela traz o estado selado da autorização');
   const badc = await req('/oauth/authorize?' + new URLSearchParams({...Object.fromEntries(aq), client_id: 'fjk_falso'}));
@@ -245,7 +245,7 @@ const pkce = () => { const v = b64u(crypto.randomBytes(48)); return {v, c: b64u(
   global.fetch = async (u, o) => String(u) === CURL ? new Response(JSON.stringify({client_id: CURL, client_name: 'Claude', redirect_uris: [CB], token_endpoint_auth_method: 'none'}), {status: 200}) : realFetch(u, o);
   const P4 = pkce();
   const pg4 = await req('/oauth/authorize?' + new URLSearchParams({response_type: 'code', client_id: CURL, redirect_uri: CB, state: 'm', code_challenge: P4.c, code_challenge_method: 'S256'}));
-  ok(pg4.s === 200 && pg4.t.includes('Conectar Claude ao Forja'), 'cliente por URL (CIMD): metadados lidos e tela exibida');
+  ok(pg4.s === 200 && pg4.t.includes('Conectar Claude ao MalhAí'), 'cliente por URL (CIMD): metadados lidos e tela exibida');
   const c4 = new URL((await req('/oauth/authorize', jpost({ticket: /const T = "([^"]+)"/.exec(pg4.t)[1], approve: true, refresh_token: 'rt-ana'}, {Origin: B}))).j.location).searchParams.get('code');
   ok((await req('/oauth/token', form({grant_type: 'authorization_code', code: c4, code_verifier: P4.v, client_id: CURL}))).s === 200, 'cliente por URL troca o código');
   global.fetch = realFetch;
@@ -285,7 +285,7 @@ const pkce = () => { const v = b64u(crypto.randomBytes(48)); return {v, c: b64u(
       await p.goto(B + '/oauth/authorize?' + new URLSearchParams({response_type: 'code', client_id: CID, redirect_uri: CB, state: 'ui', code_challenge: P5.c, code_challenge_method: 'S256'}));
       if (signed){
         await p.waitForSelector('#signed:not([hidden])');
-        ok((await p.textContent('#email')) === 'ana@x.com', 'tela: quem já entrou no Forja só confirma');
+        ok((await p.textContent('#email')) === 'ana@x.com', 'tela: quem já entrou no MalhAí só confirma');
         await p.screenshot({path: '/tmp/consent_signed.png', fullPage: true});
         await p.click('#allow');
       } else {

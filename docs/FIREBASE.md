@@ -1,6 +1,6 @@
 # Firebase: configuração completa
 
-O Forja usa **Firebase Authentication** (contas com e-mail e senha) e **Cloud Firestore** (dados). O site continua na Vercel; o Firebase não hospeda nada.
+O MalhAí usa **Firebase Authentication** (contas com e-mail e senha) e **Cloud Firestore** (dados). O site continua na Vercel; o Firebase não hospeda nada.
 
 ## Como os dados ficam no Firestore
 
@@ -27,14 +27,14 @@ users/{uid}/records/{tipo}__{id}
 3. **Authentication > Configurações**:
    - **Domínios autorizados:** adicione o domínio da Vercel (ex.: `forja-musculacao.vercel.app`) e o seu domínio próprio, se tiver.
    - **Proteção contra enumeração de e-mail:** deixe ativada (é o padrão em projetos novos).
-4. **Authentication > Modelos**: traduza para português os e-mails de confirmação e de redefinição de senha e coloque o nome "Forja" como remetente.
+4. **Authentication > Modelos**: traduza para português os e-mails de confirmação e de redefinição de senha e coloque o nome "MalhAí" como remetente.
 5. **Firestore Database > Criar banco de dados**:
    - Local: **southamerica-east1 (São Paulo)**, mais perto dos usuários e bom para a LGPD. Não dá para mudar depois.
    - Comece em **modo de produção** (tudo bloqueado) e publique as regras do passo 3.
 
 ## 2. Ligar o app ao projeto
 
-1. **Configurações do projeto > Seus apps > Web (`</>`)**. Dê o nome "Forja web". Não marque Firebase Hosting.
+1. **Configurações do projeto > Seus apps > Web (`</>`)**. Dê o nome "MalhAí web". Não marque Firebase Hosting.
 2. Copie o objeto `firebaseConfig` mostrado e cole em `www/config.js`, no campo `firebase`. Esses valores são públicos por natureza; quem protege os dados são as regras.
 3. Envie ao GitHub. A Vercel publica e o perfil passa a mostrar "Entrar ou criar conta".
 

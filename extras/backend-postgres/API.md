@@ -1,4 +1,4 @@
-# API do Forja
+# API do MalhAí
 
 Base: `/api` (mesmo domínio do site na Vercel). No app Android, o endereço completo fica em `www/config.js` (`nativeApiUrl`).
 

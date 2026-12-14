@@ -18,7 +18,7 @@ O modelo do Capacitor 8 já vem com `targetSdkVersion 36` (Android 16), que é o
 Antes do primeiro envio:
 
 1. **config.js:** com o `firebaseConfig` do seu projeto preenchido (o mesmo do site). Se restringir a chave de API por referenciador, inclua `https://localhost/*`, que é a origem do app Android.
-2. **Ícone e tela de abertura:** `npx @capacitor/assets generate` a partir de `www/icons/maskable-512.png`, ou Android Studio, New, Image Asset.
+2. **Ícone e tela de abertura:** rode `npx @capacitor/assets generate --android` na raiz do projeto. Ele lê a pasta `assets/` (logo do MalhAí: `icon-only.png`, `icon-foreground.png` e `icon-background.png` para o ícone adaptativo, `splash.png` e `splash-dark.png`). O logo original fica em `extras/marca/`.
 3. **Permissões** em `android/app/src/main/AndroidManifest.xml`: `POST_NOTIFICATIONS` (aviso de fim de descanso), `VIBRATE` e `SCHEDULE_EXACT_ALARM` (para o aviso tocar no segundo certo; no Android 14 o próprio app pede para o usuário liberar "Alarmes e lembretes" na primeira vez). O app cria o canal de notificação "Fim do descanso" com som e vibração.
 4. **Orientação:** `android:screenOrientation="portrait"` na `MainActivity`.
 5. **Versão:** em `android/app/build.gradle`, aumente `versionCode` (1, 2, 3...) a cada envio e ajuste `versionName`.
@@ -33,13 +33,13 @@ Antes do primeiro envio:
    - **Política de privacidade:** `https://SEU-PROJETO.vercel.app/privacidade.html` (preencha os campos antes).
    - **Exclusão de conta:** obrigatória para apps que criam conta. No app: Perfil, Excluir minha conta. Na web: `https://SEU-PROJETO.vercel.app/excluir-conta.html`.
    - **Segurança dos dados:** declare que coleta nome, e-mail, informações de saúde e condicionamento físico (treinos e medidas), criptografados em trânsito, com opção de exclusão. O Google Firebase atua como prestador de serviço (processador), o que não conta como compartilhamento com terceiros.
-   - **Declaração de apps de saúde:** obrigatória para todos os apps publicados; o Forja entra em "Atividade e condicionamento físico".
+   - **Declaração de apps de saúde:** obrigatória para todos os apps publicados; o MalhAí entra em "Atividade e condicionamento físico".
    - Classificação indicativa, público-alvo e anúncios (não tem).
 5. **Envio:** crie a versão na faixa de teste fechado, envie o `.aab`, adicione os testadores e, depois dos 14 dias, peça acesso à produção.
 
 ## 3. Alternativa: TWA (app que abre o site em tela cheia)
 
-Ferramentas como Bubblewrap ou PWABuilder geram um `.aab` que abre o seu site da Vercel em tela cheia. Vantagem: toda atualização do site já vale para o app. Desvantagens: depende de internet para abrir pela primeira vez e não usa os plugins nativos (vibração direta e tela ligada). Desde a v4.32 o aviso de fim do descanso funciona também nesse modo, pelo service worker do site, para descansos de até cerca de 5 minutos. Exige o arquivo `/.well-known/assetlinks.json` no site com a impressão digital da chave. Para o Forja, o Capacitor é a opção recomendada.
+Ferramentas como Bubblewrap ou PWABuilder geram um `.aab` que abre o seu site da Vercel em tela cheia. Vantagem: toda atualização do site já vale para o app. Desvantagens: depende de internet para abrir pela primeira vez e não usa os plugins nativos (vibração direta e tela ligada). Desde a v4.32 o aviso de fim do descanso funciona também nesse modo, pelo service worker do site, para descansos de até cerca de 5 minutos. Exige o arquivo `/.well-known/assetlinks.json` no site com a impressão digital da chave. Para o MalhAí, o Capacitor é a opção recomendada.
 
 ## Atualizações
 

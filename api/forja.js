@@ -1,5 +1,5 @@
 'use strict';
-/* Função única da Vercel para o servidor MCP do Forja (as rotas chegam por rewrites em vercel.json):
+/* Função única da Vercel para o servidor MCP do MalhAí (as rotas chegam por rewrites em vercel.json):
      /mcp                                         endpoint MCP (Streamable HTTP)
      /.well-known/oauth-protected-resource[/mcp]  metadados do recurso (RFC 9728)
      /.well-known/oauth-authorization-server      metadados do servidor de autorização (RFC 8414)
@@ -34,7 +34,7 @@ module.exports = async function forja(req, res){
     if (route === 'mcp') return await M.endpoint(req, res, base);
     return H.json(res, 404, {error: 'not_found'});
   } catch (e) {
-    if (e instanceof ConfigError){ console.error(e.message); return H.json(res, 503, {error: 'temporarily_unavailable', error_description: 'Servidor MCP do Forja ainda não configurado (MCP_SECRET).'}); }
+    if (e instanceof ConfigError){ console.error(e.message); return H.json(res, 503, {error: 'temporarily_unavailable', error_description: 'Servidor MCP do MalhAí ainda não configurado (MCP_SECRET).'}); }
     console.error('forja', e);
     if (!res.headersSent) return H.json(res, 500, {error: 'server_error', error_description: 'Erro interno.'});
   }

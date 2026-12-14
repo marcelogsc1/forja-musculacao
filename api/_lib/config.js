@@ -1,5 +1,5 @@
 'use strict';
-/* Configuração do servidor MCP do Forja.
+/* Configuração do servidor MCP do MalhAí.
    Os dados do Firebase abaixo são os mesmos de www/config.js: públicos por natureza (a proteção vem das regras do Firestore).
    A única variável secreta é MCP_SECRET (mínimo 32 caracteres), que sela os tokens emitidos pelo servidor.
    As URLs do Google podem ser trocadas por variáveis de ambiente para os testes automatizados. */

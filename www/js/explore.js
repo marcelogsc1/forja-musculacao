@@ -152,7 +152,7 @@ function builderTpl(){
   if (pre) bldPlaceLikes(gp, op, b);
   const ob = bldObs(gp, b.obs, inv, op, base);
   const dv = (why.find(x => x.t === 'Divisão') || {d: ''}).d.replace(/^[^.]*\.\s*/, '');
-  return {id: '_bld', nome: nm, desc: `${GOALS[b.goal]}, ${b.dias} dias por semana, ${b.local === 'academia' && b.gym && b.gym.tipo !== 'nsei' ? GYM_TIPOS[b.gym.tipo].n.toLowerCase() : LOCAIS[b.local].n.toLowerCase()}, cerca de ${b.dur} minutos${b.focos.length ? ', prioridade para ' + focosTxt(b.focos) : ''}. Montado pelo assistente do Forja.${ob.text ? ` Suas observações: “${ob.text}”.` : ''}`,
+  return {id: '_bld', nome: nm, desc: `${GOALS[b.goal]}, ${b.dias} dias por semana, ${b.local === 'academia' && b.gym && b.gym.tipo !== 'nsei' ? GYM_TIPOS[b.gym.tipo].n.toLowerCase() : LOCAIS[b.local].n.toLowerCase()}, cerca de ${b.dur} minutos${b.focos.length ? ', prioridade para ' + focosTxt(b.focos) : ''}. Montado pelo assistente do MalhAí.${ob.text ? ` Suas observações: “${ob.text}”.` : ''}`,
     goal: [b.goal], local: [b.local], nivel: bldNivel(b.nivel), freq: b.dias, dur: b.dur, foco: b.focos.slice(), tag: ['MEU', 'PROGRAMA'], art: LOCAIS[b.local].art, workouts: ob.workouts, obsRes: ob, why: why.filter(x => x.t !== 'Divisão'), clear,
     label: gp.label, splitTxt: dv, alts: gp.alts || [], prio: gp.prio || [], fmt: bldFmt(bo)};
 }
@@ -227,7 +227,7 @@ function bldObsSummary(ob){
 const BSTEPS = ['goal', 'dias', 'local', 'gym', 'nivel', 'tecnica', 'prefs', 'rotina', 'saude', 'estilo', 'foco', 'obs'];
 /* o passo da academia só aparece para quem treina em academia */
 function builderCta(){ const b = UI.bld || BLD0; const n = BSTEPS.filter(x => (x !== 'gym' || b.local === 'academia') && (x !== 'tecnica' || b.nivel !== 'Começando')).length;
-  return `<button class="builder-cta spin-b" data-act="open-builder"><span class="grow"><span class="eyebrow" style="color:var(--ember)">Sob medida</span><b class="display h3" style="display:block;margin-top:6px">Montar meu programa</b><span class="small ink2" style="display:block;margin-top:6px">Perguntas rápidas sobre você e sua rotina. O Forja calcula volume, divisão e cada exercício a partir das respostas.</span></span><span class="bc-chips"><i>${n} passos</i><i class="hot">2 minutos</i></span></button>`; }
+  return `<button class="builder-cta spin-b" data-act="open-builder"><span class="grow"><span class="eyebrow" style="color:var(--ember)">Sob medida</span><b class="display h3" style="display:block;margin-top:6px">Montar meu programa</b><span class="small ink2" style="display:block;margin-top:6px">Perguntas rápidas sobre você e sua rotina. O MalhAí calcula volume, divisão e cada exercício a partir das respostas.</span></span><span class="bc-chips"><i>${n} passos</i><i class="hot">2 minutos</i></span></button>`; }
 const bSteps = () => BSTEPS.filter(x => (x !== 'gym' || (UI.bld && UI.bld.local === 'academia')) && (x !== 'goal' || !(UI.bld && UI.bld.skipGoal)) && (x !== 'tecnica' || !(UI.bld && UI.bld.nivel === 'Começando')));
 const GOAL_SUB = {hipertrofia: 'Aumentar a massa muscular, com volume e repetições moderadas.', forca: 'Levantar mais peso nos básicos. Poucas repetições e descansos longos.', definicao: 'Perder gordura mantendo os músculos. Bi-sets e cardio no fim.', condicionamento: 'Fôlego e gasto calórico. Circuitos quase sem descanso.', saude: 'Começar ou voltar a treinar com segurança e constância.'};
 /* v4.28: quatro níveis no assistente. "Começando agora" gera como Iniciante, com treinos ainda mais simples. */
@@ -455,9 +455,9 @@ function onbHead(i){
 }
 /* v4.52: boas-vindas antes de nome, sexo e idade */
 function vOnbHello(){
-  return `<div class="onb onb-hello"><div class="onb-top"><span class="brand">${I.brand}Forja</span></div>
-    <div class="oh-art" aria-hidden="true"><span class="oh-glow"></span>${I.brand.replace('id="fg"', 'id="fgh"').replace('url(#fg)', 'url(#fgh)')}${[18, 44, 70, 30, 60].map((x, k) => `<i class="oh-sp" style="left:${x}%;animation-delay:-${k * .55}s"></i>`).join('')}</div>
-    <h1 class="display h1 oh-t">Boas-vindas ao Forja</h1>
+  return `<div class="onb onb-hello"><div class="onb-top"><span class="brand">${I.brand}MalhAí</span></div>
+    <div class="oh-art" aria-hidden="true"><span class="oh-glow"></span>${I.brand}${[18, 44, 70, 30, 60].map((x, k) => `<i class="oh-sp" style="left:${x}%;animation-delay:-${k * .55}s"></i>`).join('')}</div>
+    <h1 class="display h1 oh-t">Boas-vindas ao MalhAí</h1>
     <p class="oh-p">Aqui você encontra treinos realmente personalizados para o seu objetivo, além de contar com cálculos de calorias e nutrição para chegar lá mais rápido.</p>
     <div class="oh-foot"><button class="btn primary block" data-act="onb-hello">Vamos começar</button><p class="tiny muted">4 perguntas rápidas e o app já começa do seu jeito.</p></div></div>`;
 }
@@ -490,9 +490,9 @@ function vOnbReady(){
   const pf = ST.profile; const g = ONB_GOALS.find(x => x[0] === PF_GOAL_BLD[pf.goal]) || ONB_GOALS[0]; const nm = esc((pf.name || '').split(' ')[0]); const age = ageFrom(pf.birth);
   const n = BSTEPS.filter(x => x !== 'goal' && (x !== 'gym' || BLD0.local === 'academia')).length;
   const L = [[`Perfil de ${nm}`, `${pf.sex === 'Feminino' ? 'Feminino' : 'Masculino'}${age ? `, ${age} anos` : ''}`], [`Foco em ${g[1].toLowerCase()}`, 'Treinos, séries e metas partem daqui'], [pf.sex === 'Feminino' ? 'Demonstrações com modelo feminino' : 'Calorias calculadas para você', pf.sex === 'Feminino' ? 'Nas animações e capas dos exercícios' : 'Com seu sexo e idade, ao abrir a Nutrição']];
-  return `<div class="onb onb-ready"><div class="onb-top"><span class="brand">${I.brand}Forja</span><span class="onb-count">Pronto</span></div>
+  return `<div class="onb onb-ready"><div class="onb-top"><span class="brand">${I.brand}MalhAí</span><span class="onb-count">Pronto</span></div>
     <div class="onb-badge">${I.check}</div>
-    <h1 class="display h2 onb-q">Seu Forja já está com a sua cara, ${nm}</h1>
+    <h1 class="display h2 onb-q">Seu MalhAí já está com a sua cara, ${nm}</h1>
     <ul class="onb-done">${L.map(([t, d], k) => `<li style="--d:${k * 140}ms"><i>${I.check}</i><span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ul>
     <section class="onb-next"><span class="eyebrow">Próximo passo</span><h2>Seu primeiro treino sob medida</h2><p>Mais ${n} perguntas rápidas sobre rotina, local, experiência e saúde, e o app cria um programa só seu. Cerca de 2 minutos.</p>
       <button class="btn block ai-btn" data-act="onb-build"><span>Montar meu treino</span></button>

@@ -1,4 +1,4 @@
-/* Configuração do Forja
+/* Configuração do MalhAí
    firebase: firebaseConfig do projeto (Console do Firebase > Configurações do projeto > Seus apps > App da Web).
              Esses valores são públicos por natureza; a proteção dos dados vem das regras (firestore.rules).
    Para voltar a funcionar sem conta, troque apiKey por 'COLE_AQUI'. */

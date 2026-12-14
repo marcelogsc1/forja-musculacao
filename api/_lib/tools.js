@@ -1,5 +1,5 @@
 'use strict';
-/* Ferramentas do servidor MCP do Forja. Todas só leem dados da própria pessoa logada.
+/* Ferramentas do servidor MCP do MalhAí. Todas só leem dados da própria pessoa logada.
    Descrições em inglês (é o que os modelos usam para escolher a ferramenta), títulos em português (é o que a pessoa vê).
    Cada resposta vai como texto JSON (compatível com qualquer cliente) e como structuredContent. */
 const D = require('./data');
@@ -51,7 +51,7 @@ function exDelta(H, from, to){
 const TOOLS = [
   {
     name: 'get_profile', title: 'Perfil e visão geral',
-    description: 'Get the user\'s Forja profile and an overview: name, sex, age, height, training goal and level, latest body weight, active routine, total workouts logged and first/last workout dates. Call this first to get context. All weights are in kg; exercise names are in Brazilian Portuguese.',
+    description: 'Get the user\'s MalhAí profile and an overview: name, sex, age, height, training goal and level, latest body weight, active routine, total workouts logged and first/last workout dates. Call this first to get context. All weights are in kg; exercise names are in Brazilian Portuguese.',
     inputSchema: {type: 'object', properties: {}, additionalProperties: false},
     run(m){
       const p = m.profile; const bw = m.latestBody(); const r = m.routines.find(x => x.id === m.active);
@@ -210,7 +210,7 @@ const TOOLS = [
   },
   {
     name: 'search', title: 'Buscar',
-    description: 'Search the user\'s Forja data (workouts, exercises and routines) by free text, such as an exercise name, a workout name or a date (YYYY-MM-DD or YYYY-MM). Returns ids to pass to "fetch".',
+    description: 'Search the user\'s MalhAí data (workouts, exercises and routines) by free text, such as an exercise name, a workout name or a date (YYYY-MM-DD or YYYY-MM). Returns ids to pass to "fetch".',
     inputSchema: {type: 'object', properties: {query: {type: 'string'}}, required: ['query'], additionalProperties: false},
     run(m, a, ctx){
       const q = String(a.query || '').trim(); const qn = norm(q); const qt = qn.split(' ').filter(Boolean); const url = ctx.base + '/';

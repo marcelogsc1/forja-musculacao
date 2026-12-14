@@ -14,7 +14,7 @@ Depois do primeiro deploy, adicione o domínio da Vercel em Firebase > Authentic
 
 ## Instalação pelo navegador (PWA)
 
-- **Android (Chrome):** cartão "Instalar o Forja" no Início e no Perfil. O Chrome gera um WebAPK: o app aparece na lista de apps e em Configurações, Apps, como instalado de verdade.
+- **Android (Chrome):** cartão "Instalar o MalhAí" no Início e no Perfil. O Chrome gera um WebAPK: o app aparece na lista de apps e em Configurações, Apps, como instalado de verdade.
 - **iPhone (Safari):** Compartilhar, Adicionar à Tela de Início. O app mostra essas instruções ao tocar em Instalar.
 - **Computador (Chrome/Edge):** ícone de instalar na barra de endereço.
 

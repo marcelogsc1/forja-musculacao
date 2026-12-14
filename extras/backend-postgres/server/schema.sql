@@ -1,4 +1,4 @@
--- Banco do Forja (PostgreSQL 14+; testado com PGlite e compatível com Neon/Vercel, Supabase, RDS)
+-- Banco do MalhAí (PostgreSQL 14+; testado com PGlite e compatível com Neon/Vercel, Supabase, RDS)
 -- Executado automaticamente na primeira requisição. Pode rodar quantas vezes quiser.
 
 create table if not exists users (

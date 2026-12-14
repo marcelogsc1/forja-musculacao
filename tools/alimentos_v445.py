@@ -2,7 +2,7 @@
 Composição por 100 g: TACO 4ª ed. (NEPA/UNICAMP, 2011), pelo número do alimento na tabela (t).
 Medidas caseiras: IBGE, POF 2008-2009, Tabela de Medidas Referidas para os Alimentos Consumidos no Brasil.
 Os números da TACO e das medidas foram lidos da extração em JSON do projeto LocalDiet (github.com/Gabriel08dev/LocalDiet,
-assets/data/taco.jsonl e measures.jsonl), conferida antes: os 86 alimentos que o Forja já tinha batem com ela nos
+assets/data/taco.jsonl e measures.jsonl), conferida antes: os 86 alimentos que o MalhAí já tinha batem com ela nos
 quatro números (kcal, proteína, carboidrato, gordura), e as medidas de arroz, batata-doce, mandioca, cará, brócolis e
 chuchu batem com o PDF do IBGE.
 Aproximação declarada: a TACO não tem patinho moído; usamos "patinho sem gordura, grelhado" (t 377), o mesmo corte

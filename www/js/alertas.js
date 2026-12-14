@@ -102,11 +102,11 @@ try { const lim = isoDate(addDays(new Date(), -3)); Object.keys(localStorage).fi
 /* ---------- tela ---------- */
 function alDelivery(){
   if (Platform.isNative) return {ok: true, txt: 'Os alertas tocam no celular mesmo com o app fechado.'};
-  if (Platform.isArtifact) return {ok: false, txt: 'Aqui dentro do Claude, os alertas aparecem só com o Forja aberto. No app Android eles tocam mesmo com o app fechado.'};
+  if (Platform.isArtifact) return {ok: false, txt: 'Aqui dentro do Claude, os alertas aparecem só com o MalhAí aberto. No app Android eles tocam mesmo com o app fechado.'};
   const p = Platform.restNotify();
-  if (p === 'granted') return {ok: true, txt: 'No navegador, os alertas tocam com o Forja aberto ou em segundo plano. Com o app fechado de vez, só o app Android consegue avisar.'};
-  if (p === 'denied') return {ok: false, txt: 'As notificações estão bloqueadas nas configurações do navegador. Os alertas aparecem só com o Forja na tela.'};
-  return {ok: false, ask: true, txt: 'Permita as notificações para os alertas tocarem com o Forja em segundo plano.'};
+  if (p === 'granted') return {ok: true, txt: 'No navegador, os alertas tocam com o MalhAí aberto ou em segundo plano. Com o app fechado de vez, só o app Android consegue avisar.'};
+  if (p === 'denied') return {ok: false, txt: 'As notificações estão bloqueadas nas configurações do navegador. Os alertas aparecem só com o MalhAí na tela.'};
+  return {ok: false, ask: true, txt: 'Permita as notificações para os alertas tocarem com o MalhAí em segundo plano.'};
 }
 PAGES.alerts = {title: () => 'Alertas e lembretes', view: () => {
   const L = alList(); const dv = alDelivery();

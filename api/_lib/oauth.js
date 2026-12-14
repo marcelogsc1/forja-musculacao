@@ -1,5 +1,5 @@
 'use strict';
-/* Servidor de autorização OAuth 2.1 do Forja, no padrão que o MCP pede (spec 2025-06-18 e 2025-11-25):
+/* Servidor de autorização OAuth 2.1 do MalhAí, no padrão que o MCP pede (spec 2025-06-18 e 2025-11-25):
    - Metadados do recurso protegido (RFC 9728) e do servidor de autorização (RFC 8414)
    - Registro dinâmico de cliente (RFC 7591) e Client ID Metadata Documents (cliente identificado por uma URL)
    - Código de autorização com PKCE S256 obrigatório (RFC 7636), indicador de recurso (RFC 8707) e iss na resposta (RFC 9207)
@@ -18,7 +18,7 @@ const sameResource = (a, b) => String(a || '').replace(/\/+$/, '') === String(b 
 /* ---------- metadados ---------- */
 function protectedResource(base){
   return {resource: resourceOf(base), authorization_servers: [base], scopes_supported: [CFG.scope], bearer_methods_supported: ['header'],
-    resource_name: 'Forja', resource_documentation: base + '/conectar-ia.html'};
+    resource_name: 'MalhAí', resource_documentation: base + '/conectar-ia.html'};
 }
 function authServer(base){
   return {
@@ -121,8 +121,8 @@ async function authorizePost(req, res, base){
     const why = FB.eligible(s); if (why) return H.json(res, 403, {error: 'access_denied', error_description: why});
     m = new Model(await FB.records(s, base), CFG.timeZone);
   } catch (e) {
-    if (e instanceof FB.AuthError) return H.json(res, 401, {error: 'access_denied', error_description: e.code === 'forbidden' ? 'Confirme seu e-mail no app do Forja antes de conectar.' : 'Sua sessão expirou. Entre de novo.'});
-    console.error('authorize', e); return H.json(res, 503, {error: 'temporarily_unavailable', error_description: 'O Forja não respondeu. Tente de novo em instantes.'});
+    if (e instanceof FB.AuthError) return H.json(res, 401, {error: 'access_denied', error_description: e.code === 'forbidden' ? 'Confirme seu e-mail no app do MalhAí antes de conectar.' : 'Sua sessão expirou. Entre de novo.'});
+    console.error('authorize', e); return H.json(res, 503, {error: 'temporarily_unavailable', error_description: 'O MalhAí não respondeu. Tente de novo em instantes.'});
   }
   const code = C.mint('code', {c: t.c, ru: t.ru, cc: t.cc, u: s.uid, f: frt, g: m.gen, exp: C.now() + CFG.ttl.code});
   return H.json(res, 200, {location: withParams(t.ru, {code, state: t.st, iss: base})}, {'Cache-Control': 'no-store'});
@@ -171,15 +171,15 @@ async function token(req, res, base){
     const g = C.read('refresh', b.refresh_token);
     if (!g || !sameResource(g.a, resourceOf(base))) return tokenError(res, 400, 'invalid_grant', 'Token de renovação inválido ou vencido.');
     if (client && client.id !== g.c) return tokenError(res, 400, 'invalid_grant', 'O token é de outro cliente.');
-    /* a cada renovação confere se o login no Forja ainda vale e se a pessoa não desconectou os apps */
+    /* a cada renovação confere se o login no MalhAí ainda vale e se a pessoa não desconectou os apps */
     try {
       const s = await FB.session(g.f, base);
       if (s.uid !== g.u || FB.eligible(s)) return tokenError(res, 400, 'invalid_grant', 'Conta indisponível.');
       const m = new Model(await FB.records(s, base), CFG.timeZone);
       if (m.gen !== g.g) return tokenError(res, 400, 'invalid_grant', 'A conexão foi desfeita no app.');
     } catch (e) {
-      if (e instanceof FB.AuthError) return tokenError(res, 400, 'invalid_grant', 'O login no Forja não vale mais. Conecte de novo.');
-      console.error('refresh', e); return tokenError(res, 503, 'temporarily_unavailable', 'O Forja não respondeu. Tente de novo.');
+      if (e instanceof FB.AuthError) return tokenError(res, 400, 'invalid_grant', 'O login no MalhAí não vale mais. Conecte de novo.');
+      console.error('refresh', e); return tokenError(res, 503, 'temporarily_unavailable', 'O MalhAí não respondeu. Tente de novo.');
     }
     return H.json(res, 200, issue(base, g), {'Cache-Control': 'no-store', Pragma: 'no-cache'});
   }

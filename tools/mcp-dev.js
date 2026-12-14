@@ -31,6 +31,6 @@ function create(){
 
 if (require.main === module){
   const port = +process.argv[2] || 8787;
-  create().listen(port, () => console.log('Forja MCP local em http://localhost:' + port + '/mcp'));
+  create().listen(port, () => console.log('MalhAí MCP local em http://localhost:' + port + '/mcp'));
 }
 module.exports = {create, rewrite};

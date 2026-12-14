@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.52.1';
+const APP_VERSION = '4.53.0';
 const DEFAULT_PREFS = {theme: 'dark', themeV: 1, inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -294,7 +294,7 @@ function render(){
   if (p && p.type === 'auth'){ head = ''; body = vAuth(p); }
   else if (p && p.type === 'onb'){ head = ''; body = vOnb(p); }
   else if (!p){
-    head = `<span class="brand">${I.brand}Forja</span><span class="sp"></span>${sync}<button class="avatar${hasPic() ? ' pic' : ''}" data-act="profile" aria-label="Perfil e ajustes">${avatarIn()}</button>`;
+    head = `<span class="brand">${I.brand}MalhAí</span><span class="sp"></span>${sync}<button class="avatar${hasPic() ? ' pic' : ''}" data-act="profile" aria-label="Perfil e ajustes">${avatarIn()}</button>`;
     body = UI.tab === 'rotinas' ? vRoutines() : UI.tab === 'nutricao' ? vNutri() : UI.tab === 'metas' ? vMetas() : UI.tab === 'corpo' ? vBody() : vHome();
   } else if (inSess){
     const s = curSess(); const live = s && s.status === 'open';
@@ -781,8 +781,8 @@ function tapagoCard(s, st, prs, mins, fresh){
   const stat = (b, l) => `<div><b class="num">${b}</b><span>${l}</span></div>`;
   const groups = s.items.length ? groupsOf(s.items) : '';
   return `<section class="tp" style="${pcs(s.cor)}" aria-label="Resumo do treino ${esc(name)}">
-    <svg class="tp-plate" viewBox="0 0 236 236" ${top ? `role="img" aria-label="Maior carga do treino: ${fmtN(top)} kg"` : 'aria-hidden="true"'}>${cornerPlate(top ? `${fmtN(top)} KG` : 'FORJA')}</svg>
-    <div class="tp-in"><span class="brand sm">${I.brand}Forja</span>
+    <svg class="tp-plate" viewBox="0 0 236 236" ${top ? `role="img" aria-label="Maior carga do treino: ${fmtN(top)} kg"` : 'aria-hidden="true"'}>${cornerPlate(top ? `${fmtN(top)} KG` : 'MALHAÍ')}</svg>
+    <div class="tp-in"><span class="brand sm">${I.brand}MalhAí</span>
     <div class="tp-date mono">${DIA3[new Date(s.date + 'T12:00').getDay()]} · ${fmtD(s.date)}</div>
     <h1 class="cond hero-name tp-name" style="--k:${k}">${esc(name)}</h1>
     <div class="tp-row"><span class="tp-mus">${esc(groups)}</span><span class="tp-stamp tp-fire cond${fresh ? ' stamp' : ''}">${flameSvg()}<span>Tá pago</span></span></div>
@@ -916,7 +916,7 @@ function restAskOnce(){
   if (st === 'native'){ Platform.askNotify().then(ok => { lsSet('forja.restask', '1'); if (ok) Platform.exactAlarmOk().then(ex => { if (!ex) setTimeout(restExactSheet, 600); }); }); return; }
   setTimeout(() => { if (UI.sheet || curPage()?.type !== 'session') return; UI.sheet = {kind: 'restask'}; openSheet(`${sheetHead('Aviso do descanso', 'Avisar mesmo com o app fechado?')}<p class="small ink2" style="margin:10px 0 18px">Quando você sair do app no descanso, o celular toca e vibra no fim do tempo.</p><button class="btn primary block" data-act="rest-notify-on">Ativar aviso</button><button class="btn ghost block" style="margin-top:10px" data-act="rest-notify-no">Agora não</button>`); }, 700);
 }
-function restExactSheet(){ UI.sheet = {kind: 'restexact'}; openSheet(`${sheetHead('Aviso do descanso', 'Falta uma permissão')}<p class="small ink2" style="margin:10px 0 18px">Para o aviso tocar na hora certa, permita "Alarmes e lembretes" para o Forja.</p><button class="btn primary block" data-act="rest-exact">Abrir configuração</button><button class="btn ghost block" style="margin-top:10px" data-act="close">Agora não</button>`); }
+function restExactSheet(){ UI.sheet = {kind: 'restexact'}; openSheet(`${sheetHead('Aviso do descanso', 'Falta uma permissão')}<p class="small ink2" style="margin:10px 0 18px">Para o aviso tocar na hora certa, permita "Alarmes e lembretes" para o MalhAí.</p><button class="btn primary block" data-act="rest-exact">Abrir configuração</button><button class="btn ghost block" style="margin-top:10px" data-act="close">Agora não</button>`); }
 function stopRest(){ Platform.alarmCancel(); R.pre = false; clearInterval(R.tick); R.tick = null; $('#rest').hidden = true; const m = $('#restmini'); if (m) m.remove(); Platform.cancelRestEnd(); if ($('#lb-rest')) liveBar(curPage()); }
 function updRestLabels(){ const left = Math.round((R.end - Date.now()) / 1000); const txt = left > 0 ? fmtClock(left) : 'pronto'; const a = $('#restmini'); if (a) a.textContent = txt; const b = $('#kprest'); if (b) b.textContent = txt; const c = $('#lb-rest'); if (c) c.textContent = txt; }
 function drawRest(){
@@ -1204,7 +1204,7 @@ function lifetime(){
 function installHidden(){ try { return localStorage.getItem('forja.installHide') === '1'; } catch (e) { return false; } }
 function installCard(home){
   if (!Platform.canInstall()) return '';
-  return `<section class="card row" style="gap:14px;align-items:center"><span class="avatar" style="background:var(--ember);color:var(--ember-ink)">${I.down}</span><div class="grow"><b>Instalar o Forja</b><div class="small muted">Abre em tela cheia, fica na lista de apps e funciona sem internet.</div></div><div class="stack" style="gap:6px"><button class="btn primary sm" data-act="install">Instalar</button>${home ? '<button class="link muted" style="min-height:0;padding:0" data-act="install-hide">Agora não</button>' : ''}</div></section>`;
+  return `<section class="card row" style="gap:14px;align-items:center"><span class="avatar" style="background:var(--ember);color:var(--ember-ink)">${I.down}</span><div class="grow"><b>Instalar o MalhAí</b><div class="small muted">Abre em tela cheia, fica na lista de apps e funciona sem internet.</div></div><div class="stack" style="gap:6px"><button class="btn primary sm" data-act="install">Instalar</button>${home ? '<button class="link muted" style="min-height:0;padding:0" data-act="install-hide">Agora não</button>' : ''}</div></section>`;
 }
 function vProfile(){
   const P = ST.prefs, pf = ST.profile; const L = lifetime(); const lastBw = (ST.bw || []).slice().sort((a, b) => a.date.localeCompare(b.date)).filter(x => x.kg != null).pop();
@@ -1227,7 +1227,7 @@ function vProfile(){
     <div class="small muted">Peso atual: ${lastBw ? `<b style="color:var(--ink)">${fmtN(lastBw.kg)} kg</b> em ${fmtD(lastBw.date)}` : 'sem registro'} · <button class="link" style="min-height:0;padding:0" data-act="go-body">Registrar medidas</button></div>
     <div><div class="tiny muted" style="margin-bottom:8px">Objetivo</div>${seg('goal', [['Hipertrofia', 'Hipertrofia'], ['Definição', 'Definição'], ['Força', 'Força'], ['Condicionamento', 'Condicionamento'], ['Saúde', 'Saúde']])}</div>
     <div><div class="tiny muted" style="margin-bottom:8px">Experiência</div>${seg('level', [['Iniciante', 'Iniciante'], ['Intermediário', 'Intermediário'], ['Avançado', 'Avançado']])}</div></section>
-  <p class="tiny muted" style="text-align:center;margin-top:18px">Forja ${APP_VERSION}</p>`;
+  <p class="tiny muted" style="text-align:center;margin-top:18px">MalhAí ${APP_VERSION}</p>`;
 }
 /* ================= configurações ================= */
 const SI = {
@@ -1243,8 +1243,8 @@ const SI = {
   doc: svg('M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6'),
 };
 function restNotifyRow(){ const st = Platform.restNotify(); if (st === 'none') return ''; const on = st === 'granted'; return `<button class="s-row" data-act="rest-notify-set"><span class="s-ic">${SI.bell || I.timer}</span><span class="grow"><b>Aviso com o app fechado</b><span class="sub">${st === 'native' ? 'Toca e vibra no fim do descanso' : on ? 'Ativado: toca e vibra no fim do descanso' : st === 'denied' ? 'Bloqueado nas configurações do navegador' : 'Toque para ativar'}</span></span>${on || st === 'native' ? '' : I.chev || ''}</button>`; }
-/* v4.34: conexão com ChatGPT, Claude e outros apps de IA pelo servidor MCP do Forja (api/forja.js).
-   Só leitura e só para quem tem conta: o app de IA pede login no Forja e a pessoa autoriza.
+/* v4.34: conexão com ChatGPT, Claude e outros apps de IA pelo servidor MCP do MalhAí (api/forja.js).
+   Só leitura e só para quem tem conta: o app de IA pede login no MalhAí e a pessoa autoriza.
    "Desconectar todos" aumenta prefs.mcpGen; o servidor confere esse número e derruba os acessos antigos. */
 const MCP_URL = (window.FORJA_CONFIG && window.FORJA_CONFIG.mcpUrl) || 'https://forja-musculacao.vercel.app/mcp';
 const mcpGuide = () => MCP_URL.replace(/\/mcp$/, '/conectar-ia.html');
@@ -1254,17 +1254,17 @@ function aiRow(){ return Store.mode === 'api' || Store.mode === 'verify' ? `<but
 function aiCard(where){
   const on = Store.mode === 'api' || Store.mode === 'verify'; if (!on && !Auth.enabled) return '';
   if (where === 'prog' && String(flagGet('aiHide') || '') > today()) return '';
-  return `<section class="ai-card"><button class="ai-main" data-act="${on ? 'ai-open' : 'login'}"><span class="ai-orb" aria-hidden="true">${SI.spark}</span><span class="grow"><b>Conecte o Forja à sua IA</b><span class="sub">${on ? 'ChatGPT, Claude e outras com conector MCP analisam seus treinos' : 'Crie uma conta e use com ChatGPT, Claude e outras IAs'}</span></span>${I.chev}</button>${where === 'prog' ? '<button class="ai-x" data-act="ai-hide" aria-label="Ocultar por 30 dias">×</button>' : ''}</section>`;
+  return `<section class="ai-card"><button class="ai-main" data-act="${on ? 'ai-open' : 'login'}"><span class="ai-orb" aria-hidden="true">${SI.spark}</span><span class="grow"><b>Conecte o MalhAí à sua IA</b><span class="sub">${on ? 'ChatGPT, Claude e outras com conector MCP analisam seus treinos' : 'Crie uma conta e use com ChatGPT, Claude e outras IAs'}</span></span>${I.chev}</button>${where === 'prog' ? '<button class="ai-x" data-act="ai-hide" aria-label="Ocultar por 30 dias">×</button>' : ''}</section>`;
 }
 function aiSheet(){
   if (!aiOk()){ openSheet(`${sheetHead('Conectar com IA', 'Falta confirmar o e-mail')}<p class="ink2" style="margin:12px 0 4px">Para conectar o ChatGPT ou o Claude, a sua conta precisa estar com o e-mail confirmado. Abra o link que enviamos e volte aqui.</p>`); return; }
   const step = (n, t) => `<li><span class="ai-n">${n}</span><span>${t}</span></li>`;
   openSheet(`${sheetHead('Conectar com IA', 'Seus treinos no ChatGPT e no Claude')}
-    <p class="ink2" style="margin:12px 0 16px">Conecte o Forja a um app de IA e pergunte sobre seus treinos, cargas e progressão. A conexão é só de leitura: nada no Forja é alterado.</p>
+    <p class="ink2" style="margin:12px 0 16px">Conecte o MalhAí a um app de IA e pergunte sobre seus treinos, cargas e progressão. A conexão é só de leitura: nada no MalhAí é alterado.</p>
     <div class="eyebrow">Endereço do conector</div>
     <div class="ai-url"><input id="ai-url" class="field" readonly value="${esc(MCP_URL)}" aria-label="Endereço do conector"><button class="btn primary" data-act="ai-copy">Copiar</button></div>
-    <div class="ai-how"><b>No Claude</b><ol>${step(1, 'Configurações, Conectores, <i>Adicionar conector personalizado</i>.')}${step(2, 'Cole o endereço e toque em Adicionar.')}${step(3, 'Toque em Conectar e entre com sua conta do Forja.')}</ol></div>
-    <div class="ai-how"><b>No ChatGPT</b><ol>${step(1, 'Configurações, Apps (ou Conectores). Se pedir, ative o <i>Modo desenvolvedor</i> em Avançado.')}${step(2, 'Crie um app, cole o endereço e escolha autenticação OAuth.')}${step(3, 'Entre com sua conta do Forja e permita o acesso.')}</ol></div>
+    <div class="ai-how"><b>No Claude</b><ol>${step(1, 'Configurações, Conectores, <i>Adicionar conector personalizado</i>.')}${step(2, 'Cole o endereço e toque em Adicionar.')}${step(3, 'Toque em Conectar e entre com sua conta do MalhAí.')}</ol></div>
+    <div class="ai-how"><b>No ChatGPT</b><ol>${step(1, 'Configurações, Apps (ou Conectores). Se pedir, ative o <i>Modo desenvolvedor</i> em Avançado.')}${step(2, 'Crie um app, cole o endereço e escolha autenticação OAuth.')}${step(3, 'Entre com sua conta do MalhAí e permita o acesso.')}</ol></div>
     <p class="tiny muted" style="margin:6px 0 16px">Os menus mudam de tempos em tempos e alguns planos têm limites. O <a class="ai-link" href="${esc(mcpGuide())}" target="_blank" rel="noopener">guia completo</a> explica cada caso.</p>
     <button class="btn block" data-act="ai-revoke">Desconectar todos os apps de IA</button>`);
 }
@@ -1355,7 +1355,7 @@ function vAuth(p){
   if (m === 'start'){
     const pics = authUsePics();
     return `<div class="auth start${pics ? ' pics' : ''}">${pics ? authPics() : bg}
-      <div class="auth-top">${p.first ? '<span></span>' : `<button class="icon clear" data-act="back" aria-label="Voltar">${I.back}</button>`}<span class="brand">${I.brand}Forja</span><span></span></div>
+      <div class="auth-top">${p.first ? '<span></span>' : `<button class="icon clear" data-act="back" aria-label="Voltar">${I.back}</button>`}<span class="brand">${I.brand}MalhAí</span><span></span></div>
       ${pics ? '<div class="auth-gap"></div>' : authArt()}
       ${authMarq()}
       <div class="auth-hero"><h1 class="cond auth-h">Treinos exclusivos<br><em>que se adaptam<br>a você</em></h1><p>Treinos personalizados, registro rápido de cargas e acompanhamento de progresso e nutrição. Seus treinos e dados ficam salvos e aparecem em qualquer aparelho.</p></div>
@@ -1366,9 +1366,9 @@ function vAuth(p){
   }
   const field = (id, label, type, ac, icon, extra = '') => `<label class="af"><span class="af-ic">${icon}</span><input id="${id}" type="${type}" placeholder=" " autocomplete="${ac}" ${extra}><span class="af-l">${label}</span></label>`;
   const title = m === 'register' ? 'Criar conta' : m === 'forgot' ? 'Nova senha' : st.link ? 'Vincular o Google' : 'Entrar';
-  const sub = m === 'register' ? 'Use seu e-mail e uma senha. Enviamos um link para confirmar o e-mail.' : m === 'forgot' ? 'Digite o e-mail da conta. Enviamos um link para você criar uma senha nova.' : st.link ? `Já existe uma conta do Forja com ${st.email || 'este e-mail'}. Entre com a senha dela uma vez: o Google fica vinculado e depois você entra dos dois jeitos.` : 'Entre com o e-mail e a senha da sua conta.';
+  const sub = m === 'register' ? 'Use seu e-mail e uma senha. Enviamos um link para confirmar o e-mail.' : m === 'forgot' ? 'Digite o e-mail da conta. Enviamos um link para você criar uma senha nova.' : st.link ? `Já existe uma conta do MalhAí com ${st.email || 'este e-mail'}. Entre com a senha dela uma vez: o Google fica vinculado e depois você entra dos dois jeitos.` : 'Entre com o e-mail e a senha da sua conta.';
   return `<div class="auth mail">${bg}
-    <div class="auth-top"><button class="icon clear" data-act="auth-back" aria-label="Voltar">${I.back}</button><span class="brand">${I.brand}Forja</span><span></span></div>
+    <div class="auth-top"><button class="icon clear" data-act="auth-back" aria-label="Voltar">${I.back}</button><span class="brand">${I.brand}MalhAí</span><span></span></div>
     <div class="auth-hero sm"><h1 class="cond">${title}</h1><p>${sub}</p></div>
     ${m !== 'forgot' && !st.link ? `<div class="seg auth-seg" role="tablist">${[['login', 'Entrar'], ['register', 'Criar conta']].map(([k, l]) => `<button type="button" role="tab" data-act="auth-mode" data-m="${k}" aria-pressed="${m === k}"${k === 'register' ? ' data-reg="1"' : ''}>${l}</button>`).join('')}</div>` : ''}
     <form class="auth-form" data-form="auth" novalidate>
@@ -1464,7 +1464,7 @@ A['avatar-menu'] = () => {
 A['avatar-pick'] = () => { closeSheet(); $('#avatar-in')?.click(); };
 A['avatar-del'] = () => { const old = ST.avatar; delete ST.avatar; saveState(); closeSheet(); render(); toast('Foto removida', () => { ST.avatar = old; saveState(); render(); }); };
 A['share-session'] = el => { const s = SESS.find(x => x.id === el.dataset.sid); if (!s) return; const st = stats(s); const m = sessMins(s); const kc = sessKcal(s);
-  const txt = `${s.wname} · Tá pago. ${fmtD(s.date)}${m ? `, ${m} min` : ''}, ${st.sets} séries, ${fmtVol(st.vol)} de volume${kc && !kc.need ? `, ~${fmtK(kc.kcal)} kcal` : ''}. Forja`;
+  const txt = `${s.wname} · Tá pago. ${fmtD(s.date)}${m ? `, ${m} min` : ''}, ${st.sets} séries, ${fmtVol(st.vol)} de volume${kc && !kc.need ? `, ~${fmtK(kc.kcal)} kcal` : ''}. MalhAí`;
   if (navigator.share) Platform.share(txt); else { try { navigator.clipboard.writeText(txt).then(() => toast('Resumo copiado'), () => toast('Não deu para compartilhar daqui')); } catch (e) { toast('Não deu para compartilhar daqui'); } } };
 A['open-settings'] = () => push({type: 'settings'});
 A['set-pick'] = el => { const k = el.dataset.k; const d = PREF_OPTS[k];
@@ -1508,7 +1508,7 @@ A['ask-delete-account'] = () => { UI.sheet = {kind: 'delacc'}; openSheet(`${shee
     ${Auth.user && !Auth.user.password ? '<p class="small muted" style="margin:0">Para confirmar, o Google vai pedir sua conta de novo.</p>' : '<label class="flabel"><span class="tiny muted">Confirme sua senha</span><input id="del-pass" class="field" type="password" autocomplete="current-password" required></label>'}
     <p id="del-err" class="small" style="color:var(--bad);margin:0" hidden></p>
     <button class="btn danger block" type="submit">Excluir conta e dados</button><button class="btn ghost block" type="button" data-act="close">Cancelar</button></form>`); };
-A.install = async () => { const r = await Platform.install(); if (r === 'ios') openSheet(`${sheetHead('Instalar', 'Instalar no iPhone')}<ol class="cues" style="margin-top:14px"><li>Toque em Compartilhar, na barra do Safari.</li><li>Escolha “Adicionar à Tela de Início”.</li><li>Toque em Adicionar. O Forja abre em tela cheia, como um app.</li></ol>`); else if (r === 'accepted'){ toast('Forja instalado'); render(); } else if (r === 'unavailable') toast('Use o menu do navegador: Instalar app'); };
+A.install = async () => { const r = await Platform.install(); if (r === 'ios') openSheet(`${sheetHead('Instalar', 'Instalar no iPhone')}<ol class="cues" style="margin-top:14px"><li>Toque em Compartilhar, na barra do Safari.</li><li>Escolha “Adicionar à Tela de Início”.</li><li>Toque em Adicionar. O MalhAí abre em tela cheia, como um app.</li></ol>`); else if (r === 'accepted'){ toast('MalhAí instalado'); render(); } else if (r === 'unavailable') toast('Use o menu do navegador: Instalar app'); };
 A['install-hide'] = () => { try { localStorage.setItem('forja.installHide', '1'); } catch (e) {} render(); };
 A['ask-wipe'] = () => confirmSheet({title: 'Apagar todos os dados?', text: 'Rotinas, treinos, medidas, fotos e perfil serão apagados deste aparelho' + (Store.mode !== 'local' ? ' e da nuvem' : '') + '. Exporte um backup antes se quiser guardar.', ok: 'Apagar tudo', danger: true, onOk: () => { const ids = SESS.map(s => s.id); ids.forEach(id => deleteSession(id)); try { Store.recs('photo').forEach(r => Store.delRec('photo', r.id)); UI.photos = null; } catch (e) {} ST = freshState(); saveState(); UI.stack = []; UI.tab = 'inicio'; render(); toast('Dados apagados'); }});
 A['retro-sheet'] = el => openStartSheet(el.dataset.date);
@@ -1638,7 +1638,7 @@ A['save-free'] = el => { const s = SESS.find(x => x.id === el.dataset.sid); cons
 A['rest-notify-on'] = async () => { lsSet('forja.restask', '1'); const ok = await Platform.askNotify(); closeSheet(); toast(ok ? 'Pronto. O celular avisa no fim do descanso.' : 'Sem permissão. Dá para ativar depois nos Ajustes.'); if (ok && R.end > Date.now()) Platform.scheduleRestEnd(new Date(R.end), R.label); render(); };
 A['rest-notify-no'] = () => { lsSet('forja.restask', '1'); closeSheet(); };
 A['rest-exact'] = () => { closeSheet(); Platform.openExactAlarm(); };
-A['rest-notify-set'] = async () => { const st = Platform.restNotify(); if (st === 'denied'){ toast('As notificações estão bloqueadas. Libere nas configurações do navegador para o Forja.'); return; } const ok = await Platform.askNotify(); if (ok && st === 'native' && !(await Platform.exactAlarmOk())){ restExactSheet(); return; } toast(ok ? 'Aviso do descanso ativado' : 'Sem permissão para notificações'); render(); };
+A['rest-notify-set'] = async () => { const st = Platform.restNotify(); if (st === 'denied'){ toast('As notificações estão bloqueadas. Libere nas configurações do navegador para o MalhAí.'); return; } const ok = await Platform.askNotify(); if (ok && st === 'native' && !(await Platform.exactAlarmOk())){ restExactSheet(); return; } toast(ok ? 'Aviso do descanso ativado' : 'Sem permissão para notificações'); render(); };
 /* v4.34: conexão com apps de IA (ver aiSheet) */
 A['ai-open'] = () => aiSheet();
 A['ai-copy'] = async () => {
@@ -1682,7 +1682,7 @@ A['ask-del-custom'] = el => confirmSheet({title: `Excluir ${exName(el.dataset.ex
 A['add-to-workout'] = el => openAddTo(el.dataset.ex);
 A['addto-pick'] = el => { const w = findWorkout(el.dataset.rid, el.dataset.wid); w.items.push(newItem(UI.sheet.ex)); saveState(); closeSheet(); toast(`Adicionado ao ${w.nome}`); };
 A['media-del'] = el => { const id = ST.media[el.dataset.ex]; delete ST.media[el.dataset.ex]; saveState(); render(); if (Store.adapter?.assets && id && !Object.values(ST.media).includes(id)) Store.adapter?.assets.delete(id).catch(() => {}); };
-A.export = async () => { const data = JSON.stringify({app: 'forja', version: APP_VERSION, exportedAt: new Date().toISOString(), estado: ST, sessoes: SESS}, null, 2); const name = `forja-backup-${today()}.json`; const dl = Store.adapter?.downloads;
+A.export = async () => { const data = JSON.stringify({app: 'forja', version: APP_VERSION, exportedAt: new Date().toISOString(), estado: ST, sessoes: SESS}, null, 2); const name = `malhai-backup-${today()}.json`; const dl = Store.adapter?.downloads;
   if (dl){ try { await dl.save({filename: name, data}); } catch (e) { if (e && e.code !== 'declined') toast('Não foi possível exportar agora.'); } return; }
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch (e) { toast('Não foi possível exportar agora.'); } };
 
@@ -1712,7 +1712,7 @@ document.addEventListener('change', async ev => {
   if (act === 's-note'){ const s = SESS.find(x => x.id === t.dataset.sid); if (s){ s.note = t.value.trim(); saveSession(s); } }
   if (act === 'import' && t.files && t.files[0]){
     let j = null; try { j = JSON.parse(await t.files[0].text()); } catch (e) {} t.value = '';
-    if (!j || !j.estado || !Array.isArray(j.sessoes)){ toast('Este arquivo não é um backup do Forja.'); return; }
+    if (!j || !j.estado || !Array.isArray(j.sessoes)){ toast('Este arquivo não é um backup do MalhAí.'); return; }
     confirmSheet({title: 'Importar backup?', text: `${j.sessoes.length} treinos e ${(j.estado.routines || []).length} rotinas. Os dados atuais serão substituídos.`, ok: 'Importar', onOk: () => { const keep = new Set(j.sessoes.map(x => x.id)); SESS.filter(x => !keep.has(x.id)).map(x => x.id).forEach(id => deleteSession(id)); ST = j.estado; fixState(); saveState(); SESS = j.sessoes.map(normSession); SESS.forEach(x => saveSession(x)); applyTheme(); render(); toast('Backup importado'); }});
   }
   if (act === 'wname'){ const w = findWorkout(t.dataset.rid, t.dataset.wid); const v = t.value.trim(); if (w && v){ w.nome = v; saveState(); } }
@@ -1745,13 +1745,13 @@ document.addEventListener('submit', async ev => {
   btn.disabled = true; btn.classList.add('busy');
   try { if (cur) await Auth.changePassword(cur.value, nw); else await Auth.createPassword(nw); pop(); toast(cur ? 'Senha alterada' : 'Senha criada. Agora você entra também com e-mail e senha.'); }
   catch (e) { btn.disabled = false; btn.classList.remove('busy'); if (e.status === 499) return;
-    err.textContent = e.code === 'cur' ? 'A senha atual está incorreta.' : e.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : e.status === 0 ? 'Sem conexão. Tente de novo com internet.' : e.code === 'auth/user-mismatch' ? 'Escolha a mesma conta Google desta conta do Forja.' : e.status === 400 || e.status === 409 ? (e.message || 'Confira os dados.') : 'Não foi possível salvar agora. Tente de novo.'; err.hidden = false; }
+    err.textContent = e.code === 'cur' ? 'A senha atual está incorreta.' : e.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : e.status === 0 ? 'Sem conexão. Tente de novo com internet.' : e.code === 'auth/user-mismatch' ? 'Escolha a mesma conta Google desta conta do MalhAí.' : e.status === 400 || e.status === 409 ? (e.message || 'Confira os dados.') : 'Não foi possível salvar agora. Tente de novo.'; err.hidden = false; }
 });
 document.addEventListener('submit', async ev => {
   const f = ev.target; if (f.dataset.form !== 'delacc') return; ev.preventDefault();
   const err = $('#del-err'); const btn = f.querySelector('[type=submit]'); btn.disabled = true; err.hidden = true;
   try { const pw = $('#del-pass'); await Store.deleteAccount(pw ? pw.value : null); closeSheet(); UI.stack = []; UI.tab = 'inicio'; render(); toast('Conta e dados excluídos'); }
-  catch (e) { if (e.status === 499){ btn.disabled = false; return; } err.textContent = (e.status === 401 || e.status === 403) && $('#del-pass') ? 'Senha incorreta.' : e.code === 'auth/user-mismatch' ? 'Escolha a mesma conta Google desta conta do Forja.' : 'Não foi possível excluir agora. Tente de novo com internet.'; err.hidden = false; btn.disabled = false; }
+  catch (e) { if (e.status === 499){ btn.disabled = false; return; } err.textContent = (e.status === 401 || e.status === 403) && $('#del-pass') ? 'Senha incorreta.' : e.code === 'auth/user-mismatch' ? 'Escolha a mesma conta Google desta conta do MalhAí.' : 'Não foi possível excluir agora. Tente de novo com internet.'; err.hidden = false; btn.disabled = false; }
 });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape'){ handleBack(); return; }

@@ -43,7 +43,7 @@ async function session(frt, referer){
   const j = await r.json().catch(() => ({}));
   if (!r.ok){
     const m = (j.error && j.error.message) || '';
-    if (/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|INVALID_GRANT_TYPE|MISSING_REFRESH_TOKEN/.test(m)) throw new AuthError('login_revoked', 'O login no Forja não vale mais (' + (m || r.status) + ').');
+    if (/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN|INVALID_GRANT_TYPE|MISSING_REFRESH_TOKEN/.test(m)) throw new AuthError('login_revoked', 'O login no MalhAí não vale mais (' + (m || r.status) + ').');
     throw new UpstreamError('Firebase respondeu ' + r.status + (m ? ': ' + m : ''));
   }
   const p = jwtPayload(j.id_token);
@@ -56,8 +56,8 @@ async function session(frt, referer){
 
 /* a conta precisa ser como as que o app aceita: e-mail confirmado, login por e-mail ou Google */
 function eligible(s){
-  if (!ALLOWED_PROVIDERS.includes(s.provider)) return 'Use uma conta do Forja com e-mail ou Google.';
-  if (!s.verified || !s.email) return 'Confirme seu e-mail no app do Forja antes de conectar.';
+  if (!ALLOWED_PROVIDERS.includes(s.provider)) return 'Use uma conta do MalhAí com e-mail ou Google.';
+  if (!s.verified || !s.email) return 'Confirme seu e-mail no app do MalhAí antes de conectar.';
   return null;
 }
 

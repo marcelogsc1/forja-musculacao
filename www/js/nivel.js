@@ -19,7 +19,7 @@ const LV_T = [['Novato', 'Novata', 1], ['Calouro', 'Caloura', 3], ['Ex-sedentár
   ['Rato de academia', 'Rata de academia', 12], ['Caçador de pump', 'Caçadora de pump', 14], ['Puxador de ferro', 'Puxadora de ferro', 16], ['Maromba', null, 18], ['Sarado', 'Sarada', 20],
   ['Viciado em treino', 'Viciada em treino', 22], ['Casca-grossa', null, 24], ['Espartano', 'Espartana', 26], ['Shape de respeito', null, 28], ['Trincado', 'Trincada', 30],
   ['Monstro', 'Monstra', 32], ['Máquina', null, 34], ['Titã', null, 36], ['Mestre do ferro', 'Mestra do ferro', 38], ['Colosso', null, 40],
-  ['Shape de campeão', 'Shape de campeã', 42], ['Rei da hipertrofia', 'Rainha da hipertrofia', 44], ['Marombeiro supremo', 'Marombeira suprema', 46], ['Músculo imortal', null, 48], ['Lenda da Forja', null, 50]];
+  ['Shape de campeão', 'Shape de campeã', 42], ['Rei da hipertrofia', 'Rainha da hipertrofia', 44], ['Marombeiro supremo', 'Marombeira suprema', 46], ['Músculo imortal', null, 48], ['Lenda do MalhAí', null, 50]];
 const LV_MAX = 50;
 const LV_PH = ['Começo', 'Base', 'Evolução', 'Elite', 'Lenda'];
 /* metal de cada fase: claro, médio, escuro, número e o brilho (rgb) */
@@ -178,7 +178,7 @@ function lvCelebrate(G, prev){
   UI.sheet = {kind: 'lvup'};
   openSheet(`<div class="lvup lv-ph${G.phase + 1}"><div class="lvup-em">${lvEmblem(G, 'big')}</div><div class="lvup-k">Você subiu para o</div><div class="lvup-n num">Nível ${G.level}</div><div class="lvup-t cond${G.title.length > 15 ? ' long' : G.title.length > 10 ? ' mid' : ''}">${esc(G.title)}</div>
     ${tag ? `<span class="lvup-tag"><i style="background:linear-gradient(135deg,${LV_MET[G.phase].a},${LV_MET[G.phase].c})"></i>${tag}</span>` : ''}
-    <p>${newTier ? '' : `Mais um passo como ${esc(G.title)}. `}${G.nextT ? `O próximo título, ${esc(G.nextT)}, chega no nível ${G.nextA}.` : G.level >= LV_MAX ? 'Você chegou ao topo da Forja.' : ''}</p>
+    <p>${newTier ? '' : `Mais um passo como ${esc(G.title)}. `}${G.nextT ? `O próximo título, ${esc(G.nextT)}, chega no nível ${G.nextA}.` : G.level >= LV_MAX ? 'Você chegou ao topo do MalhAí.' : ''}</p>
     <button class="btn primary block" data-act="close">Continuar</button></div>`);
   Platform.haptic('success');
 }

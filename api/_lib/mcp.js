@@ -9,7 +9,7 @@ const O = require('./oauth');
 const {Model} = require('./data');
 const {BY_NAME, listed, ToolError} = require('./tools');
 
-const INSTRUCTIONS = `Forja é um app de musculação. Este servidor dá acesso de leitura aos dados de treino da pessoa conectada.
+const INSTRUCTIONS = `MalhAí é um app de musculação. Este servidor dá acesso de leitura aos dados de treino da pessoa conectada.
 - Comece por get_profile para ter o contexto (objetivo, nível, rotina ativa, datas).
 - Visão geral de um período: get_training_summary. Treinos: list_workouts e get_workout. Um exercício: get_exercise_progress (aceita o nome em português).
 - Pesos em kg, medidas em cm, descanso em segundos. Séries de aquecimento não entram nas contas. Força estimada (est_1rm_kg) usa a fórmula de Epley.
@@ -29,7 +29,7 @@ async function loadModel(ctx){
     s = await FB.session(t.f, ctx.base);
     if (s.uid !== t.u || FB.eligible(s)) throw new Unauthorized();
     const m = new Model(await FB.records(s, ctx.base), CFG.timeZone);
-    if (m.gen !== t.g) throw new Unauthorized();   // a pessoa desconectou os apps de IA no Forja
+    if (m.gen !== t.g) throw new Unauthorized();   // a pessoa desconectou os apps de IA no MalhAí
     return (ctx.model = m);
   } catch (e) {
     if (e instanceof FB.AuthError || e instanceof Unauthorized) throw new Unauthorized();
@@ -48,7 +48,7 @@ async function handle(msg, ctx){
     case 'initialize': {
       const asked = p.protocolVersion; const v = CFG.protocolVersions.includes(asked) ? asked : CFG.protocolVersions[0];
       return rpcOk(id, {protocolVersion: v, capabilities: {tools: {listChanged: false}},
-        serverInfo: {name: 'forja', title: 'Forja', version: CFG.version, websiteUrl: ctx.base, icons: [{src: ctx.base + '/icons/icon-192.png', mimeType: 'image/png', sizes: ['192x192']}]},
+        serverInfo: {name: 'forja', title: 'MalhAí', version: CFG.version, websiteUrl: ctx.base, icons: [{src: ctx.base + '/icons/icon-192.png', mimeType: 'image/png', sizes: ['192x192']}]},
         instructions: INSTRUCTIONS});
     }
     case 'ping': return rpcOk(id, {});
@@ -94,7 +94,7 @@ async function endpoint(req, res, base){
     if (e instanceof Unauthorized) return H.json(res, 401, rpcErr(null, -32001, 'Unauthorized'), {'WWW-Authenticate': O.challenge(base, 'invalid_token')});
     console.error('mcp', e);
     const id = msgs.length === 1 ? msgs[0].id : null;
-    return H.json(res, 503, rpcErr(id, -32603, 'O Forja não respondeu agora. Tente de novo em instantes.'));
+    return H.json(res, 503, rpcErr(id, -32603, 'O MalhAí não respondeu agora. Tente de novo em instantes.'));
   }
   if (!out.length) { res.statusCode = 202; return res.end(); }
   return H.json(res, 200, batch ? out : out[0]);

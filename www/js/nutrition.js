@@ -1,4 +1,4 @@
-/* Assistente de objetivo do Forja: gasto energético, calorias, macronutrientes e check-in semanal adaptativo.
+/* Assistente de objetivo do MalhAí: gasto energético, calorias, macronutrientes e check-in semanal adaptativo.
    Referências usadas nos cálculos (também listadas no app, em "Como calculamos"):
    - Metabolismo basal: Mifflin-St Jeor (1990). A revisão de Frankenfield et al. (2005) o aponta como a equação que mais
      acerta dentro de 10% do valor medido, em pessoas com e sem obesidade.

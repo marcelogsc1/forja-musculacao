@@ -1,7 +1,7 @@
-# Servidor MCP do Forja (conexão com ChatGPT, Claude e outros apps de IA)
+# Servidor MCP do MalhAí (conexão com ChatGPT, Claude e outros apps de IA)
 
-O Forja tem um servidor MCP remoto, somente leitura, em `https://forja-musculacao.vercel.app/mcp`.
-Quem tem conta do Forja conecta esse endereço no app de IA, entra na conta e autoriza. Depois a IA consegue
+O MalhAí tem um servidor MCP remoto, somente leitura, em `https://forja-musculacao.vercel.app/mcp`.
+Quem tem conta do MalhAí conecta esse endereço no app de IA, entra na conta e autoriza. Depois a IA consegue
 consultar perfil, treinos, progressão, recordes, rotinas e medidas. Guia para as pessoas: `www/conectar-ia.html`.
 
 ## Ativar (uma vez)
@@ -22,7 +22,7 @@ O domínio `forja-musculacao.vercel.app` precisa estar em Firebase, Authenticati
 App de IA ──POST /mcp (sem token)──▶ 401 + WWW-Authenticate (aponta os metadados)
           ──GET /.well-known/oauth-protected-resource/mcp, /.well-known/oauth-authorization-server
           ──POST /oauth/register (registro dinâmico) ou client_id como URL (Client ID Metadata Document)
-          ──abre /oauth/authorize (PKCE S256) ─▶ tela do Forja: login Firebase + "Permitir acesso"
+          ──abre /oauth/authorize (PKCE S256) ─▶ tela do MalhAí: login Firebase + "Permitir acesso"
           ──POST /oauth/token ─▶ access token (1 h) + refresh token (90 dias, com rotação)
           ──POST /mcp com Bearer ─▶ ferramentas
 ```

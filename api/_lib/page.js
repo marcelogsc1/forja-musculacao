@@ -1,6 +1,6 @@
 'use strict';
-/* Telas do servidor: login e consentimento ("Conectar ChatGPT ao Forja") e página de erro.
-   O login usa o mesmo Firebase do app, então quem já entrou no Forja neste navegador só confirma. */
+/* Telas do servidor: login e consentimento ("Conectar ChatGPT ao MalhAí") e página de erro.
+   O login usa o mesmo Firebase do app, então quem já entrou no MalhAí neste navegador só confirma. */
 const {esc} = require('./http');
 
 const CSS = `
@@ -51,7 +51,7 @@ const GOOGLE = '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V2
 function shell(title, inner){
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><title>${esc(title)}</title><link rel="icon" href="/icons/favicon-48.png"><style>${CSS}</style></head>
-<body><main><div class="brand"><img src="/icons/icon-192.png" alt="">FORJA</div>${inner}</main></body></html>`;
+<body><main><div class="brand"><img src="/icons/icon-192.png" alt="">MalhAí</div>${inner}</main></body></html>`;
 }
 
 function errorPage(title, text){
@@ -63,13 +63,13 @@ function consentPage({client, host, ticket}){
   const name = esc(client);
   const inner = `<div class="card">
   <div class="pair"><img src="/icons/icon-192.png" alt=""><span class="ln"></span><span class="av" aria-hidden="true">${esc((client || '?').trim().charAt(0).toUpperCase())}</span></div>
-  <h1>Conectar ${name} ao Forja</h1>
+  <h1>Conectar ${name} ao MalhAí</h1>
   <p class="sub">${name} vai poder ler seus dados de treino para responder suas perguntas.${host ? ` Depois você volta para <b>${esc(host)}</b>.` : ''}</p>
   <ul class="scopes">${SCOPES.map(s => `<li>${CHECK}<span>${s}</span></li>`).join('')}</ul>
-  <div class="ro"><b>Somente leitura.</b> Nada no seu Forja é alterado.</div>
+  <div class="ro"><b>Somente leitura.</b> Nada no seu MalhAí é alterado.</div>
   <div id="loading" class="spin" role="status" aria-label="Carregando"></div>
   <section id="signed" hidden>
-    <div class="who"><span class="dot" id="ini"></span><span class="t"><b id="email"></b><span>Conta do Forja</span></span><button class="link" id="switch" type="button">Trocar</button></div>
+    <div class="who"><span class="dot" id="ini"></span><span class="t"><b id="email"></b><span>Conta do MalhAí</span></span><button class="link" id="switch" type="button">Trocar</button></div>
     <div id="verify" hidden><p class="err" style="margin:0 0 12px">Confirme seu e-mail antes de conectar. Abra o link que enviamos e toque em "Já confirmei".</p>
       <button class="ghost" id="resend" type="button" style="margin:0 0 8px">Reenviar e-mail</button><button class="ghost" id="recheck" type="button" style="margin:0 0 14px">Já confirmei</button></div>
     <button class="primary" id="allow" type="button">Permitir acesso</button>
@@ -119,7 +119,7 @@ try {
   function render(u){
     show('loading', false); show('signed', !!u); show('login', !u);
     if (!u) return;
-    $('email').textContent = u.email || u.displayName || 'Conta do Forja';
+    $('email').textContent = u.email || u.displayName || 'Conta do MalhAí';
     $('ini').textContent = (u.displayName || u.email || '?').trim().charAt(0).toUpperCase();
     const v = needsVerify(u); show('verify', v); $('allow').disabled = v;
   }
@@ -148,7 +148,7 @@ try {
   show('loading', false); msg('Não foi possível carregar o login. Recarregue a página.');
 }
 </script>`;
-  return shell(`Conectar ${client} ao Forja`, inner);
+  return shell(`Conectar ${client} ao MalhAí`, inner);
 }
 
 module.exports = {consentPage, errorPage};

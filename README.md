@@ -1,4 +1,4 @@
-# Forja · app de treino
+# MalhAí · app de treino
 
 Registro de treinos de musculação com rotinas editáveis e dias da semana, biblioteca de 64 programas e treinos, assistente "Montar meu programa", 210 exercícios com ilustrações realistas, instrução detalhada (preparação, execução, erros comuns e dica) e mapa muscular, progresso de cargas, calendário, medidas corporais e assistente de objetivo (metabolismo basal, calorias, macros e check-in semanal que ajusta o plano pelo seu peso real).
 
@@ -65,7 +65,7 @@ Tudo o que o usuário grava vira um **registro** pequeno: perfil, preferências,
 
 ## Conexão com ChatGPT, Claude e outros apps de IA (MCP)
 
-Servidor MCP remoto e somente leitura em `/mcp`, com login OAuth na conta do Forja. Ativação (variável `MCP_SECRET` na Vercel),
+Servidor MCP remoto e somente leitura em `/mcp`, com login OAuth na conta do MalhAí. Ativação (variável `MCP_SECRET` na Vercel),
 arquitetura, ferramentas e testes em [docs/MCP.md](docs/MCP.md). Guia para quem usa o app: `www/conectar-ia.html`.
 
 ## Testar direto no celular sem servidor
@@ -74,7 +74,7 @@ arquitetura, ferramentas e testes em [docs/MCP.md](docs/MCP.md). Guia para quem 
 
 ## Licenças
 
-- Código do Forja: seu.
+- Código do MalhAí: seu.
 - Ilustrações: Open Exercise Illustrations, CC0 (`docs/LICENSE-open-exercise-illustrations-CC0.txt`). Geradas por IA e revisadas a olho pelo autor do projeto; detalhes podem ter imperfeições.
 - Fotos opcionais: Free Exercise DB, domínio público.
 - Desenho anatômico: react-native-body-highlighter, MIT (`docs/LICENSE-body-highlighter.txt`).

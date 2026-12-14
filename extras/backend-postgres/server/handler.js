@@ -1,4 +1,4 @@
-/* API do Forja. Um único manipulador (req, res) usado por:
+/* API do MalhAí. Um único manipulador (req, res) usado por:
    - Vercel: api/index.js
    - Desenvolvimento local: server/dev.js
    Contrato completo em docs/API.md */

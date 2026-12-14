@@ -1,5 +1,5 @@
 /* ============================================================================
-   Biblioteca de programas do Forja
+   Biblioteca de programas do MalhAí
    ----------------------------------------------------------------------------
    1. Metadados para filtros (objetivo, local, nível, frequência, duração, foco).
    2. Gerador de programas: monta treinos a partir de "vagas" de movimento,

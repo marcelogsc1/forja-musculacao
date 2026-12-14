@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Regras do Firestore para o Forja
+// Regras do Firestore para o MalhAí
 // --------------------------------------------------------------------------
 // Estrutura:  users/{uid}/records/{tipo}__{id}
 //   { type, id, data, deleted, updatedAt (Timestamp do aparelho), serverAt (horário do servidor) }

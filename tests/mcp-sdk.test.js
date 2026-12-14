@@ -1,6 +1,6 @@
 /* Conformidade com um cliente MCP de verdade: o SDK oficial (@modelcontextprotocol/sdk) descobre a autorização sozinho
    (401 → metadados → registro dinâmico → PKCE → token), conecta pelo transporte Streamable HTTP e chama as ferramentas.
-   A pessoa "aprova" na tela do Forja pelo mesmo POST que a página faz. O Google é imitado (fake-google.js).
+   A pessoa "aprova" na tela do MalhAí pelo mesmo POST que a página faz. O Google é imitado (fake-google.js).
    Uso: npm i --no-save @modelcontextprotocol/sdk && node tests/mcp-sdk.test.js  (ou SDK_DIR=/caminho/node_modules) */
 process.env.MCP_SECRET = 'teste-segredo-com-mais-de-32-caracteres-0123456789';
 process.env.FORJA_FIREBASE_API_KEY = 'K'; process.env.FORJA_FIREBASE_PROJECT_ID = 'p';
