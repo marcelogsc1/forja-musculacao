@@ -66,7 +66,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:f
 .brand{display:flex;align-items:center;gap:9px;font-family:var(--f-display);font-weight:900;font-variation-settings:"wdth" 64;font-size:25px;letter-spacing:.02em;line-height:1}
 .brand svg,.brand img{width:28px;height:28px}
 /* v4.53: o logo é uma ilustração quadrada; o canto arredondado deixa com cara de ícone de app */
-.brand-ic{display:block;flex:none;border-radius:28%;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.brand-ic{display:block;flex:none;border-radius:28%;object-fit:cover;box-shadow:0 0 0 1px var(--line)}
 .hbtn{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:10px 4px;font-weight:700;font-size:15px;color:var(--ink);min-height:44px}
 .hbtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .top .ttl{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px;text-align:center}

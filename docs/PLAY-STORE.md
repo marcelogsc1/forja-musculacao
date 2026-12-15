@@ -18,7 +18,7 @@ O modelo do Capacitor 8 já vem com `targetSdkVersion 36` (Android 16), que é o
 Antes do primeiro envio:
 
 1. **config.js:** com o `firebaseConfig` do seu projeto preenchido (o mesmo do site). Se restringir a chave de API por referenciador, inclua `https://localhost/*`, que é a origem do app Android.
-2. **Ícone e tela de abertura:** rode `npx @capacitor/assets generate --android` na raiz do projeto. Ele lê a pasta `assets/` (logo do MalhAí: `icon-only.png`, `icon-foreground.png` e `icon-background.png` para o ícone adaptativo, `splash.png` e `splash-dark.png`). O logo original fica em `extras/marca/`.
+2. **Ícone e tela de abertura:** rode `npx @capacitor/assets generate --android` na raiz do projeto. Ele lê a pasta `assets/` (logo do MalhAí: `icon-only.png`, `icon-foreground.png` e `icon-background.png` para o ícone adaptativo, `splash.png` e `splash-dark.png`). Os logos originais ficam em `extras/marca/`: a versão flat (ícone e dentro do app) e a colorida com o M (abertura animada e aba do navegador).
 3. **Permissões** em `android/app/src/main/AndroidManifest.xml`: `POST_NOTIFICATIONS` (aviso de fim de descanso), `VIBRATE` e `SCHEDULE_EXACT_ALARM` (para o aviso tocar no segundo certo; no Android 14 o próprio app pede para o usuário liberar "Alarmes e lembretes" na primeira vez). O app cria o canal de notificação "Fim do descanso" com som e vibração.
 4. **Orientação:** `android:screenOrientation="portrait"` na `MainActivity`.
 5. **Versão:** em `android/app/build.gradle`, aumente `versionCode` (1, 2, 3...) a cada envio e ajuste `versionName`.

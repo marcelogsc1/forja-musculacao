@@ -46,8 +46,9 @@ const I = {
   gear: svg('M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7 7 0 0 1-2 1.2L14.8 21h-4l-.3-2.4a7 7 0 0 1-2-1.2l-1.9.7-2-3.4 1.6-1.2a7 7 0 0 1 0-2.4L4.6 9.9l2-3.4 1.9.7a7 7 0 0 1 2-1.2L10.8 3h4l.3 2.4a7 7 0 0 1 2 1.2l1.9-.7 2 3.4-1.6 1.2a7 7 0 0 1 0 2.4z'),
   bksp: svg('M9 5h11v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5'), hide: svg('M6 9l6 6 6-6'), arrow: svg('M5 12h14M13 6l6 6-6 6'), flame: svg('M12 21c4 0 7-2.7 7-6.8 0-4.5-4-6.6-5-11.2-2.7 2-4.6 5-4.3 8-1.4-.6-2.2-2-2.4-3.3C6 9.4 5 11.7 5 14.2 5 18.3 8 21 12 21z'),
   grip: '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
-  /* v4.53: logo do MalhAí (a mão com o halter). A imagem fica em icons/, junto com os ícones do app. */
-  brand: '<img class="brand-ic" src="icons/logo-256.webp" alt="" width="28" height="28" decoding="async">',
+  /* v4.55: logo do MalhAí na versão flat (mão com halter em laranja sobre grafite), em vetor para ficar nítido em qualquer tamanho.
+     A versão colorida fica só na abertura animada e na aba do navegador. */
+  brand: '<img class="brand-ic" src="icons/logo.svg" alt="" width="28" height="28" decoding="async">',
 };
 let toastUndo = null;
 function toast(msg, undo, label = 'Desfazer', ms){
