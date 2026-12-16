@@ -1,0 +1,85 @@
+# Publica o MalhAí no Firebase a cada push na main (site no Hosting e função do conector com IA).
+# Precisa de dois segredos no repositório (Settings > Secrets and variables > Actions):
+#   FIREBASE_SERVICE_ACCOUNT  conteúdo do arquivo JSON da conta de serviço que publica
+#   MCP_SECRET                texto aleatório com 32 caracteres ou mais (sela os tokens do conector)
+# Sem eles, o workflow só avisa e não publica nada.
+name: Publicar no Firebase
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROJETO: haltera-50d53
+      TEM_CREDENCIAIS: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' && secrets.MCP_SECRET != '' }}
+    steps:
+      - name: Aviso de credenciais
+        if: env.TEM_CREDENCIAIS != 'true'
+        run: echo "::notice::Faltam os segredos FIREBASE_SERVICE_ACCOUNT e MCP_SECRET. Nada foi publicado no Firebase."
+
+      - uses: actions/checkout@v4
+        if: env.TEM_CREDENCIAIS == 'true'
+        with:
+          fetch-depth: 0
+
+      - name: O que mudou
+        id: mudou
+        if: env.TEM_CREDENCIAIS == 'true'
+        env:
+          ANTES: ${{ github.event.before }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          tudo() { echo "site=true" >> "$GITHUB_OUTPUT"; echo "funcoes=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          # publicação manual, branch nova ou histórico reescrito: publica tudo
+          [ "$EVENTO" = "workflow_dispatch" ] && tudo
+          if [ -z "$ANTES" ] || ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then tudo; fi
+          case "$ANTES" in 0000000*) tudo ;; esac
+          ARQS=$(git diff --name-only "$ANTES" "$GITHUB_SHA")
+          echo "$ARQS"
+          comum='^(firebase\.json|\.github/workflows/firebase\.yml)$'
+          if grep -qE "^www/|$comum" <<< "$ARQS"; then echo "site=true" >> "$GITHUB_OUTPUT"; else echo "site=false" >> "$GITHUB_OUTPUT"; fi
+          if grep -qE "^(api|functions|tools/sync-functions\.js)|$comum" <<< "$ARQS"; then echo "funcoes=true" >> "$GITHUB_OUTPUT"; else echo "funcoes=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-node@v4
+        if: env.TEM_CREDENCIAIS == 'true' && (steps.mudou.outputs.site == 'true' || steps.mudou.outputs.funcoes == 'true')
+        with:
+          node-version: 22
+
+      - name: Dependências da função
+        if: env.TEM_CREDENCIAIS == 'true' && steps.mudou.outputs.funcoes == 'true'
+        run: npm ci --prefix functions --no-audit --no-fund
+
+      - name: Publicar
+        if: env.TEM_CREDENCIAIS == 'true' && (steps.mudou.outputs.site == 'true' || steps.mudou.outputs.funcoes == 'true')
+        env:
+          CONTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          MCP_SECRET: ${{ secrets.MCP_SECRET }}
+          SITE: ${{ steps.mudou.outputs.site }}
+          FUNCOES: ${{ steps.mudou.outputs.funcoes }}
+        run: |
+          umask 077
+          printf '%s' "$CONTA" > "$RUNNER_TEMP/conta.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/conta.json"
+          printf 'MCP_SECRET=%s\n' "$MCP_SECRET" > "functions/.env.$PROJETO"
+          ALVOS=""
+          [ "$SITE" = "true" ] && ALVOS="hosting"
+          [ "$FUNCOES" = "true" ] && ALVOS="${ALVOS:+$ALVOS,}functions"
+          echo "Publicando: $ALVOS"
+          # --force: deixa o Firebase criar sozinho a limpeza das imagens antigas da função (Artifact Registry)
+          npx --yes firebase-tools@15 deploy --only "$ALVOS" --project "$PROJETO" --non-interactive --force
+
+      - name: Limpar credenciais
+        if: always()
+        run: rm -f "$RUNNER_TEMP/conta.json" functions/.env.haltera-50d53

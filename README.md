@@ -35,8 +35,10 @@ www/                      o app (HTML, CSS e JS puros, sem etapa de build)
   screenshots/            capturas usadas na instalação e na ficha da Play Store
 firestore.rules           regras de segurança do Firestore
 tests/firestore.rules.test.js   38 testes das regras no emulador
-firebase.json, .firebaserc, firestore.indexes.json   projeto Firebase (CLI)
-vercel.json               publicação na Vercel
+firebase.json, .firebaserc, firestore.indexes.json   projeto Firebase: Hosting, função do conector e regras
+functions/                função do conector com IA no Firebase (usa o código de api/)
+.github/workflows/        publicação automática no Firebase a cada push
+vercel.json               publicação antiga na Vercel (durante a mudança de endereço)
 capacitor.config.json     projeto Android
 docs/                     FIREBASE.md, DEPLOY.md, PLAY-STORE.md, licenças
 extras/backend-postgres/  alternativa sem Firebase (API própria + PostgreSQL), não usada

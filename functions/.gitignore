@@ -1,0 +1,8 @@
+node_modules/
+# cópia de api/ feita no deploy (a fonte é api/)
+api/
+# MCP_SECRET, gerado pelo GitHub Actions
+.env.*
+*.local
+# o .env daqui não é segredo (só o endereço público); o segredo fica em .env.<projeto>, criado no deploy
+!.env

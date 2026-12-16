@@ -1,10 +1,11 @@
 'use strict';
-/* Função única da Vercel para o servidor MCP do MalhAí (as rotas chegam por rewrites em vercel.json):
+/* Função única do servidor MCP do MalhAí. As rotas chegam por rewrites (firebase.json no Firebase, vercel.json na Vercel):
      /mcp                                         endpoint MCP (Streamable HTTP)
      /.well-known/oauth-protected-resource[/mcp]  metadados do recurso (RFC 9728)
      /.well-known/oauth-authorization-server      metadados do servidor de autorização (RFC 8414)
      /oauth/register | /oauth/authorize | /oauth/token
-   Variável obrigatória na Vercel: MCP_SECRET (texto aleatório com 32 caracteres ou mais). */
+   Variável obrigatória: MCP_SECRET (texto aleatório com 32 caracteres ou mais). No Firebase, a função fica em functions/index.js.
+   Os metadados do OAuth saem com cache privado: um CDN compartilhado não pode servir a resposta de um domínio para outro. */
 const H = require('./_lib/http');
 const O = require('./_lib/oauth');
 const M = require('./_lib/mcp');
@@ -25,8 +26,8 @@ module.exports = async function forja(req, res){
   if (!page) H.cors(res);
   if (req.method === 'OPTIONS'){ res.statusCode = 204; return res.end(); }
   try {
-    if (route === 'prm') return H.json(res, 200, O.protectedResource(base), {'Cache-Control': 'public, max-age=3600'});
-    if (route === 'asm') return H.json(res, 200, O.authServer(base), {'Cache-Control': 'public, max-age=3600'});
+    if (route === 'prm') return H.json(res, 200, O.protectedResource(base), {'Cache-Control': 'private, max-age=3600'});
+    if (route === 'asm') return H.json(res, 200, O.authServer(base), {'Cache-Control': 'private, max-age=3600'});
     keys();   // sem MCP_SECRET o resto não funciona: avisa com clareza em vez de falhar no meio
     if (route === 'register') return req.method === 'POST' ? await O.register(req, res) : H.json(res, 405, {error: 'invalid_request'}, {Allow: 'POST'});
     if (route === 'authorize') return req.method === 'POST' ? await O.authorizePost(req, res, base) : await O.authorizeGet(req, res, base);

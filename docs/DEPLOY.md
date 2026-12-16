@@ -1,16 +1,28 @@
-# Publicar na web: GitHub + Vercel (+ Firebase)
+# Publicar na web: GitHub + Firebase
 
-- **Vercel:** hospeda o site estático (pasta `www`), que também é o app instalável (PWA).
-- **Firebase:** contas e dados (veja `docs/FIREBASE.md`).
+- **Firebase Hosting:** site estático (pasta `www`), que também é o app instalável (PWA). Domínio: `malhai-fit.com.br`.
+- **Cloud Functions:** uma função (`api`, em `us-central1`) com o servidor do conector com IA (MCP e OAuth). O código fica em `api/`; `tools/sync-functions.js` copia para `functions/api` no deploy.
+- **Firebase Auth e Firestore:** contas e dados (veja `docs/FIREBASE.md`).
+- **Vercel:** publicação antiga, mantida só durante a mudança de endereço (`vercel.json`).
 
-## Vercel
+## Publicação automática (GitHub Actions)
 
-1. Importe o repositório do GitHub (Add New, Project).
-2. **Framework Preset:** Other. O `vercel.json` já define a pasta `www` e os cabeçalhos certos: service worker sem cache, SDK do Firebase com cache longo e cabeçalhos de segurança.
-3. Não há variáveis de ambiente nem banco na Vercel: a configuração do Firebase fica em `www/config.js`.
-4. Cada envio ao GitHub publica uma versão nova. O app instalado se atualiza sozinho na próxima abertura. Se houver um treino em andamento, ele avisa e espera você tocar em Atualizar.
+Cada push na `main` roda `.github/workflows/firebase.yml`. Ele publica o site quando `www/` muda e a função quando `api/` ou `functions/` mudam. O app instalado se atualiza sozinho na próxima abertura; se houver treino em andamento, ele avisa e espera.
 
-Depois do primeiro deploy, adicione o domínio da Vercel em Firebase > Authentication > Configurações > Domínios autorizados.
+Segredos do repositório (Settings, Secrets and variables, Actions):
+
+- `FIREBASE_SERVICE_ACCOUNT`: o JSON da conta de serviço que publica. Papéis no IAM: Editor, Administrador do Cloud Functions, Administrador do Cloud Run e Usuário da conta de serviço. Os dois administradores são necessários para deixar a função pública (o Editor não altera permissões).
+- `MCP_SECRET`: texto aleatório com 32 caracteres ou mais. Trocar esse valor desconecta o conector de quem já ligou.
+
+Sem os segredos, o workflow só avisa e não publica. Para publicar à mão: `npx firebase-tools deploy --only hosting,functions` (com `MCP_SECRET` em `functions/.env.haltera-50d53`).
+
+## Cabeçalhos e cache (`firebase.json`)
+
+O Firebase Hosting guarda arquivos por 1 hora no navegador se nada for dito, e o service worker baixaria versões velhas ao atualizar. Por isso todo arquivo sai com `Cache-Control: no-cache` (revalida com ETag, barato). Exceções: `vendor/` (versionado, 1 ano), `fonts/` (7 dias) e mídia de exercícios (`anim`, `img`, `covers`, `fig`, `figf`, `auth`: 1 dia). As rotas do conector vão para a função pelos `rewrites`.
+
+## Domínio
+
+O domínio é ligado em Firebase, Hosting, Adicionar domínio personalizado. Os registros de DNS ficam no Registro.br. Depois disso: `MCP_PUBLIC_URL` em `functions/.env`, `authDomain` em `www/config.js`, domínio autorizado no Firebase Auth e o endereço `https://malhai-fit.com.br/__/auth/handler` no cliente OAuth do Google Cloud.
 
 ## Instalação pelo navegador (PWA)
 

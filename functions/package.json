@@ -1,0 +1,13 @@
+{
+  "name": "malhai-functions",
+  "private": true,
+  "description": "Cloud Function do MalhAí: servidor MCP e OAuth do conector com IA (o código vem de api/, copiado por tools/sync-functions.js)",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0",
+    "firebase-functions": "^7.4.1"
+  }
+}
