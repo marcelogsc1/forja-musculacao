@@ -80,6 +80,21 @@ jobs:
           # --force: deixa o Firebase criar sozinho a limpeza das imagens antigas da função (Artifact Registry)
           npx --yes firebase-tools@15 deploy --only "$ALVOS" --project "$PROJETO" --non-interactive --force
 
+      - name: Conferir o que foi publicado
+        if: env.TEM_CREDENCIAIS == 'true' && (steps.mudou.outputs.site == 'true' || steps.mudou.outputs.funcoes == 'true')
+        run: |
+          URL="https://$PROJETO.web.app"
+          VERSAO=$(grep -oE "VERSION = '[^']+'" www/sw.js | head -1)
+          # o CDN do Hosting pode levar alguns segundos para servir a versão nova
+          for i in 1 2 3 4 5 6; do
+            curl -fsS "$URL/sw.js" -o "$RUNNER_TEMP/sw.js" && grep -qF "$VERSAO" "$RUNNER_TEMP/sw.js" && break
+            sleep 10
+          done
+          grep -qF "$VERSAO" "$RUNNER_TEMP/sw.js" || { echo "::error::O site publicado não mostra $VERSAO"; exit 1; }
+          curl -fsS "$URL/.well-known/oauth-authorization-server" -o "$RUNNER_TEMP/asm.json"
+          grep -q '"issuer"' "$RUNNER_TEMP/asm.json" || { echo "::error::A função do conector não respondeu"; exit 1; }
+          echo "Site ($VERSAO) e conector respondendo em $URL"
+
       - name: Limpar credenciais
         if: always()
         run: rm -f "$RUNNER_TEMP/conta.json" functions/.env.haltera-50d53
