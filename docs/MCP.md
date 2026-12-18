@@ -1,6 +1,6 @@
 # Servidor MCP do MalhAí (conexão com ChatGPT, Claude e outros apps de IA)
 
-O MalhAí tem um servidor MCP remoto, somente leitura, em `https://forja-musculacao.vercel.app/mcp`.
+O MalhAí tem um servidor MCP remoto, somente leitura, em `https://malhai-fit.com.br/mcp`.
 Quem tem conta do MalhAí conecta esse endereço no app de IA, entra na conta e autoriza. Depois a IA consegue
 consultar perfil, treinos, progressão, recordes, rotinas e medidas. Guia para as pessoas: `www/conectar-ia.html`.
 
@@ -10,11 +10,11 @@ consultar perfil, treinos, progressão, recordes, rotinas e medidas. Guia para a
 2. Crie `MCP_SECRET` com um texto aleatório de 32 caracteres ou mais, para **Production** e **Preview**.
    Esse valor sela os tokens. Trocá-lo desconecta todos os apps de IA de todo mundo (útil se vazar).
 3. Faça um novo deploy (**Deployments**, os três pontos do último, **Redeploy**).
-4. Confira: `https://forja-musculacao.vercel.app/.well-known/oauth-authorization-server` deve mostrar um JSON.
+4. Confira: `https://malhai-fit.com.br/.well-known/oauth-authorization-server` deve mostrar um JSON.
 
 Nada mais é necessário: o servidor usa o mesmo Firebase do app, sem chave de administrador.
 Se a chave de API do Firebase estiver restrita por referenciador, o servidor já se apresenta com o endereço do site.
-O domínio `forja-musculacao.vercel.app` precisa estar em Firebase, Authentication, Settings, Authorized domains (já está, porque o app usa login com Google nele).
+O domínio `malhai-fit.com.br` precisa estar em Firebase, Authentication, Settings, Authorized domains (já está, porque o app usa login com Google nele). No Firebase, o servidor roda na função `api` (`functions/index.js`) e o segredo vem do GitHub Actions (veja `docs/DEPLOY.md`).
 
 ## Como funciona
 
@@ -55,7 +55,7 @@ recorde = treino em que a força estimada ou a maior carga superou todos os ante
 
 ## Arquivos
 
-- `api/forja.js`: função única da Vercel (as rotas chegam pelos `rewrites` de `vercel.json`)
+- `api/forja.js`: função única do servidor (as rotas chegam pelos `rewrites` de `firebase.json`, ou de `vercel.json` na Vercel)
 - `api/_lib/`: `oauth.js` (autorização), `mcp.js` (protocolo), `tools.js` (ferramentas), `data.js` (contas), `firebase.js` (leitura como a pessoa), `crypto.js` (tokens selados), `page.js` (tela de login e consentimento)
 - `api/_lib/catalog.json`: nomes dos exercícios. **Regere sempre que mudar o catálogo do app:** `npm run mcp:catalog`
 - `www/conectar-ia.html`: guia público; `www/sw.js` não passa `/mcp`, `/oauth` e `/.well-known` pelo cache

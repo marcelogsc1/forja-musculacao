@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.55.0';
+const APP_VERSION = '4.55.1';
 const DEFAULT_PREFS = {theme: 'dark', themeV: 1, inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -1246,7 +1246,7 @@ function restNotifyRow(){ const st = Platform.restNotify(); if (st === 'none') r
 /* v4.34: conexão com ChatGPT, Claude e outros apps de IA pelo servidor MCP do MalhAí (api/forja.js).
    Só leitura e só para quem tem conta: o app de IA pede login no MalhAí e a pessoa autoriza.
    "Desconectar todos" aumenta prefs.mcpGen; o servidor confere esse número e derruba os acessos antigos. */
-const MCP_URL = (window.FORJA_CONFIG && window.FORJA_CONFIG.mcpUrl) || 'https://forja-musculacao.vercel.app/mcp';
+const MCP_URL = (window.FORJA_CONFIG && window.FORJA_CONFIG.mcpUrl) || 'https://malhai-fit.com.br/mcp';
 const mcpGuide = () => MCP_URL.replace(/\/mcp$/, '/conectar-ia.html');
 const aiOk = () => Store.mode === 'api' && typeof backendKind === 'function' && backendKind() === 'firebase';
 function aiRow(){ return Store.mode === 'api' || Store.mode === 'verify' ? `<button class="s-row" data-act="ai-open"><span class="s-ic">${SI.spark}</span><span class="grow"><b>Conectar com IA</b><span class="sub">ChatGPT, Claude e outros leem seus treinos</span></span>${I.chev}</button>` : ''; }

@@ -25,7 +25,7 @@ users/{uid}/records/{tipo}__{id}
 1. Em console.firebase.google.com, **Adicionar projeto**. O Google Analytics é opcional (o app não usa).
 2. **Authentication > Começar > Método de login > E-mail/senha > Ativar**. Deixe "Link de e-mail (login sem senha)" desligado.
 3. **Authentication > Configurações**:
-   - **Domínios autorizados:** adicione o domínio da Vercel (ex.: `forja-musculacao.vercel.app`) e o seu domínio próprio, se tiver.
+   - **Domínios autorizados:** adicione `malhai-fit.com.br` (o domínio do app, usado também como `authDomain`) e, enquanto existir, `forja-musculacao.vercel.app`.
    - **Proteção contra enumeração de e-mail:** deixe ativada (é o padrão em projetos novos).
 4. **Authentication > Modelos**: traduza para português os e-mails de confirmação e de redefinição de senha e coloque o nome "MalhAí" como remetente.
 5. **Firestore Database > Criar banco de dados**:

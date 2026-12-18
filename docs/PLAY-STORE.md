@@ -30,8 +30,8 @@ Antes do primeiro envio:
 2. **Teste fechado obrigatório (contas pessoais criadas depois de 13/11/2023):** pelo menos 12 testadores inscritos sem interrupção por 14 dias antes de liberar a produção. Comece cedo, com amigos e familiares.
 3. **Ficha da loja:** nome, descrição curta e longa, ícone 512×512, imagem de destaque 1024×500 e capturas de tela (as de `www/screenshots/` têm 1080×2400 e servem).
 4. **Conteúdo do app:**
-   - **Política de privacidade:** `https://SEU-PROJETO.vercel.app/privacidade.html` (preencha os campos antes).
-   - **Exclusão de conta:** obrigatória para apps que criam conta. No app: Perfil, Excluir minha conta. Na web: `https://SEU-PROJETO.vercel.app/excluir-conta.html`.
+   - **Política de privacidade:** `https://malhai-fit.com.br/privacidade.html` (preencha os campos antes).
+   - **Exclusão de conta:** obrigatória para apps que criam conta. No app: Perfil, Excluir minha conta. Na web: `https://malhai-fit.com.br/excluir-conta.html`.
    - **Segurança dos dados:** declare que coleta nome, e-mail, informações de saúde e condicionamento físico (treinos e medidas), criptografados em trânsito, com opção de exclusão. O Google Firebase atua como prestador de serviço (processador), o que não conta como compartilhamento com terceiros.
    - **Declaração de apps de saúde:** obrigatória para todos os apps publicados; o MalhAí entra em "Atividade e condicionamento físico".
    - Classificação indicativa, público-alvo e anúncios (não tem).

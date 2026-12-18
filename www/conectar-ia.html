@@ -26,7 +26,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 6px;bord
 <p class="lead">Conecte o MalhAí a um assistente de IA e pergunte sobre seus treinos, cargas, recordes e evolução. A conexão usa o padrão aberto <b>MCP</b> e é <b>somente leitura</b>: a IA consulta, mas não muda nada no seu MalhAí.</p>
 
 <div class="card"><span class="tag">Endereço do conector</span>
-<div class="url"><code id="u">https://forja-musculacao.vercel.app/mcp</code><button id="cp" type="button">Copiar</button></div>
+<div class="url"><code id="u">https://malhai-fit.com.br/mcp</code><button id="cp" type="button">Copiar</button></div>
 <p class="muted" style="margin:10px 0 0">Você precisa de uma conta do MalhAí com o e-mail confirmado. Na hora de conectar, o app de IA abre a tela de login do MalhAí para você autorizar.</p></div>
 
 <h2>Perguntas que você pode fazer</h2>
@@ -86,7 +86,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 6px;bord
 </table></div>
 </main>
 <script>
-document.getElementById('u').textContent = location.origin.startsWith('http') && !/localhost|127\.0\.0\.1/.test(location.hostname) ? location.origin + '/mcp' : 'https://forja-musculacao.vercel.app/mcp';
+document.getElementById('u').textContent = location.origin.startsWith('http') && !/localhost|127\.0\.0\.1/.test(location.hostname) ? location.origin + '/mcp' : 'https://malhai-fit.com.br/mcp';
 document.getElementById('cp').onclick = async e => { try { await navigator.clipboard.writeText(document.getElementById('u').textContent); e.target.textContent = 'Copiado'; } catch (x) { getSelection().selectAllChildren(document.getElementById('u')); } };
 </script>
 </body></html>
