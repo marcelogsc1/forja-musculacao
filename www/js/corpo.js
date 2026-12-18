@@ -187,7 +187,7 @@ function vBody(){
   const body = t === 'medidas' ? progBody(true) : weightTab();
   return `<section style="margin-top:20px"><h1 class="display h1">Corpo</h1><p class="ink2 body-lead">Seu peso, suas medidas e fotos para ver a evolução no espelho e nos números.</p></section>
   ${photoCard()}
-  <section class="seg" role="tablist" style="margin-top:16px">${BODY_TABS.map(([k, l]) => `<button role="tab" data-act="body-tab" data-t="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</section>${body}`;
+  <section class="seg" style="margin-top:16px">${BODY_TABS.map(([k, l]) => `<button data-act="body-tab" data-t="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</section>${body}`;
 }
 
 A['body-tab'] = el => { if (UI.bodyTab !== el.dataset.t) navMark(); UI.bodyTab = el.dataset.t; render(); };

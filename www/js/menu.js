@@ -553,7 +553,7 @@ function vCardapio(){
   const shortP = s.p < T.p * .9;
   let h = `<div class="cd-page">${mnUpd(M, res, o)}
     <div class="cd-nav"><button class="cd-arr" data-act="cd-go" data-v="prev" aria-label="Cardápio anterior">${I.back}</button>
-      <div class="cd-ttl"><b>Cardápio ${di + 1}${di === ti ? '<span class="cd-hoje">Hoje</span>' : ''}</b><div class="cd-dots" role="tablist" aria-label="Cardápios">${M.days.map((_, j) => `<button role="tab" data-act="cd-go" data-v="${j}" aria-selected="${j === di}" aria-label="Cardápio ${j + 1}${j === ti ? ', o de hoje' : ''}"><i></i></button>`).join('')}</div></div>
+      <div class="cd-ttl"><b>Cardápio ${di + 1}${di === ti ? '<span class="cd-hoje">Hoje</span>' : ''}</b><div class="cd-dots" aria-label="Cardápios">${M.days.map((_, j) => `<button data-act="cd-go" data-v="${j}" aria-pressed="${j === di}" aria-label="Cardápio ${j + 1}${j === ti ? ', o de hoje' : ''}"><i></i></button>`).join('')}</div></div>
       <button class="cd-arr" data-act="cd-go" data-v="next" aria-label="Próximo cardápio">${svg('M9 5l7 7-7 7')}</button></div>
     <section class="cd-sum"><div class="cd-sum-h"><div class="cd-k"><b class="mono">${fmtK(s.k)}</b><span>de ${fmtK(T.k)} kcal</span></div>${chip}</div><div class="cd-mac">${mac}</div></section>
     ${shortP ? `<p class="mn-warn">${o.diet === 'vegan' || M.diet === 'vegan' ? 'Com alimentos veganos da tabela, a proteína ficou abaixo da meta. Mais leguminosas e tofu ajudam; uma proteína vegetal em pó pode completar. Vale conversar com um nutricionista.' : 'A proteína ficou abaixo da meta com estas restrições. Mais uma refeição por dia ajuda a distribuir.'}</p>` : ''}

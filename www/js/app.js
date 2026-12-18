@@ -1,5 +1,5 @@
 // ================= estado =================
-const APP_VERSION = '4.55.1';
+const APP_VERSION = '4.56.0';
 const DEFAULT_PREFS = {theme: 'dark', themeV: 1, inc: 2.5, bar: 20, sound: true, rest: 90, goal: 0, awake: true, pics: 'anim', picsV: 1, lightbg: 'nitido', lbgV: 2, loginbg: 'fotos'};
 let ST = freshState();
 let SESS = [];
@@ -514,7 +514,7 @@ function workoutRows(r, opts = {}){
 function vRoutines(){
   const rt = ['minhas', 'progresso', 'explorar', 'biblioteca'].includes(UI.rtab) ? UI.rtab : 'minhas';
   const nNew = typeof rpUnseen === 'function' ? rpUnseen().length : 0;
-  const tabs = `<section class="seg" role="tablist" style="margin-top:14px">${[['minhas', 'Rotinas'], ['progresso', 'Progresso'], ['explorar', 'Explorar'], ['biblioteca', 'Biblioteca']].map(([k, l]) => `<button role="tab" data-act="rtab" data-t="${k}" aria-pressed="${rt === k}">${l}${k === 'progresso' && nNew ? '<i class="seg-dot" aria-label="relatório novo"></i>' : ''}</button>`).join('')}</section>`;
+  const tabs = `<section class="seg" style="margin-top:14px">${[['minhas', 'Rotinas'], ['progresso', 'Progresso'], ['explorar', 'Explorar'], ['biblioteca', 'Biblioteca']].map(([k, l]) => `<button data-act="rtab" data-t="${k}" aria-pressed="${rt === k}">${l}${k === 'progresso' && nNew ? '<i class="seg-dot" aria-label="relatório novo"></i>' : ''}</button>`).join('')}</section>`;
   const plus = rt === 'biblioteca' ? `<button class="icon" data-act="new-ex" aria-label="Criar exercício" title="Criar exercício">${I.plus}</button>` : rt === 'progresso' ? '' : `<button class="icon" data-act="new-routine" aria-label="Nova rotina" title="Nova rotina">${I.plus}</button>`;
   const head = `<section class="row between" style="margin-top:20px"><h1 class="display h1">Treinos</h1>${plus}</section>${tabs}`;
   if (rt === 'progresso') return head + vProgress();
@@ -612,7 +612,7 @@ function vExercise(p){
   <section>${ST.media[p.ex] ? `<span class="demo own wide"><img src="/_blob/${esc(ST.media[p.ex])}" alt="Demonstração de ${esc(e.n)}"></span>` : CAT[p.ex] ? thumb(p.ex, 'wide') : ''}
     ${picOpts(p.ex).length > 1 && !ST.media[p.ex] ? `<div class="seg" style="margin-top:10px">${picOpts(p.ex).map(([k, l]) => `<button data-act="pics" data-v="${k}" aria-pressed="${picCur(p.ex) === k}">${l}</button>`).join('')}</div>` : ''}
     ${Store.adapter?.assets ? `<div class="row wrap" style="margin-top:10px"><label class="btn sm" for="media-in" style="cursor:pointer">${ST.media[p.ex] ? 'Trocar minha imagem' : 'Usar minha imagem ou GIF'}</label><input id="media-in" type="file" accept="image/*" hidden data-act="media" data-ex="${p.ex}">${ST.media[p.ex] ? `<button class="link muted" data-act="media-del" data-ex="${p.ex}">Voltar à foto padrão</button>` : ''}</div>` : ''}</section>
-  <section class="seg" role="tablist">${[['sobre', 'Sobre'], ['hist', 'Histórico'], ['inst', 'Instrução']].map(([k, l]) => `<button role="tab" data-act="extab" data-t="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</section>`;
+  <section class="seg">${[['sobre', 'Sobre'], ['hist', 'Histórico'], ['inst', 'Instrução']].map(([k, l]) => `<button data-act="extab" data-t="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</section>`;
   if (t === 'hist'){
     h += progExBody(p.ex);
   } else if (t === 'inst'){
@@ -940,7 +940,7 @@ function progCalendar(){
   const [y, m] = UI.calMonth; const D = done(); const byDate = {}; D.forEach(s => (byDate[s.date] = byDate[s.date] || []).push(s));
   const first = new Date(y, m, 1); const lead = first.getDay(); const dim = new Date(y, m + 1, 0).getDate();
   let cells = ''; for (let k = 0; k < lead; k++) cells += '<button class="out" tabindex="-1" aria-hidden="true"></button>';
-  for (let d = 1; d <= dim; d++){ const ds = `${y}-${pad(m + 1)}-${pad(d)}`; const l = byDate[ds] || []; cells += `<button class="${l.length ? 'has' : ''} ${ds === today() ? 'today' : ''} ${ds === UI.calSel ? 'sel' : ''}" style="--pc:${l.length ? col(l[0].cor) : 'transparent'};--pci:${l.length ? colInk(l[0].cor) : 'inherit'}" data-act="calsel" data-date="${ds}" aria-label="${d} de ${MESL[m]}${l.length ? ', ' + l.map(s => s.wname).join(' e ') : ''}"><span>${d}</span><span class="dots">${l.slice(0, 3).map(s => `<i style="${pcs(s.cor)}"></i>`).join('')}</span></button>`; }
+  for (let d = 1; d <= dim; d++){ const ds = `${y}-${pad(m + 1)}-${pad(d)}`; const l = byDate[ds] || []; cells += `<button class="${l.length ? 'has' : ''} ${ds === today() ? 'today' : ''} ${ds === UI.calSel ? 'sel' : ''}" style="--pc:${l.length ? col(l[0].cor) : 'transparent'};--pci:${l.length ? colInk(l[0].cor) : 'inherit'}" data-act="calsel" data-date="${ds}" aria-label="${d} de ${MESL[m]}${l.length ? ', ' + esc(l.map(s => s.wname).join(' e ')) : ''}"><span>${d}</span><span class="dots">${l.slice(0, 3).map(s => `<i style="${pcs(s.cor)}"></i>`).join('')}</span></button>`; }
   const sel = byDate[UI.calSel] || []; const [, sm, sd] = UI.calSel.split('-'); const future = UI.calSel > today(); const r = activeRoutine();
   return `<section class="card pg-card"><div class="eyebrow" style="margin-bottom:10px">Calendário</div><div class="row between"><button class="icon sm" data-act="calnav" data-d="-1" aria-label="Mês anterior">${I.back}</button><h2 class="display h3">${MESL[m]} ${y}</h2><button class="icon sm" data-act="calnav" data-d="1" aria-label="Próximo mês">${svg('M9 5l7 7-7 7')}</button></div>
     <div class="cal">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(w => `<span class="wd">${w}</span>`).join('')}${cells}</div>
@@ -1370,7 +1370,7 @@ function vAuth(p){
   return `<div class="auth mail">${bg}
     <div class="auth-top"><button class="icon clear" data-act="auth-back" aria-label="Voltar">${I.back}</button><span class="brand">${I.brand}MalhAí</span><span></span></div>
     <div class="auth-hero sm"><h1 class="cond">${title}</h1><p>${sub}</p></div>
-    ${m !== 'forgot' && !st.link ? `<div class="seg auth-seg" role="tablist">${[['login', 'Entrar'], ['register', 'Criar conta']].map(([k, l]) => `<button type="button" role="tab" data-act="auth-mode" data-m="${k}" aria-pressed="${m === k}"${k === 'register' ? ' data-reg="1"' : ''}>${l}</button>`).join('')}</div>` : ''}
+    ${m !== 'forgot' && !st.link ? `<div class="seg auth-seg">${[['login', 'Entrar'], ['register', 'Criar conta']].map(([k, l]) => `<button type="button" data-act="auth-mode" data-m="${k}" aria-pressed="${m === k}"${k === 'register' ? ' data-reg="1"' : ''}>${l}</button>`).join('')}</div>` : ''}
     <form class="auth-form" data-form="auth" novalidate>
       ${m === 'register' ? field('au-name', 'Nome', 'text', 'name', I.user, `value="${esc(st.name || '')}" maxlength="60"`) : ''}
       ${field('au-email', 'E-mail', 'email', 'email', I.mail, `value="${esc(st.email || '')}" inputmode="email" autocapitalize="off" spellcheck="false" required${st.link ? ' readonly' : ''}`)}
@@ -1682,6 +1682,39 @@ A['ask-del-custom'] = el => confirmSheet({title: `Excluir ${exName(el.dataset.ex
 A['add-to-workout'] = el => openAddTo(el.dataset.ex);
 A['addto-pick'] = el => { const w = findWorkout(el.dataset.rid, el.dataset.wid); w.items.push(newItem(UI.sheet.ex)); saveState(); closeSheet(); toast(`Adicionado ao ${w.nome}`); };
 A['media-del'] = el => { const id = ST.media[el.dataset.ex]; delete ST.media[el.dataset.ex]; saveState(); render(); if (Store.adapter?.assets && id && !Object.values(ST.media).includes(id)) Store.adapter?.assets.delete(id).catch(() => {}); };
+/* v4.56: um backup é um arquivo de fora e pode ter sido editado ou montado por outra pessoa para rodar código no app.
+   Antes de importar: identificadores no mesmo formato que o app gera (o mesmo das regras do Firestore), números como números,
+   datas como datas, nenhuma marcação HTML e aspas só nos campos de texto livre (que a tela sempre escapa). Na dúvida, recusa o arquivo inteiro. */
+const BK_ID = /^[A-Za-z0-9_.~:@+-]{1,120}$/;
+const BK_IDS = new Set(['id', 'uid', 'ex', 'planned', 'routine', 'workout', 'active', 'from', 'pair', 'sid', 'rid', 'wid', 'tid']);
+const BK_NUMS = new Set(['cor', 'kg', 'reps', 'rest', 'rmin', 'rmax', 'dur', 'ord', 'wd', 'v']);
+const BK_FREE = new Set(['nome', 'desc', 'nota', 'note', 'wname', 'n', 'd', 'name', 'obs', 'obsDraft', 'text', 'txt', 'tit', 'title', 'label']);
+const BK_KEY = /^[^<>"'`&\u0000-\u001f]{1,200}$/;
+function backupIssue(j){
+  if (!j || typeof j !== 'object' || Array.isArray(j) || !j.estado || typeof j.estado !== 'object' || Array.isArray(j.estado) || !Array.isArray(j.sessoes)) return 'formato';
+  let n = 0, bad = '';
+  /* hab: dentro de prefs.habits, onde t e sub são o título e o subtítulo que a pessoa escreve */
+  const walk = (v, key, d, hab) => {
+    if (bad) return;
+    if (++n > 2e6 || d > 16){ bad = 'tamanho'; return; }
+    if (v === null || typeof v === 'boolean') return;
+    if (typeof v === 'number'){ if (!Number.isFinite(v)) bad = key; return; }
+    if (typeof v === 'string'){
+      if (v.length > 5000 || /[<>]/.test(v)) bad = key;
+      else if (BK_IDS.has(key)){ if (v !== '' && !BK_ID.test(v)) bad = key; }
+      else if (BK_NUMS.has(key)){ if (!/^[0-9.,\- ]{0,20}$/.test(v)) bad = key; }
+      else if (key === 'date'){ if (!/^(\d{4}-\d{2}-\d{2}([T ][0-9:.+Z-]{0,20})?)?$/.test(v)) bad = key; }
+      else if (!(BK_FREE.has(key) || (hab && (key === 't' || key === 'sub'))) && /["'`]/.test(v)) bad = key;
+      return;
+    }
+    if (Array.isArray(v)){ if (v.length > 50000){ bad = 'tamanho'; return; } for (const x of v) walk(x, key, d + 1, hab); return; }
+    if (typeof v === 'object'){ for (const k of Object.keys(v)){ if (!BK_KEY.test(k)){ bad = 'chave'; return; } walk(v[k], k, d + 1, hab || k === 'habits'); } return; }
+    bad = key;
+  };
+  walk(j.estado, 'estado', 0); walk(j.sessoes, 'sessoes', 0);
+  if (!bad && Object.keys(j.estado.custom || {}).some(k => !BK_ID.test(k))) bad = 'custom';
+  return bad;
+}
 A.export = async () => { const data = JSON.stringify({app: 'forja', version: APP_VERSION, exportedAt: new Date().toISOString(), estado: ST, sessoes: SESS}, null, 2); const name = `malhai-backup-${today()}.json`; const dl = Store.adapter?.downloads;
   if (dl){ try { await dl.save({filename: name, data}); } catch (e) { if (e && e.code !== 'declined') toast('Não foi possível exportar agora.'); } return; }
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch (e) { toast('Não foi possível exportar agora.'); } };
@@ -1713,6 +1746,7 @@ document.addEventListener('change', async ev => {
   if (act === 'import' && t.files && t.files[0]){
     let j = null; try { j = JSON.parse(await t.files[0].text()); } catch (e) {} t.value = '';
     if (!j || !j.estado || !Array.isArray(j.sessoes)){ toast('Este arquivo não é um backup do MalhAí.'); return; }
+    if (backupIssue(j)){ toast('Este backup tem dados fora do formato do MalhAí e não foi importado. Use um arquivo exportado pelo próprio app.', null, '', 5000); return; }
     confirmSheet({title: 'Importar backup?', text: `${j.sessoes.length} treinos e ${(j.estado.routines || []).length} rotinas. Os dados atuais serão substituídos.`, ok: 'Importar', onOk: () => { const keep = new Set(j.sessoes.map(x => x.id)); SESS.filter(x => !keep.has(x.id)).map(x => x.id).forEach(id => deleteSession(id)); ST = j.estado; fixState(); saveState(); SESS = j.sessoes.map(normSession); SESS.forEach(x => saveSession(x)); applyTheme(); render(); toast('Backup importado'); }});
   }
   if (act === 'wname'){ const w = findWorkout(t.dataset.rid, t.dataset.wid); const v = t.value.trim(); if (w && v){ w.nome = v; saveState(); } }

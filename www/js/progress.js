@@ -72,7 +72,7 @@ const perChips = (act, cur, list = PG_PER) => { const cu = act === 'pg-per' && U
 function vProgress(){
   const t = ['resumo', 'ex', 'mus', 'rel'].includes(UI.progTab) ? UI.progTab : 'resumo'; const nNew = typeof rpUnseen === 'function' ? rpUnseen().length : 0;
   /* v4.43: o Progresso vive dentro de Treinos; as sub-abas dele usam o estilo menor para marcar a hierarquia */
-  return `<section class="seg sub" role="tablist" aria-label="Seções do progresso">${[['resumo', 'Resumo'], ['ex', 'Exercícios'], ['mus', 'Músculos'], ['rel', 'Relatórios']].map(([k, l]) => `<button role="tab" data-act="progtab" data-t="${k}" aria-pressed="${t === k}">${l}${k === 'rel' && nNew ? '<i class="seg-dot"></i>' : ''}</button>`).join('')}</section>${t === 'ex' ? progExTab() : t === 'mus' ? progMusTab() : t === 'rel' ? rpArchive() : progResumo()}`;
+  return `<section class="seg sub" aria-label="Seções do progresso">${[['resumo', 'Resumo'], ['ex', 'Exercícios'], ['mus', 'Músculos'], ['rel', 'Relatórios']].map(([k, l]) => `<button data-act="progtab" data-t="${k}" aria-pressed="${t === k}">${l}${k === 'rel' && nNew ? '<i class="seg-dot"></i>' : ''}</button>`).join('')}</section>${t === 'ex' ? progExTab() : t === 'mus' ? progMusTab() : t === 'rel' ? rpArchive() : progResumo()}`;
 }
 
 // ---------- Resumo ----------

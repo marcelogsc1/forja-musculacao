@@ -7,3 +7,13 @@ android/
 .firebase/
 *-debug.log
 
+
+# chaves e credenciais nunca entram no repositório
+*.jks
+*.keystore
+*.p12
+*.pem
+service-account*.json
+*-firebase-adminsdk-*.json
+google-services.json
+keystore.properties
