@@ -16,10 +16,9 @@
 <link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script>/* v4.43: pinta o tema antes do primeiro desenho, para não piscar. O padrão é o escuro; o app guarda a escolha em forja.theme. */
-(function(){var t='dark';try{t=localStorage.getItem('forja.theme')||'dark';}catch(e){}if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);})();</script>
-<link rel="stylesheet" href="css/base.css?v=4.56.0">
-<link rel="stylesheet" href="css/app.css?v=4.56.0">
+<script src="js/tema-inicial.js?v=4.57.0"></script>
+<link rel="stylesheet" href="css/base.css?v=4.57.0">
+<link rel="stylesheet" href="css/app.css?v=4.57.0">
 </head>
 <body>
 <!-- v4.54: abertura animada com o logo (estilo em css/app.css). Some quando o app avisa que carregou (splashDone). -->
@@ -33,13 +32,7 @@
   <img class="sp-sk" src="icons/splash-spark.webp" alt="" style="--x:88.4%;--y:57.7%;--r:2%;--d:.72s">
   <img class="sp-sk" src="icons/splash-spark.webp" alt="" style="--x:17.9%;--y:71.6%;--r:2%;--d:.8s">
 </div><div class="sp-name">MalhAí</div></div></div>
-<script>/* começa quando as imagens estão prontas (sem piscar vazio), dura no mínimo uma rosca completa e some quando o app carrega; 6 s de segurança */
-(function(){var s=document.getElementById('splash');if(!s)return;var MIN=1250,t0=0,ok=false,gone=false,rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-function go(){if(t0)return;t0=performance.now();s.classList.add('go');}
-function out(){if(gone)return;gone=true;s.classList.add('out');setTimeout(function(){s.remove();},380);}
-Promise.all([].map.call(s.querySelectorAll('img'),function(i){return i.decode?i.decode().catch(function(){}):0;})).then(go);setTimeout(go,700);
-window.splashDone=function(){if(ok)return;ok=true;var min=rm?250:MIN;(function wait(){if(!t0)return setTimeout(wait,50);setTimeout(out,Math.max(0,min-(performance.now()-t0)));})();};
-setTimeout(out,6000);})();</script>
+<script src="js/abertura.js?v=4.57.0"></script>
 
 <div class="app">
   <header class="top" id="top"></header>
@@ -58,48 +51,36 @@ setTimeout(out,6000);})();</script>
 <div id="toast" class="toast" hidden role="status"></div>
 
 <script src="config.js"></script>
-<script src="js/util.js?v=4.56.0"></script>
-<script src="js/templates.js?v=4.56.0"></script>
-<script src="js/catalog.js?v=4.56.0"></script>
-<script src="js/figs.js?v=4.56.0"></script>
-<script src="js/anim.js?v=4.56.0"></script>
-<script src="js/instructions.js?v=4.56.0"></script>
-<script src="js/foco.js?v=4.56.0"></script>
-<script src="js/programs.js?v=4.56.0"></script>
-<script src="js/motor.js?v=4.56.0"></script>
-<script src="js/bodydata.js?v=4.56.0"></script>
-<script src="js/bodydata_f.js?v=4.56.0"></script>
-<script src="js/body.js?v=4.56.0"></script>
-<script src="js/platform.js?v=4.56.0"></script>
-<script src="js/store.js?v=4.56.0"></script>
-<script src="js/app.js?v=4.56.0"></script>
-<script src="js/explore.js?v=4.56.0"></script>
-<script src="js/nutrition.js?v=4.56.0"></script>
-<script src="js/motion.js?v=4.56.0"></script>
-<script src="js/notes.js?v=4.56.0"></script>
-<script src="js/foods.js?v=4.56.0"></script>
-<script src="js/menu.js?v=4.56.0"></script>
-<script src="js/corpo.js?v=4.56.0"></script>
-<script src="js/progress.js?v=4.56.0"></script>
-<script src="js/agua.js?v=4.56.0"></script>
-<script src="js/alertas.js?v=4.56.0"></script>
-<script src="js/nivel.js?v=4.56.0"></script>
-<script src="js/metas.js?v=4.56.0"></script>
-<script src="js/relatorio.js?v=4.56.0"></script>
-<script src="js/ptr.js?v=4.56.0"></script>
-<script src="js/boot.js?v=4.56.0"></script>
-<script>
-/* PWA: instala o service worker (funciona sem internet) e aplica atualizações sem interromper um treino */
-if ('serviceWorker' in navigator && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) && (location.protocol === 'https:' || location.hostname === 'localhost')){
-  let had = !!navigator.serviceWorker.controller, reloading = false;
-  navigator.serviceWorker.register('sw.js').then(reg => setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000)).catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!had){ had = true; return; }
-    if (reloading) return;
-    const go = () => { reloading = true; location.reload(); };
-    if (typeof openSession === 'function' && openSession()) toast('Nova versão do MalhAí pronta.', go, 'Atualizar', 15000); else go();
-  });
-}
-</script>
+<script src="js/util.js?v=4.57.0"></script>
+<script src="js/templates.js?v=4.57.0"></script>
+<script src="js/catalog.js?v=4.57.0"></script>
+<script src="js/figs.js?v=4.57.0"></script>
+<script src="js/anim.js?v=4.57.0"></script>
+<script src="js/instructions.js?v=4.57.0"></script>
+<script src="js/foco.js?v=4.57.0"></script>
+<script src="js/programs.js?v=4.57.0"></script>
+<script src="js/motor.js?v=4.57.0"></script>
+<script src="js/bodydata.js?v=4.57.0"></script>
+<script src="js/bodydata_f.js?v=4.57.0"></script>
+<script src="js/body.js?v=4.57.0"></script>
+<script src="js/platform.js?v=4.57.0"></script>
+<script src="js/store.js?v=4.57.0"></script>
+<script src="js/app.js?v=4.57.0"></script>
+<script src="js/explore.js?v=4.57.0"></script>
+<script src="js/nutrition.js?v=4.57.0"></script>
+<script src="js/motion.js?v=4.57.0"></script>
+<script src="js/notes.js?v=4.57.0"></script>
+<script src="js/foods.js?v=4.57.0"></script>
+<script src="js/menu.js?v=4.57.0"></script>
+<script src="js/corpo.js?v=4.57.0"></script>
+<script src="js/progress.js?v=4.57.0"></script>
+<script src="js/agua.js?v=4.57.0"></script>
+<script src="js/alertas.js?v=4.57.0"></script>
+<script src="js/nivel.js?v=4.57.0"></script>
+<script src="js/metas.js?v=4.57.0"></script>
+<script src="js/relatorio.js?v=4.57.0"></script>
+<script src="js/ptr.js?v=4.57.0"></script>
+<script src="js/boot.js?v=4.57.0"></script>
+<script src="js/pwa.js?v=4.57.0"></script>
 </body>
 </html>

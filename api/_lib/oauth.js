@@ -103,7 +103,9 @@ async function authorizeGet(req, res, base){
   if (q.resource && !sameResource(q.resource, resourceOf(base))) return fail('invalid_target', 'Recurso desconhecido.');
   const ticket = C.seal('ticket', {c: client.id, n: client.name, ru, st: q.state || null, cc: q.code_challenge, exp: C.now() + CFG.ttl.ticket});
   let host = ''; try { host = new URL(ru).host; } catch (e) {}
-  return H.html(res, 200, consentPage({client: client.name, host, ticket}));
+  /* nonce: só o script desta resposta roda na página (CSP em http.js) */
+  const nonce = require('crypto').randomBytes(16).toString('base64');
+  return H.html(res, 200, consentPage({client: client.name, host, ticket, nonce}), {}, nonce);
 }
 
 async function authorizePost(req, res, base){

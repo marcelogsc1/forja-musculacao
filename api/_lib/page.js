@@ -59,7 +59,7 @@ function errorPage(title, text){
 }
 
 /* tela de consentimento. ticket: estado selado da autorização (o navegador só devolve, não lê) */
-function consentPage({client, host, ticket}){
+function consentPage({client, host, ticket, nonce}){
   const name = esc(client);
   const inner = `<div class="card">
   <div class="pair"><img src="/icons/icon-192.png" alt=""><span class="ln"></span><span class="av" aria-hidden="true">${esc((client || '?').trim().charAt(0).toUpperCase())}</span></div>
@@ -90,7 +90,7 @@ function consentPage({client, host, ticket}){
 </div>
 <p class="foot">Para desconectar depois: no app, Ajustes, Conectar com IA.</p>
 <script src="/config.js"></script>
-<script type="module">
+<script type="module" nonce="${nonce}">
 const T = ${JSON.stringify(ticket)};
 const $ = id => document.getElementById(id);
 const show = (id, on) => { $(id).hidden = !on; };

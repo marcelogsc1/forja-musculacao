@@ -308,6 +308,22 @@ const pkce = () => { const v = b64u(crypto.randomBytes(48)); return {v, c: b64u(
     await br.close();
   } catch (e) { ok(false, 'teste da tela no navegador: ' + e.message); }
 
+  /* CSP: as origens do Google liberadas na tela de consentimento são as mesmas do site (firebase.json) */
+  try {
+    const {CSP_GOOGLE} = require('../api/_lib/http');
+    const fb = require('../firebase.json');
+    const siteCsp = (fb.hosting.headers.find(h => h.source === '**/*.*').headers.find(x => x.key === 'Content-Security-Policy') || {}).value || '';
+    const dir = name => (siteCsp.split(';').map(x => x.trim()).find(x => x.startsWith(name + ' ')) || '').split(/\s+/);
+    const faltam = [['script-src', CSP_GOOGLE.script], ['img-src', CSP_GOOGLE.img], ['connect-src', CSP_GOOGLE.connect], ['frame-src', CSP_GOOGLE.frame]]
+      .flatMap(([d, list]) => list.filter(o => !dir(d).includes(o)).map(o => d + ' ' + o));
+    ok(!faltam.length && !/unsafe-inline'[^;]*;/.test(siteCsp.split(';').find(x => x.includes('script-src')) + ';'), 'CSP do site e da tela de consentimento com as mesmas origens, sem script inline liberado', faltam);
+    const reg2 = await req('/oauth/register', jpost({redirect_uris: ['https://claude.ai/api/mcp/auth_callback'], client_name: 'CSP'}));
+    const pg = await fetch(B + '/oauth/authorize?' + new URLSearchParams({response_type: 'code', client_id: reg2.j.client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', code_challenge_method: 'S256', state: 'x'}));
+    const csp = pg.headers.get('content-security-policy') || '', body = await pg.text();
+    const n = (csp.match(/'nonce-([^']+)'/) || [])[1];
+    ok(n && body.includes(`<script type="module" nonce="${n}">`) && !/<script(?![^>]*\b(src|nonce)=)/.test(body), 'tela de consentimento: só o script com o nonce da resposta roda');
+  } catch (e) { ok(false, 'checagem da CSP: ' + e.message); }
+
   console.log(`\n${pass} ok, ${fail} falhas`);
   dev.close(); google.srv.close(); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

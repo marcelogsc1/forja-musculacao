@@ -51,8 +51,31 @@ function send(res, status, data, headers = {}){
   res.end(data == null ? '' : isStr ? data : JSON.stringify(data));
 }
 const json = (res, status, obj, headers) => send(res, status, obj, headers);
-function html(res, status, page, headers = {}){
-  send(res, status, page, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'", ...headers});
+/* Política de segurança (CSP) das páginas da função: só roda script do próprio site, do login do Google e, na tela de
+   consentimento, o script da página marcado com um nonce novo a cada resposta. Script injetado não roda.
+   As origens do Google são as mesmas do cabeçalho Content-Security-Policy do site (firebase.json): mude os dois juntos;
+   tests/mcp.test.js confere se estão iguais. */
+const CSP_GOOGLE = {
+  script: ['https://apis.google.com', 'https://www.gstatic.com'],
+  img: ['https://www.google.com', 'https://www.gstatic.com'],
+  connect: ['https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://www.googleapis.com', 'https://firestore.googleapis.com', 'https://firebaseinstallations.googleapis.com', 'https://content-firebaseappcheck.googleapis.com'],
+  frame: ['https://malhai-fit.com.br', 'https://haltera-50d53.firebaseapp.com', 'https://apis.google.com', 'https://accounts.google.com'],
+};
+function pageCsp(nonce){
+  const g = CSP_GOOGLE;
+  return [
+    "default-src 'self'",
+    `script-src 'self'${nonce ? ` 'nonce-${nonce}'` : ''} ${g.script.join(' ')}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: ${g.img.join(' ')}`,
+    "font-src 'self' data:",
+    `connect-src 'self' ${g.connect.join(' ')}`,
+    `frame-src 'self' ${g.frame.join(' ')}`,
+    "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+  ].join('; ');
+}
+function html(res, status, page, headers = {}, nonce = ''){
+  send(res, status, page, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': pageCsp(nonce), ...headers});
 }
 function redirect(res, location){ res.statusCode = 302; res.setHeader('Location', location); res.setHeader('Cache-Control', 'no-store'); res.end(); }
 
@@ -68,4 +91,4 @@ function cors(res){
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 
-module.exports = {baseUrl, body, query, send, json, html, redirect, cors, esc};
+module.exports = {baseUrl, body, query, send, json, html, redirect, cors, esc, CSP_GOOGLE};

@@ -85,8 +85,5 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 6px;bord
 <tr><td>search / fetch</td><td>Busca por texto e leitura do item, no formato usado pelo ChatGPT</td></tr>
 </table></div>
 </main>
-<script>
-document.getElementById('u').textContent = location.origin.startsWith('http') && !/localhost|127\.0\.0\.1/.test(location.hostname) ? location.origin + '/mcp' : 'https://malhai-fit.com.br/mcp';
-document.getElementById('cp').onclick = async e => { try { await navigator.clipboard.writeText(document.getElementById('u').textContent); e.target.textContent = 'Copiado'; } catch (x) { getSelection().selectAllChildren(document.getElementById('u')); } };
-</script>
+<script src="js/conectar-ia.js"></script>
 </body></html>
